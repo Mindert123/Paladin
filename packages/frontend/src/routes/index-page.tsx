@@ -9,10 +9,10 @@ export function IndexPage() {
       <div className="flex flex-col items-center gap-4">
         <img
           src="/logo.png"
-          alt="AIOStreams"
+          alt="Paladin"
           className="max-h-[90px] object-contain"
         />
-        <h1 className="text-3xl font-semibold tracking-tight">AIOStreams</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Paladin</h1>
         <p className="max-w-md text-[--muted]">
           The all-in-one addon for Stremio. Configure your addon or manage this
           instance from the dashboard.

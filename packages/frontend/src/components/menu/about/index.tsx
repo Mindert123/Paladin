@@ -73,10 +73,10 @@ export function AboutContent() {
 
   const { isSignedIn, openSignIn, toggleSession } = useConfigAuth();
   const addonName =
-    userData.addonName || status?.settings?.addonName || 'AIOStreams';
+    userData.addonName || status?.settings?.addonName || 'Paladin';
   const addonDescription =
     userData.addonDescription ||
-    'AIOStreams brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way, and plays it in Stremio or in its own apps for every screen.';
+    'Paladin brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way, and plays it in Stremio or in its own apps for every screen.';
   const version = status?.tag || 'Unknown';
   const channel: ReleaseChannel =
     status?.channel ?? (version.startsWith('v') ? 'stable' : 'nightly');
@@ -374,7 +374,8 @@ export function AboutContent() {
 
         <div className="flex flex-col items-center gap-0.5 text-xs text-gray-500 pt-2">
           <span>
-            © {new Date().getFullYear()} AIOStreams. Developed by Viren070.
+            Paladin, a modified version of AIOStreams. ©{' '}
+            {new Date().getFullYear()} Viren070.
           </span>
           <span>
             This beautiful UI would not be possible without{' '}

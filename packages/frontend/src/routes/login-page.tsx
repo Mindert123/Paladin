@@ -148,12 +148,12 @@ export function LoginPage() {
         <div className="flex flex-col items-center gap-2 mb-6">
           <img
             src="/logo.png"
-            alt="AIOStreams"
+            alt="Paladin"
             className="max-h-[60px] object-contain"
           />
           <h1 className="text-xl font-semibold">Sign in</h1>
           <p className="text-sm text-[--muted] text-center">
-            Log in to access this AIOStreams instance.
+            Log in to access this Paladin instance.
           </p>
           {localLoginEnabled && (
             <p className="text-xs text-[--muted] text-center">

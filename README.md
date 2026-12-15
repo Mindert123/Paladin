@@ -1,3 +1,7 @@
+> **Paladin** is a personal, modified version of [AIOStreams](https://github.com/Viren070/AIOStreams) by Viren070, under the same licence (AGPL-3.0). It is not affiliated with AIOStreams, so please don't report Paladin problems there.
+>
+> Changes live on the `paladin` branch. To update: `git fetch upstream --tags`, then `git merge <newest v* tag>`.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/selfhst/icons/png/aiostreams-light.png">

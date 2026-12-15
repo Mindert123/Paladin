@@ -36,7 +36,7 @@ export function DraftRestoreBanner() {
   // Only worth naming when renamed away from what this instance serves.
   const name = pendingDraft.addonName?.trim();
   const customName =
-    name && name !== (status?.settings?.addonName || 'AIOStreams')
+    name && name !== (status?.settings?.addonName || 'Paladin')
       ? name
       : null;
 

@@ -23,7 +23,7 @@ export function LoadingOverlayWithLogo({ title }: { title?: string }) {
       >
         {/* <img
           src="/logo.png"
-          alt="AIOStreams"
+          alt="Paladin"
           className="h-16 w-16 object-contain select-none"
           draggable={false}
         /> */}
