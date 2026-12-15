@@ -14,6 +14,7 @@ export const WIDE_PAGES: readonly PageId[] = [
   'catalogs',
   'formatter',
   'stats',
+  'badges',
 ];
 
 export const PAGES: Record<PageId, { title: string; description: string }> = {
@@ -38,6 +39,10 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
     title: 'Nuvio Home',
     description:
       'Group your catalogs into folders on Nuvio’s home screen, and see how it looks.',
+  },
+  badges: {
+    title: 'Badges',
+    description: 'Give streams in Nuvio badges such as 4K, Remux and Atmos.',
   },
   filters: {
     title: 'Filters',
@@ -92,7 +97,10 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
 export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
   { pages: ['home'] },
   { label: 'Sources', pages: ['services', 'addons', 'catalogs', 'nuvio'] },
-  { label: 'Streams', pages: ['filters', 'results', 'formatter', 'playback'] },
+  {
+    label: 'Streams',
+    pages: ['filters', 'results', 'formatter', 'badges', 'playback'],
+  },
   { label: 'AIOStreams app', pages: ['app', 'profiles'] },
   { label: 'Install', pages: ['stremio', 'other-apps'] },
   { label: 'Manage', pages: ['configuration', 'advanced', 'stats'] },

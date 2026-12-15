@@ -6,7 +6,7 @@ import subtitle from './subtitle.js';
 import addonCatalog from './addonCatalog.js';
 import configure from './configure.js';
 import alias from './alias.js';
-import nuvio from './nuvio.js';
+import nuvio, { nuvioBadge } from './nuvio.js';
 
 export {
   manifest,
@@ -18,4 +18,5 @@ export {
   configure,
   alias,
   nuvio,
+  nuvioBadge,
 };

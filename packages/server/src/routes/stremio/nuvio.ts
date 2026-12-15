@@ -3,28 +3,68 @@ import {
   APIError,
   appConfig,
   constants,
+  NuvioBadgeLook,
   NuvioServiceSource,
+  nuvioBadgeSvg,
   nuvioServiceQuery,
   TMDB_IMAGES,
   tmdbFor,
+  toNuvioBadgeJson,
   toNuvioJson,
 } from '@aiostreams/core';
 import { addonIdOf } from './manifest.js';
 
 const router: Router = Router();
 
+const baseUrlOf = (req: Request) =>
+  appConfig.bootstrap.baseUrl?.replace(/\/$/, '') ||
+  `${req.protocol}://${req.get('host')}`;
+
+/** A badge of a pack, drawn from its address. Public, as it holds nothing private. */
+export const nuvioBadge = (req: Request, res: Response) => {
+  const look = NuvioBadgeLook.safeParse({
+    ...req.query,
+    ...Object.fromEntries(
+      ['color', 'fill', 'border', 'ink']
+        .filter((key) => req.query[key])
+        .map((key) => [key, `#${req.query[key]}`])
+    ),
+  });
+  if (!look.success) {
+    res.status(404).end();
+    return;
+  }
+  res
+    .status(200)
+    .set('Cache-Control', 'public, max-age=31536000, immutable')
+    .type('image/svg+xml')
+    .send(nuvioBadgeSvg(look.data));
+};
+
+/** A badge pack made on the Badges page, to import in Nuvio by address. */
+router.get('/badges/:id.json', (req: Request, res: Response) => {
+  const pack = req.userData?.nuvioBadgePacks?.find(
+    (p) => p.id === req.params.id
+  );
+  if (!pack) {
+    res.status(404).json({ error: 'There is no such badge pack' });
+    return;
+  }
+  res
+    .status(200)
+    .set('Cache-Control', 'no-store')
+    .json(toNuvioBadgeJson(pack, baseUrlOf(req)));
+});
+
 /** The collections made on the Nuvio Home page, to import in Nuvio by address. */
 router.get('/collections.json', (req: Request, res: Response) => {
   if (!req.userData) {
     throw new APIError(constants.ErrorCode.USER_INVALID_DETAILS);
   }
-  const baseUrl =
-    appConfig.bootstrap.baseUrl?.replace(/\/$/, '') ||
-    `${req.protocol}://${req.get('host')}`;
   res
     .status(200)
     .set('Cache-Control', 'no-store')
-    .json(toNuvioJson(req.userData, addonIdOf(req.userData), baseUrl));
+    .json(toNuvioJson(req.userData, addonIdOf(req.userData), baseUrlOf(req)));
 });
 
 /**

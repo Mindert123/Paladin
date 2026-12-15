@@ -663,6 +663,73 @@ const NuvioCollection = z.object({
   folders: z.array(NuvioFolder).max(100),
 });
 
+const badgeColor = z.string().regex(/^#(?:[\da-f]{6}|[\da-f]{8})$/i);
+
+/** How Paladin draws a badge for Nuvio. */
+export const NuvioBadgeLook = z.object({
+  style: z.enum([
+    'frost',
+    'neon',
+    'blend',
+    'solid',
+    'stripe',
+    'outline',
+    'pastel',
+    'ink',
+    'gold',
+    'bare',
+  ]),
+  text: z.string().min(1).max(20),
+  sub: z.string().max(20).optional(), // a small second line
+  icon: z
+    .enum([
+      'dolby',
+      'screen',
+      'disc',
+      'globe',
+      'speaker',
+      'film',
+      'sparkles',
+      'star',
+      'bolt',
+      'chip',
+      'languages',
+      'check',
+      'heart',
+    ])
+    .optional(),
+  color: z.string().regex(/^#[\da-f]{6}$/i), // what the style is made of
+  // In place of the style's own; #rrggbb or #aarrggbb.
+  fill: badgeColor.optional(),
+  border: badgeColor.optional(),
+  ink: badgeColor.optional(),
+});
+
+const NuvioBadge = NuvioBadgeLook.partial().extend({
+  id: z.string().min(1).max(64),
+  name: z.string().min(1).max(60),
+  pattern: z.string().min(1).max(5000), // a regular expression, in Java's dialect
+  group: z.string().max(64).optional(),
+  off: z.boolean().optional(),
+  imageUrl: imageUrl, // shown instead of drawing one
+});
+
+/** A set of badges Nuvio puts on streams. */
+const NuvioBadgePack = z.object({
+  id: z.string().min(1).max(64),
+  name: z.string().min(1).max(60),
+  style: NuvioBadgeLook.shape.style,
+  badges: z.array(NuvioBadge).max(300),
+  groups: z
+    .array(
+      z.object({ id: z.string().min(1).max(64), name: z.string().max(60) })
+    )
+    .max(50),
+});
+
+export type NuvioBadgeLook = z.infer<typeof NuvioBadgeLook>;
+export type NuvioBadge = z.infer<typeof NuvioBadge>;
+export type NuvioBadgePack = z.infer<typeof NuvioBadgePack>;
 export type NuvioServiceSource = z.infer<typeof NuvioServiceSource>;
 export type NuvioFolder = z.infer<typeof NuvioFolder>;
 export type NuvioCollection = z.infer<typeof NuvioCollection>;
@@ -1198,6 +1265,7 @@ export const UserDataSchema = z.object({
   upstreamCatalogOrder: z.array(z.string()).optional(), // addon instance ids whose catalogs keep the addon's order within their positions
   mergedCatalogs: z.array(MergedCatalog).optional(),
   nuvioCollections: z.array(NuvioCollection).max(50).optional(),
+  nuvioBadgePacks: z.array(NuvioBadgePack).max(10).optional(),
   externalDownloads: z.boolean().optional(),
   cacheAndPlay: CacheAndPlaySchema.optional(),
 

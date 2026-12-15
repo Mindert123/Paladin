@@ -32,6 +32,7 @@ import {
   addonCatalog,
   alias,
   nuvio,
+  nuvioBadge,
 } from './routes/stremio/index.js';
 import {
   manifest as chillLinkManifest,
@@ -191,6 +192,7 @@ const stremioAuthRouter = express.Router({ mergeParams: true });
 stremioAuthRouter.use(corsMiddleware);
 stremioAuthRouter.use('/manifest.json', stremioManifestRateLimiter);
 stremioAuthRouter.use('/nuvio/collections.json', stremioManifestRateLimiter);
+stremioAuthRouter.use('/nuvio/badges', stremioManifestRateLimiter);
 stremioAuthRouter.use('/nuvio/discover.json', stremioCatalogRateLimiter);
 stremioAuthRouter.use('/stream', stremioStreamRateLimiter);
 stremioAuthRouter.use('/meta', stremioMetaRateLimiter);
@@ -285,6 +287,7 @@ app.use(
 
 // Root-level static files (not content-hashed). Short cache; kept behind the
 // static rate limiter. The logo honours the alternate-design branding flag.
+app.get('/nuvio/badge.svg', staticRateLimiter, nuvioBadge);
 app.get('/logo.png', staticRateLimiter, (req, res, next) => {
   const filePath = path.resolve(
     frontendRoot,
