@@ -15,7 +15,7 @@ export const httpSchema = {
   defaultUserAgent: {
     schema: userAgentString,
     transform: applyUserAgentTemplate,
-    default: 'AIOStreams/{version}',
+    default: 'Paladin/{version}',
     label: 'Default user agent',
     description:
       'Default User-Agent header for outbound HTTP requests. Supports `{version}` and `{random}` placeholders.',
@@ -27,9 +27,9 @@ export const httpSchema = {
     schema: userAgentString,
     transform: applyUserAgentTemplate,
     default: 'AIOStreams/{version}',
-    label: 'AIOStreams user agent',
+    label: 'AIOStreams addon user agent',
     description:
-      'User-Agent identifying AIOStreams to upstream services. Supports `{version}` and `{random}` placeholders.',
+      'Sent to other instances added through the AIOStreams addon, which only share stream details with an AIOStreams user agent. Supports `{version}` and `{random}` placeholders.',
     env: 'AIOSTREAMS_USER_AGENT',
     requiresRestart: true,
     secret: false,

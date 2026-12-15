@@ -205,12 +205,11 @@ export class AIOStreamsPreset extends Preset {
     return {
       ID: 'aiostreams',
       NAME: 'AIOStreams',
-      LOGO: 'https://raw.githubusercontent.com/Viren070/AIOStreams/refs/heads/main/packages/frontend/public/assets/logo.png',
       URL: [],
       TIMEOUT: appConfig.presets.defaultTimeout,
       USER_AGENT: appConfig.http.aiostreamsUserAgent,
       SUPPORTED_SERVICES: [],
-      DESCRIPTION: 'Wrap AIOStreams within AIOStreams!',
+      DESCRIPTION: 'Add the streams of another Paladin or AIOStreams instance.',
       OPTIONS: options,
       SUPPORTED_STREAM_TYPES: [],
       SUPPORTED_RESOURCES: [],

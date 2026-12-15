@@ -251,18 +251,6 @@ export function TemplateExportModal({
                 <li>Service filtering and smart service selection</li>
                 <li>Custom validation and input grouping</li>
               </ul>
-              <p>
-                See the{' '}
-                <a
-                  href="https://aiostreams.org/guides/templates"
-                  target="_blank"
-                  className="text-[--brand] hover:text-brand-300/80 hover:underline"
-                  rel="noopener noreferrer"
-                >
-                  Templates docs
-                </a>{' '}
-                for detailed documentation.
-              </p>
             </div>
           }
         />
@@ -270,7 +258,7 @@ export function TemplateExportModal({
         <div className="space-y-3">
           <TextInput
             label="Template Name"
-            placeholder="e.g. My AIOStreams setup"
+            placeholder="e.g. My Paladin setup"
             value={templateName}
             onValueChange={setTemplateName}
             required

@@ -112,7 +112,7 @@ export class NZBHydraPreset extends NewznabPreset {
       },
       {
         id: 'proxyAuth',
-        name: 'AIOStreams Proxy Auth',
+        name: 'Paladin Proxy Auth',
         description: `Provide a username:password pair from the \`AIOSTREAMS_AUTH\` environment variable to use for proxying the NZB.`,
         type: 'password',
         required: false,

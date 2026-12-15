@@ -14,30 +14,13 @@ const commitArg =
     .find((arg) => arg.startsWith('--commit='))
     ?.replace('--commit=', '') || null;
 
-const isNightly = channelArg === 'nightly';
 const isDev = channelArg === 'dev';
 
 // Get the version from package.json
 let { version, description } = require('../package.json');
-const os = require('os');
 
-let tag;
-if (isDev && refArg) {
-  tag = refArg;
-} else if (isNightly) {
-  tag = execSync('git describe --tags --abbrev=0').toString().trim();
-} else {
-  if (os.platform() === 'win32') {
-    tag = execSync('git tag --sort=-version:refname')
-      .toString()
-      .trim()
-      .split('\n')[0];
-  } else {
-    tag = execSync('git tag --sort=-version:refname | head -n 1')
-      .toString()
-      .trim();
-  }
-}
+// Paladin's own version, not git's tags: those are AIOStreams' releases.
+const tag = isDev && refArg ? refArg : `v${version}`;
 
 // Get the current Git commit hash
 let commitHash;

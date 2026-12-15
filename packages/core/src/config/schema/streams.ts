@@ -175,7 +175,7 @@ export const streamsSchema = {
       default: {} as Record<string, number>,
       label: 'Bandwidth limits',
       description:
-        'How many bytes may be served per accounting period. Use `**` for one pool everyone shares, `*` for what each unlisted user gets individually, or a username for that user alone. Sizes accept units (e.g. `500GB`); `0` means unlimited. Reaching a limit stops the streams it covers and refuses new ones. Only bytes served through AIOStreams count, so direct, unproxied links are invisible to it.',
+        'How many bytes may be served per accounting period. Use `**` for one pool everyone shares, `*` for what each unlisted user gets individually, or a username for that user alone. Sizes accept units (e.g. `500GB`); `0` means unlimited. Reaching a limit stops the streams it covers and refuses new ones. Only bytes served through Paladin count, so direct, unproxied links are invisible to it.',
       env: 'STREAMS_BANDWIDTH_LIMITS',
       requiresRestart: false,
       secret: false,

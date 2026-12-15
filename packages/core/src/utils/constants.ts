@@ -165,7 +165,7 @@ export const ErrorMap: Record<ErrorCode, ErrorDetails> = {
   },
   [ErrorCode.OIDC_NO_PERMISSIONS]: {
     statusCode: 403,
-    message: 'Your account is not mapped to any AIOStreams permissions',
+    message: 'Your account is not mapped to any Paladin permissions',
   },
 };
 
@@ -416,9 +416,9 @@ export const PROXY_SERVICE_DETAILS: Record<
   [BUILTIN_SERVICE]: {
     id: BUILTIN_SERVICE,
     name: 'Builtin Proxy',
-    description: 'A proxy service that is built into the core of AIOStreams',
+    description: 'A proxy service that is built into the core of Paladin',
     credentialDescription:
-      'A valid username:password pair for this AIOStreams instance, defined in the `AIOSTREAMS_AUTH` environment variable.',
+      'A valid username:password pair for this Paladin instance, defined in the `AIOSTREAMS_AUTH` environment variable.',
   },
   [STREMTHRU_SERVICE]: {
     id: STREMTHRU_SERVICE,
@@ -567,7 +567,7 @@ const SERVICE_DETAILS: Record<
         id: 'note',
         name: '',
         description:
-          "These streams only play in clients with their own usenet engine, which connect to the servers below themselves: Stremio on some platforms and versions, and Nuvio's beta. Running your own instance? The AIOStreams service streams from the server instead, on any client. [Which to choose](https://aiostreams.org/guides/usenet#client-or-server).",
+          "These streams only play in clients with their own usenet engine, which connect to the servers below themselves: Stremio on some platforms and versions, and Nuvio's beta. Running your own instance? The Paladin service streams from the server instead, on any client.",
         type: 'alert',
         intent: 'warning',
       },
@@ -591,7 +591,7 @@ const SERVICE_DETAILS: Record<
       {
         id: 'note',
         name: 'Configuration Help',
-        description: `**URL:** Use internal URL for local setups (e.g., http://nzbdav:3000), otherwise use a public URL.\n\n**Public URL:** Only needed if URL is local but streams need to be publicly accessible. Leave blank if URL is public or using a proxy.\n\n**Security Note:** WebDAV credentials are exposed in stream URLs unless proxied. To proxy, provide the Auth Token below (built-in proxy only).\n\nFor detailed setup instructions, see the [Usenet guide](https://aiostreams.org/guides/usenet#nzbdav-altmount-and-stremthru-newz).`,
+        description: `**URL:** Use internal URL for local setups (e.g., http://nzbdav:3000), otherwise use a public URL.\n\n**Public URL:** Only needed if URL is local but streams need to be publicly accessible. Leave blank if URL is public or using a proxy.\n\n**Security Note:** WebDAV credentials are exposed in stream URLs unless proxied. To proxy, provide the Auth Token below (built-in proxy only).`,
         type: 'alert',
         intent: 'info',
         required: false,
@@ -638,9 +638,9 @@ const SERVICE_DETAILS: Record<
       },
       {
         id: 'aiostreamsAuth',
-        name: 'AIOStreams Auth Token (Optional)',
+        name: 'Paladin Auth Token (Optional)',
         description:
-          'If you would like to proxy your NzbDAV streams, you will need to provide a username:password pair for your AIOStreams instance, defined in the `AIOSTREAMS_AUTH` environment variable. **Other proxies will not work and you must define it here only**',
+          'If you would like to proxy your NzbDAV streams, you will need to provide a username:password pair for your Paladin instance, defined in the `AIOSTREAMS_AUTH` environment variable. **Other proxies will not work and you must define it here only**',
         type: 'password',
         required: false,
       },
@@ -648,7 +648,7 @@ const SERVICE_DETAILS: Record<
   },
   [AIOSTREAMS_SERVICE]: {
     id: AIOSTREAMS_SERVICE,
-    name: 'AIOStreams',
+    name: 'Paladin',
     shortName: 'AIO',
     capabilities: ['torrents', 'usenet'],
     knownNames: ['AIO', 'AIO Usenet', 'NZB', 'Native Usenet'],
@@ -658,16 +658,16 @@ const SERVICE_DETAILS: Record<
       {
         id: 'note',
         name: 'Configuration Help',
-        description: `The usenet engine's NNTP providers and the torrent engine are set up **by the administrator** (Settings → Usenet and Settings → Torrents), not here. Torrents are only offered where the administrator has turned the torrent engine on.\n\nTo authorise streaming through the engines, provide an AIOStreams Auth Token below: a \`username:password\` pair defined in the \`AIOSTREAMS_AUTH\` environment variable.`,
+        description: `The usenet engine's NNTP providers and the torrent engine are set up **by the administrator** (Settings → Usenet and Settings → Torrents), not here. Torrents are only offered where the administrator has turned the torrent engine on.\n\nTo authorise streaming through the engines, provide an Paladin Auth Token below: a \`username:password\` pair defined in the \`AIOSTREAMS_AUTH\` environment variable.`,
         type: 'alert',
         intent: 'info',
         required: false,
       },
       {
         id: 'aiostreamsAuth',
-        name: 'AIOStreams Auth Token',
+        name: 'Paladin Auth Token',
         description:
-          'A `username:password` pair for your AIOStreams instance, defined in the `AIOSTREAMS_AUTH` environment variable. Required to authorise streaming through the built-in engines.',
+          'A `username:password` pair for your Paladin instance, defined in the `AIOSTREAMS_AUTH` environment variable. Required to authorise streaming through the built-in engines.',
         type: 'password',
         required: true,
       },
@@ -686,7 +686,7 @@ const SERVICE_DETAILS: Record<
         id: 'note',
         name: 'Configuration Help',
         description:
-          '**Files:** AIOStreams reads what qBittorrent downloads, so it needs the download folder on its own filesystem, under one of the folders the administrator allows. If the folder sits at another path there, set **Path Mappings**.\n\n**Seeding:** torrents are never removed from qBittorrent, so they seed under its own rules.\n\n**Sign-in:** the WebUI needs a username and password. qBittorrent bans an address after a few wrong passwords, so test the connection before saving.',
+          '**Files:** Paladin reads what qBittorrent downloads, so it needs the download folder on its own filesystem, under one of the folders the administrator allows. If the folder sits at another path there, set **Path Mappings**.\n\n**Seeding:** torrents are never removed from qBittorrent, so they seed under its own rules.\n\n**Sign-in:** the WebUI needs a username and password. qBittorrent bans an address after a few wrong passwords, so test the connection before saving.',
         type: 'alert',
         intent: 'info',
         required: false,
@@ -724,7 +724,7 @@ const SERVICE_DETAILS: Record<
         id: 'category',
         name: 'Category',
         description:
-          "The category torrents AIOStreams adds go in, for tools or rules that work by category. qBittorrent moves them to the category's save path when it manages them automatically, so that path must be one AIOStreams can read too.",
+          "The category torrents Paladin adds go in, for tools or rules that work by category. qBittorrent moves them to the category's save path when it manages them automatically, so that path must be one Paladin can read too.",
         type: 'string',
         required: false,
       },
@@ -732,7 +732,7 @@ const SERVICE_DETAILS: Record<
         id: 'skipOtherFiles',
         name: 'Download Only the Played File',
         description:
-          "In torrents AIOStreams adds with several files, such as a season pack, don't download the files that aren't played. Saves time and disk, but such a torrent never completes, which **private trackers count as a hit and run**.",
+          "In torrents Paladin adds with several files, such as a season pack, don't download the files that aren't played. Saves time and disk, but such a torrent never completes, which **private trackers count as a hit and run**.",
         type: 'boolean',
         required: false,
       },
@@ -749,7 +749,7 @@ const SERVICE_DETAILS: Record<
       {
         id: 'note',
         name: 'Configuration Help',
-        description: `**URL:** Use internal URL for local setups (e.g., http://altmount:8000), otherwise use a public URL.\n\n**Public URL:** Only needed if URL is local but streams need to be publicly accessible. Leave blank if URL is public or using a proxy.\n\n**Security Note:** WebDAV credentials are exposed in stream URLs unless proxied. To proxy, provide the Auth Token below (built-in proxy only).\n\nFor detailed setup instructions, see the [Usenet guide](https://aiostreams.org/guides/usenet#nzbdav-altmount-and-stremthru-newz).`,
+        description: `**URL:** Use internal URL for local setups (e.g., http://altmount:8000), otherwise use a public URL.\n\n**Public URL:** Only needed if URL is local but streams need to be publicly accessible. Leave blank if URL is public or using a proxy.\n\n**Security Note:** WebDAV credentials are exposed in stream URLs unless proxied. To proxy, provide the Auth Token below (built-in proxy only).`,
         type: 'alert',
         intent: 'info',
         required: false,
@@ -796,9 +796,9 @@ const SERVICE_DETAILS: Record<
       },
       {
         id: 'aiostreamsAuth',
-        name: 'AIOStreams Auth Token (Optional)',
+        name: 'Paladin Auth Token (Optional)',
         description:
-          'If you would like to proxy your AltMount streams, you will need to provide a username:password pair for your AIOStreams instance, defined in the `AIOSTREAMS_AUTH` environment variable. **Other proxies will not work and you must define it here only**',
+          'If you would like to proxy your AltMount streams, you will need to provide a username:password pair for your Paladin instance, defined in the `AIOSTREAMS_AUTH` environment variable. **Other proxies will not work and you must define it here only**',
         type: 'password',
         required: false,
       },
@@ -1001,7 +1001,7 @@ const SERVICE_DETAILS: Record<
         id: 'note',
         name: 'Tip',
         description:
-          'If you are self-hosting both StremThru and AIOStreams, consider using the internal URL of StremThru (e.g., http://stremthru:8080) to avoid potential network issues. Your playback URLs generated by StremThru will use the `STREMTHRU_BASE_URL` environment variable.',
+          'If you are self-hosting both StremThru and Paladin, consider using the internal URL of StremThru (e.g., http://stremthru:8080) to avoid potential network issues. Your playback URLs generated by StremThru will use the `STREMTHRU_BASE_URL` environment variable.',
         type: 'alert',
         intent: 'info',
       },

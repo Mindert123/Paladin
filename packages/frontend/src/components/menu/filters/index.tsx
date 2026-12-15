@@ -2163,18 +2163,10 @@ export function useFilterSections(): {
           <SettingsCard title="Help">
             <div className="space-y-3">
               <p className="text-sm text-[--muted]">
-                This filter uses AIOStreams'{' '}
-                <a
-                  href="https://aiostreams.org/reference/stream-expressions"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[--brand] hover:underline"
-                >
-                  stream expression language
-                </a>
-                , the same syntax used in the Groups system. The difference here
-                is that you only have the <code>streams</code> constant
-                containing all available streams
+                This filter uses Paladin' stream expression language , the same
+                syntax used in the Groups system. The difference here is that
+                you only have the <code>streams</code> constant containing all
+                available streams
               </p>
               <div className="text-sm text-[--muted]">
                 <p className="font-medium mb-2">How it works:</p>
@@ -2199,17 +2191,6 @@ export function useFilterSections(): {
                 <strong>Example:</strong>{' '}
                 <code>addon(type(streams, 'debrid'), 'TorBox')</code> excludes
                 all TorBox debrid streams.
-              </p>
-              <p className="text-sm text-[--muted]">
-                For detailed syntax and available functions, see the{' '}
-                <a
-                  href="https://aiostreams.org/reference/stream-expressions#function-reference"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[--brand] hover:underline"
-                >
-                  Full function reference
-                </a>
               </p>
             </div>
           </SettingsCard>

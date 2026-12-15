@@ -401,8 +401,7 @@ export const userLimitsSchema = {
       schema: z.boolean(),
       default: true,
       label: 'Disable self-scraping',
-      description:
-        'When true, addons cannot scrape the same AIOStreams instance.',
+      description: 'When true, addons cannot scrape the same Paladin instance.',
       env: 'DISABLE_SELF_SCRAPING',
       requiresRestart: false,
       secret: false,

@@ -90,7 +90,7 @@ export function BackgroundOptimization() {
                   <code>condition</code> - When precaching should activate
                 </li>
                 <li>
-                  <code>streamsToSelectFrom</code> - Which streams AIOStreams
+                  <code>streamsToSelectFrom</code> - Which streams Paladin
                   should choose from
                 </li>
               </ul>

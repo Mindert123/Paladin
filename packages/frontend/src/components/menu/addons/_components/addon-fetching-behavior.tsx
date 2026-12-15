@@ -172,7 +172,7 @@ export function AddonFetchingBehaviorCard() {
     default:
       'Fetch from all addons simultaneously and wait for all addons to finish fetching before returning results.',
     groups:
-      'Organise addons into groups with conditions. Each group can be evaluated based on results from previous groups. Read the [docs](https://aiostreams.org/guides/groups) for more information.',
+      'Organise addons into groups with conditions. Each group can be evaluated based on results from previous groups.',
     dynamic:
       'All addons start fetching at the same time. As soon as any addon returns results, the exit condition is evaluated. If the condition is met, results are returned immediately and any remaining addon results are ignored.',
   };
@@ -293,16 +293,8 @@ export function AddonFetchingBehaviorCard() {
           }}
           help={
             <p>
-              Write the condition using{' '}
-              <a
-                href="https://aiostreams.org/reference/stream-expressions"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[--brand] hover:underline"
-              >
-                Stream Expression Language (SEL)
-              </a>
-              . The following variables are available:
+              Write the condition using Stream Expression Language (SEL) . The
+              following variables are available:
               <ul className="list-disc list-inside space-y-1 ml-2 mt-2">
                 <li>
                   <code>totalStreams</code>: The streams found so far, after

@@ -11,7 +11,6 @@ import {
   type LinkedAccountPlatformInfo,
   type WatchStateOverview,
 } from './api';
-import { fetchDocsChangelog } from './changelog';
 import type { StatusResponse } from '@aiostreams/core';
 
 export const sessionQuery = queryOptions({
@@ -26,12 +25,6 @@ export const statusQuery = queryOptions({
   queryFn: () => api<StatusResponse>('/status'),
   staleTime: 60_000,
   retry: false,
-});
-
-export const docsChangelogQuery = queryOptions({
-  queryKey: ['docs-changelog'] as const,
-  queryFn: fetchDocsChangelog,
-  staleTime: Infinity,
 });
 
 // 401s without a session, which is a normal state on the configure page.

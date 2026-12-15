@@ -20,7 +20,7 @@ export const WIDE_PAGES: readonly PageId[] = [
 export const PAGES: Record<PageId, { title: string; description: string }> = {
   home: {
     title: 'Home',
-    description: 'Get started, and find help.',
+    description: 'Get started.',
   },
   services: {
     title: 'Services',
@@ -35,10 +35,10 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
     title: 'Catalogs',
     description: 'What you browse, and the posters it shows.',
   },
-  nuvio: {
-    title: 'Nuvio Home',
+  'home-layout': {
+    title: 'Home Layout',
     description:
-      'Group your catalogs into folders on Nuvio’s home screen, and see how it looks.',
+      'Group your catalogs into folders on the home screen, and see how it looks.',
   },
   badges: {
     title: 'Badges',
@@ -70,13 +70,17 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
     title: 'Profiles',
     description: 'Everyone who watches, with their own history and trackers.',
   },
+  nuvio: {
+    title: 'Nuvio',
+    description: 'Install the addon, your home layout and your badges.',
+  },
   stremio: {
     title: 'Stremio',
     description: 'Install it, and keep it updated.',
   },
   'other-apps': {
     title: 'Other apps',
-    description: 'Seanime, Chillio, Aniyomi and APIs.',
+    description: 'Chillio and APIs.',
   },
   configuration: {
     title: 'Configuration',
@@ -94,12 +98,15 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
 
 export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
   { pages: ['home'] },
-  { label: 'Sources', pages: ['services', 'addons', 'catalogs', 'nuvio'] },
+  {
+    label: 'Sources',
+    pages: ['services', 'addons', 'catalogs', 'home-layout'],
+  },
   {
     label: 'Streams',
     pages: ['filters', 'results', 'formatter', 'badges', 'playback'],
   },
-  { label: 'Install', pages: ['stremio', 'jellyfin', 'other-apps'] },
+  { label: 'Install', pages: ['nuvio', 'stremio', 'jellyfin', 'other-apps'] },
   {
     label: 'Manage',
     pages: ['profiles', 'configuration', 'advanced', 'stats'],

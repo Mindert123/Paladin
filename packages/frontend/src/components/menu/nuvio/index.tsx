@@ -16,7 +16,7 @@ import {
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
 import { NUVIO_SERVICES } from '../../../../../core/src/utils/nuvio-services';
 import { CollectionEditor, newId } from './collection-editor';
-import { NuvioLink } from './nuvio-link';
+import { LayoutImport, LocalAddressAlert } from './nuvio-link';
 import { NuvioPreview } from './preview';
 import { ownRegion, serviceFolder } from './service-picker';
 
@@ -64,34 +64,7 @@ function RowHead({
   );
 }
 
-function ImportCard({ ready }: { ready: boolean }) {
-  return (
-    <NuvioLink
-      path="collections.json"
-      fields={['nuvioCollections', 'catalogModifications', 'mergedCatalogs']}
-      ready={ready}
-    >
-      <ul className="list-disc space-y-1.5 pl-5 text-sm text-[--muted]">
-        <li>
-          <b className="text-white">On TV:</b> open Collections in Nuvio’s
-          settings, choose Import, and enter the link. Collections you import
-          again are updated; others stay.
-        </li>
-        <li>
-          <b className="text-white">On a phone:</b> open Collections, choose
-          Import, and paste the JSON. This replaces every collection in the app,
-          including ones you made there.
-        </li>
-        <li>
-          Nuvio needs this addon installed, and doesn’t follow later changes:
-          save here, then import again.
-        </li>
-      </ul>
-    </NuvioLink>
-  );
-}
-
-export function NuvioHome() {
+export function HomeLayout() {
   const { userData, setUserData } = useUserData();
   // Keeps the catalog list current, as the Catalogs page does.
   useAddonsSections({ catalogsShown: true });
@@ -158,7 +131,7 @@ export function NuvioHome() {
       <SettingsCard
         id="nuvioCollections"
         title="Collections"
-        description="A collection is a row of folders on the home screen. Each folder opens a streaming service or your own catalogs."
+        description="A collection is a row of folders on the home screen. Each folder opens a streaming service or your own catalogs. Nuvio shows them; Stremio has no folders, and shows the rows of the Catalogs page."
       >
         {collections.length > 0 && (
           <SortableList rows={rows}>
@@ -219,7 +192,8 @@ export function NuvioHome() {
         </div>
       </SettingsCard>
       <SettingsCard title="Put it in Nuvio">
-        <ImportCard ready={collections.length > 0} />
+        <LocalAddressAlert />
+        <LayoutImport ready={collections.length > 0} />
       </SettingsCard>
     </div>
   );

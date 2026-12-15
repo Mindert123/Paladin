@@ -34,12 +34,6 @@ export function IndexPage() {
         >
           Dashboard
         </Button>
-        <Button
-          intent="gray-outline"
-          onClick={() => window.open('https://aiostreams.org', '_blank')}
-        >
-          Documentation
-        </Button>
       </div>
     </main>
   );

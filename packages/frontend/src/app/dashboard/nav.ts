@@ -40,7 +40,7 @@ export const DASHBOARD_PAGES = {
   overview: {
     href: '/dashboard',
     title: 'Overview',
-    description: 'Live overview of this AIOStreams instance.',
+    description: 'Live overview of this Paladin instance.',
     icon: BiGridAlt,
   },
   streams: {

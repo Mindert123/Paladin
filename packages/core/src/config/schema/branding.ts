@@ -18,7 +18,7 @@ export const brandingSchema = {
   },
   addonId: {
     schema: z.string(),
-    default: 'com.aiostreams.paladin',
+    default: 'com.paladin.addon',
     label: 'Addon ID',
     description: 'Reverse-DNS identifier published in the manifest.',
     env: 'ADDON_ID',

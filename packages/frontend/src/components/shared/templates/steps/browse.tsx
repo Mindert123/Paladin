@@ -445,7 +445,7 @@ const SOURCE_LABELS: Record<string, string> = {
 
 const SOURCE_DESCRIPTIONS: Record<string, string> = {
   all: 'Every source',
-  builtin: 'Provided with AIOStreams',
+  builtin: 'Provided with Paladin',
   custom: 'Added by whoever hosts this instance',
   external: 'Templates you imported yourself',
   community: 'Shared by other users — review before applying',

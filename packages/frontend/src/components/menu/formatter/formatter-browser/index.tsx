@@ -12,6 +12,8 @@ import { MenuTabs } from '../../../shared/menu-tabs';
 import { getActiveSavedName } from '../templates';
 import { FormatterCard } from './formatter-card';
 import { SavedTab } from './saved-tab';
+import { useStatus } from '@/context/status';
+import { communityOf } from '@/lib/community';
 import { CommunityTab } from './community-tab';
 import { useCardPreviews } from './use-card-previews';
 
@@ -155,17 +157,21 @@ export function FormatterBrowser({
         />
       ),
     },
-    {
-      value: 'community',
-      label: 'Community',
-      icon: <Users className="w-4 h-4" />,
-      content: (
-        <CommunityTab
-          enabled={open && activeTab === 'community'}
-          onInstall={onInstall}
-        />
-      ),
-    },
+    ...(communityOf(useStatus().status)
+      ? [
+          {
+            value: 'community',
+            label: 'Community',
+            icon: <Users className="w-4 h-4" />,
+            content: (
+              <CommunityTab
+                enabled={open && activeTab === 'community'}
+                onInstall={onInstall}
+              />
+            ),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -173,7 +179,7 @@ export function FormatterBrowser({
       open={open}
       onOpenChange={onOpenChange}
       title="Formatters"
-      description="Pick a built-in formatter, one you saved, or one shared by the community. Previews use the sample from the preview panel."
+      description="Pick a built-in formatter or one you saved. Previews use the sample from the preview panel."
       contentClass="max-w-5xl w-full"
     >
       <MenuTabs

@@ -36,7 +36,7 @@ export const sharesSchema = {
       default: '/mnt/aiostreams',
       label: 'Mount path',
       description:
-        'Absolute path inside the AIOStreams container (or on the host when ' +
+        'Absolute path inside the Paladin container (or on the host when ' +
         'not using Docker) where the library is mounted. In Docker, bind the ' +
         'parent from the host with `rshared` (`/mnt:/mnt:rshared`) and give ' +
         'the arr and media server containers the same bind with `rslave`, so ' +
@@ -51,10 +51,10 @@ export const sharesSchema = {
       default: true,
       label: 'Allow other users',
       description:
-        'Let processes running as a different user than AIOStreams read the ' +
+        'Let processes running as a different user than Paladin read the ' +
         'mount (the `allow_other` mount option). Needed whenever the arr or ' +
         'media server runs as another uid, which is the normal Docker setup. ' +
-        'Outside Docker, a non-root AIOStreams needs `user_allow_other` in ' +
+        'Outside Docker, a non-root Paladin needs `user_allow_other` in ' +
         '`/etc/fuse.conf` for this.',
       env: 'SHARES_FUSE_ALLOW_OTHER',
       requiresRestart: false,
@@ -80,7 +80,7 @@ export const sharesSchema = {
       description:
         'Serves the library as a read-only WebDAV share at `/webdav`. This ' +
         'is the share to point rclone at when the mount runs somewhere ' +
-        'AIOStreams cannot reach — another host, or Windows and macOS — and ' +
+        'Paladin cannot reach — another host, or Windows and macOS — and ' +
         'players that speak WebDAV themselves (Infuse, VLC) can browse it ' +
         'with nothing mounted. Sign in with an `AIOSTREAMS_AUTH` user that ' +
         'holds the `webdav` permission.',
@@ -161,7 +161,7 @@ export const sharesSchema = {
       description:
         'Only for a mount you run yourself with `rclone mount --rc`. Put its ' +
         'remote control address here (e.g. `http://rclone:5572`) and ' +
-        'AIOStreams will tell rclone to forget its cached directory listing ' +
+        'Paladin will tell rclone to forget its cached directory listing ' +
         'whenever the library changes. Without it a finished download stays ' +
         'invisible to the mount until `--dir-cache-time` expires. Leave ' +
         'empty to disable.',

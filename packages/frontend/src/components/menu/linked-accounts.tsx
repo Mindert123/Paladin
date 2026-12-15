@@ -192,12 +192,11 @@ export function LinkedAccountsSection({
             <LuLink2 className="h-4 w-4 shrink-0 text-gray-500" />
             <div className="min-w-0 flex-1">
               <p className="text-sm text-gray-300">
-                Keep AIOStreams up to date automatically
+                Keep Paladin up to date automatically
               </p>
               <p className="text-xs text-gray-500">
-                Optional. Link {platformSummary(platforms)} and AIOStreams can
-                push config changes for you, instead of you reinstalling by
-                hand.
+                Optional. Link {platformSummary(platforms)} and Paladin can push
+                config changes for you, instead of you reinstalling by hand.
               </p>
             </div>
           </div>
@@ -446,7 +445,7 @@ function LinkAccountModal({
       open={open}
       onOpenChange={onOpenChange}
       title="Link an account"
-      description="AIOStreams will push this configuration's manifest URL to the account you link. Nothing else on that account is changed."
+      description="Paladin will push this configuration's manifest URL to the account you link. Nothing else on that account is changed."
       contentClass="max-w-lg"
     >
       <div className="min-w-0 space-y-4">
@@ -543,8 +542,8 @@ function ManageAccountModal({
   const unlinkDialog = useConfirmationDialog({
     title: 'Unlink account',
     description: account?.config?.mintedSession
-      ? 'AIOStreams will stop pushing updates and sign out the session it created, so the stored credential stops working. The addon stays installed there.'
-      : 'AIOStreams will stop pushing updates and forget the credential you gave it. The addon stays installed there.',
+      ? 'Paladin will stop pushing updates and sign out the session it created, so the stored credential stops working. The addon stays installed there.'
+      : 'Paladin will stop pushing updates and forget the credential you gave it. The addon stays installed there.',
     onConfirm: async () => {
       if (!account) return;
       try {

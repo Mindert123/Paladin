@@ -9,9 +9,7 @@ export const logStartupInfo = () => {
   logger.info(
     '╔═══════════════════════════════════════════════════════════════╗'
   );
-  logger.info(
-    '║                    🚀 AIOStreams Starting                     ║'
-  );
+  logger.info('║                    🚀 Paladin Starting                     ║');
   logger.info(
     '╚═══════════════════════════════════════════════════════════════╝'
   );

@@ -37,7 +37,6 @@ import {
   manifest as chillLinkManifest,
   streams as chillLinkStreams,
 } from './routes/chilllink/index.js';
-import seanimeExtensionsRouter from './routes/seanime/extensions.js';
 import sabnzbdRouter from './routes/api/sabnzbd.js';
 import qbittorrentRouter from './routes/api/qbittorrent.js';
 import publicBlocklistRouter from './routes/blocklist.js';
@@ -225,12 +224,6 @@ app.use(
 );
 app.use('/chilllink/:uuid/:encryptedPassword', chillLinkRouter);
 
-const seanimeRouter = express.Router({ mergeParams: true });
-seanimeRouter.use(corsMiddleware);
-seanimeRouter.use(seanimeExtensionsRouter);
-
-app.use('/seanime', seanimeRouter);
-
 const builtinsRouter = express.Router();
 builtinsRouter.use(internalMiddleware);
 builtinsRouter.use('/gdrive', gdrive);
@@ -320,7 +313,7 @@ app.get(
       streams: [
         StremioTransformer.createErrorStream({
           errorDescription:
-            'AIOStreams v2 requires you to reconfigure. Please click this stream to reconfigure.',
+            'This link is from an older version. Open this stream to set it up again.',
           errorUrl: `${baseUrl}/stremio/configure`,
         }),
       ],

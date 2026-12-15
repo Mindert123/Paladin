@@ -24,12 +24,11 @@ export function PlaybackBehavior() {
         description={
           <div className="space-y-2">
             <p>
-              Picks the stream that plays next in Stremio and the AIOStreams
-              app.
+              Picks the stream that plays next in Stremio and the Paladin app.
             </p>
             <Alert intent="info-basic">
               <p className="text-sm">
-                AIOStreams does not (and cannot) directly control auto-play. It
+                Paladin does not (and cannot) directly control auto-play. It
                 uses the{' '}
                 <code>
                   <a

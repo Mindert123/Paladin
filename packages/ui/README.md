@@ -1,6 +1,6 @@
 # @aiostreams/ui
 
-AIOStreams' React component kit: a Tailwind 3 preset, a theme stylesheet and components. It ships as TypeScript source, so your bundler compiles it (rsbuild and Vite do this for `node_modules` TypeScript).
+Paladin's React component kit: a Tailwind 3 preset, a theme stylesheet and components. It ships as TypeScript source, so your bundler compiles it (rsbuild and Vite do this for `node_modules` TypeScript).
 
 ## Setup
 
@@ -53,4 +53,4 @@ import { Button } from '@aiostreams/ui/button';
 import { TextInput } from '@aiostreams/ui/text-input';
 ```
 
-`@radix-ui/react-select` is pinned to 2.4.1; AIOStreams applies `patches/@radix-ui__react-select@2.4.1.patch` from its repository, and consumers can apply the same patch.
+`@radix-ui/react-select` is pinned to 2.4.1; Paladin applies `patches/@radix-ui__react-select@2.4.1.patch` from its repository, and consumers can apply the same patch.

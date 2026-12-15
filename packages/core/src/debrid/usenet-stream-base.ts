@@ -913,9 +913,7 @@ export abstract class UsenetStreamService implements UsenetDebridService {
         BuiltinProxy.validateAuth(this.auth.aiostreamsAuth);
       } catch (error) {
         const message =
-          error instanceof Error
-            ? error.message
-            : 'Invalid AIOStreams Proxy Auth';
+          error instanceof Error ? error.message : 'Invalid Paladin Proxy Auth';
         throw new DebridError(message, {
           statusCode: 401,
           statusText: 'Unauthorized',

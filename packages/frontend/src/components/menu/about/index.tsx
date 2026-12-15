@@ -13,14 +13,9 @@ import {
   useTemplateLoader,
   type AppliedTemplateUpdate,
 } from '@/hooks/templates/loader';
-import { useQuery } from '@tanstack/react-query';
-import { ReleaseChannel } from '@/lib/changelog';
-import { docsChangelogQuery } from '@/lib/queries';
 
 import { AboutHero } from './_components/hero';
 import { GetStartedCard } from './_components/get-started-card';
-import { Resources } from './_components/resources';
-import { InstanceUpdatedModal } from './_components/instance-updated-modal';
 import { CustomizeModal } from './_components/customize-modal';
 import { UpdatesModal, type UpdateRow } from './_components/updates-modal';
 import {
@@ -61,8 +56,6 @@ export function AboutContent() {
   const [deepLinkTemplateId, setDeepLinkTemplateId] = React.useState<
     string | undefined
   >();
-  const docs = useQuery(docsChangelogQuery);
-  const docsEntries = docs.data ?? [];
 
   const hasOpenedUpdateModalRef = React.useRef(false);
 
@@ -73,10 +66,6 @@ export function AboutContent() {
     userData.addonDescription ||
     'Paladin brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way.';
   const version = status?.tag || 'Unknown';
-  const channel: ReleaseChannel =
-    status?.channel ?? (version.startsWith('v') ? 'stable' : 'nightly');
-  const githubUrl = 'https://github.com/Viren070/AIOStreams';
-  const discordUrl = 'https://discord.viren070.me';
   const customHtml = status?.settings?.customHtml;
 
   const hasConfig =
@@ -307,8 +296,6 @@ export function AboutContent() {
           addonDescription={addonDescription}
           logo={userData.addonLogo || '/logo.png'}
           version={version}
-          channel={channel}
-          commit={status?.commit}
           onCustomize={customizeModal.open}
           isSignedIn={isSignedIn}
           onToggleSession={toggleSession}
@@ -332,8 +319,6 @@ export function AboutContent() {
           onInstall={() => setPage('stremio')}
           onSignIn={() => openSignIn()}
         />
-
-        <Resources discordUrl={discordUrl} githubUrl={githubUrl} />
 
         <div className="flex flex-col items-center gap-0.5 text-xs text-gray-500 pt-2">
           <span>
@@ -386,13 +371,6 @@ export function AboutContent() {
         onOpenChange={updateModal.toggle}
         rows={updateRows}
         onDismissAll={dismissAllCurrentUpdates}
-      />
-
-      <InstanceUpdatedModal
-        tag={version}
-        baseVersion={status?.version}
-        channel={channel}
-        docsEntries={docsEntries}
       />
     </>
   );

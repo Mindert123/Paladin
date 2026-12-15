@@ -260,7 +260,7 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
       {
         title: 'Verification',
         note:
-          'When something is imported, AIOStreams checks that it can actually be downloaded from your providers — so broken or incomplete releases are caught up front instead of failing mid-playback. ' +
+          'When something is imported, Paladin checks that it can actually be downloaded from your providers — so broken or incomplete releases are caught up front instead of failing mid-playback. ' +
           'The checks run alongside the import, so they normally add no waiting time: badly damaged releases are rejected, slightly damaged ones are recorded as “degraded”, and the damage policy decides whether those are still offered as streams. ' +
           'Any checking that did not finish during the import simply continues in the background, and a stream that is already playing is never interrupted by these verdicts.',
         keys: [

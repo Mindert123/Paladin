@@ -61,7 +61,7 @@ export function SocialIcon({
     description: (
       <>
         This link was added by a template creator and is not verified or
-        endorsed by AIOStreams.
+        endorsed by Paladin.
         <br />
         <br />
         You are being taken to{' '}

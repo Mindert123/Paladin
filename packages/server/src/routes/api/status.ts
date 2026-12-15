@@ -19,7 +19,6 @@ import {
   libraryLimit,
 } from '@aiostreams/core';
 import { createResponse } from '../../utils/responses.js';
-import { getSeanimeExtensionVersion } from '../../utils/seanime.js';
 
 const router: Router = Router();
 
@@ -126,7 +125,6 @@ const statusInfo = async (): Promise<StatusResponse> => {
       loggingSensitiveInfo: appConfig.logging.logSensitiveInfo,
       searchApiDisabled: !appConfig.api.enableSearchApi,
       nabApiDisabled: !appConfig.api.enableNabApi,
-      seanimeExtensionVersion: getSeanimeExtensionVersion(),
       analyticsEnabled: appConfig.analytics.enabled !== false,
       userAnalyticsEnabled:
         appConfig.analytics.enabled !== false &&

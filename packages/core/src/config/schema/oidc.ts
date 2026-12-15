@@ -160,7 +160,7 @@ export const oidcSchema = {
     default: 'preferred_username',
     label: 'Username claim',
     description:
-      'Claim used as the AIOStreams username. Use `sub` if your provider lets users rename themselves, since a renamed user otherwise splits their audit history.',
+      'Claim used as the Paladin username. Use `sub` if your provider lets users rename themselves, since a renamed user otherwise splits their audit history.',
     env: 'AIOSTREAMS_OIDC_USERNAME_CLAIM',
     requiresRestart: false,
     secret: false,

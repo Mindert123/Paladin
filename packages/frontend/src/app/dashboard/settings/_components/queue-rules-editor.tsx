@@ -95,8 +95,8 @@ export function QueueRulesEditor() {
         <p className="font-semibold">Queue cleanup rules</p>
         <p className="text-sm text-[--muted]">
           When an arr cannot import one of our downloads it says why. Each
-          reason below gets one of four responses. Only downloads AIOStreams
-          handed over are ever touched.
+          reason below gets one of four responses. Only downloads Paladin handed
+          over are ever touched.
         </p>
       </div>
 

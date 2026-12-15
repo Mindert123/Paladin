@@ -1,7 +1,8 @@
 services:
-  aiostreams:
-    image: ghcr.io/viren070/aiostreams:latest
-    container_name: aiostreams
+  paladin:
+    build: .
+    image: paladin
+    container_name: paladin
     restart: unless-stopped
     ports:
       - 3000:3000

@@ -1,18 +1,14 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowDownLeft, ArrowUpRight, History } from 'lucide-react';
-import { FiExternalLink } from 'react-icons/fi';
 import { useUserData } from '@/context/userData';
 import { Button } from '@aiostreams/ui/button';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { watchStateTrackersQuery } from '@/lib/queries';
-import { DOCS_BASE_URL } from '@/lib/changelog';
 import { relativeTime } from '@aiostreams/ui/core/format';
 import type { TrackerExchange, WatchStateTracker } from '@/lib/api';
 import { profileLabel } from '@/lib/audiences';
 import { profilesOf } from '../../../../../core/src/utils/profiles';
-
-const RESOURCE_DOCS_URL = `${DOCS_BASE_URL}/reference/addon-protocol/watch-state`;
 
 const NAME_LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 
@@ -208,21 +204,7 @@ export function JellyfinTrackers({
       );
     }
     return (
-      <EmptyState
-        title="No tracker addons"
-        action={
-          <Button
-            intent="gray-outline"
-            size="sm"
-            rightIcon={<FiExternalLink />}
-            onClick={() =>
-              window.open(RESOURCE_DOCS_URL, '_blank', 'noopener,noreferrer')
-            }
-          >
-            Build one
-          </Button>
-        }
-      >
+      <EmptyState title="No tracker addons">
         An addon that supports Watch State can record what you play in Jellyfin
         apps and bring in what you watched elsewhere. None of yours do yet.
       </EmptyState>

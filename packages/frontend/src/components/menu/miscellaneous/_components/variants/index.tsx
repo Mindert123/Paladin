@@ -97,15 +97,7 @@ export function Variants() {
           </code>{' '}
           to your manifest URL and your client treats it as a separate addon.
           Use it for a second formatter, a different debrid account, or a
-          tighter filter set without maintaining a second config.{' '}
-          <a
-            href="https://aiostreams.org/reference/config-expressions"
-            target="_blank"
-            rel="noreferrer"
-            className="underline"
-          >
-            Language reference
-          </a>
+          tighter filter set without maintaining a second config.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <Button

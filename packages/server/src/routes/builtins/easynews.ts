@@ -142,7 +142,7 @@ router.get(
           createResponse({
             error: {
               code: 'UNAUTHORIZED',
-              message: 'Valid AIOStreams auth is required to fetch NZBs',
+              message: 'Valid Paladin auth is required to fetch NZBs',
             },
             success: false,
           })

@@ -85,9 +85,7 @@ export class AIOStreams {
 
   private checkInitialised() {
     if (!this.ctx.isInitialised) {
-      throw new Error(
-        'AIOStreams is not initialised. Call initialise() first.'
-      );
+      throw new Error('Paladin is not initialised. Call initialise() first.');
     }
   }
 

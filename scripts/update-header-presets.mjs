@@ -20,7 +20,7 @@ const PRESETS_PATH = join(
   'packages/core/src/utils/http/header-presets.ts'
 );
 const CHECK_ONLY = process.argv.includes('--check');
-const USER_AGENT = 'AIOStreams-header-preset-updater';
+const USER_AGENT = 'Paladin-header-preset-updater';
 
 const report = { changes: [], skipped: [], errors: [] };
 

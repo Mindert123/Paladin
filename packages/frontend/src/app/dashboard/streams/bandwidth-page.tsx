@@ -85,7 +85,7 @@ export function StreamsBandwidthPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-[--muted]">
-          Bytes served through AIOStreams. Unproxied links are not counted.
+          Bytes served through Paladin. Unproxied links are not counted.
         </p>
         <SegmentedControl
           value={window}

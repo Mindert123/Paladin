@@ -18,7 +18,12 @@ import {
   toNuvioBadgeJson,
 } from '../../../../../core/src/utils/nuvio-badges';
 import { newId } from '../nuvio/collection-editor';
-import { copy, NuvioLink, useBaseUrl } from '../nuvio/nuvio-link';
+import {
+  BadgeImport,
+  copy,
+  LocalAddressAlert,
+  useBaseUrl,
+} from '../nuvio/nuvio-link';
 import { BadgeDialog } from './badge-dialog';
 import { BadgeList, GroupList, MAX_BADGES } from './badge-groups';
 import { BadgeImage } from './badge-image';
@@ -500,26 +505,8 @@ export function Badges() {
                 error={saved.name ? undefined : 'Enter a name'}
                 onValueChange={(name) => change({ name })}
               />
-              <NuvioLink
-                path={`badges/${saved.id}.json`}
-                fields={['nuvioBadgePacks']}
-                ready={saved.badges.some((b) => !b.off)}
-              >
-                <ul className="list-disc space-y-1.5 pl-5 text-sm text-[--muted]">
-                  <li>
-                    <b className="text-white">On TV:</b> open Settings, Layout,
-                    Fusion badge URLs.
-                  </li>
-                  <li>
-                    <b className="text-white">On a phone:</b> open Settings,
-                    Streams, and look for the badge URLs.
-                  </li>
-                  <li>
-                    Paste the link and import it. Nuvio doesn’t follow later
-                    changes: save here, then update it there.
-                  </li>
-                </ul>
-              </NuvioLink>
+              <LocalAddressAlert />
+              <BadgeImport pack={saved} />
             </>
           ) : (
             <p className="text-sm text-[--muted]">

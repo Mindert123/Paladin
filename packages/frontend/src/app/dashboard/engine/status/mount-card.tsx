@@ -80,7 +80,7 @@ export function MountCard({ className }: { className?: string }) {
         <div>
           <p className="font-semibold">Local mount</p>
           <p className="text-sm text-[--muted]">
-            AIOStreams mounts the library itself; Sonarr, Radarr and your media
+            Paladin mounts the library itself; Sonarr, Radarr and your media
             server read it as an ordinary folder with real symlinks.
           </p>
         </div>
@@ -149,7 +149,7 @@ export function MountCard({ className }: { className?: string }) {
         <Alert
           intent="info"
           title="Mount directory differs from the FUSE mount path"
-          description={`Sonarr / Radarr are told ${normalise(arrMountDir)} while AIOStreams mounts at ${normalise(mountPath)}. That is right only if the arr container binds the mount at a different path; otherwise make them the same.`}
+          description={`Sonarr / Radarr are told ${normalise(arrMountDir)} while Paladin mounts at ${normalise(mountPath)}. That is right only if the arr container binds the mount at a different path; otherwise make them the same.`}
         />
       ) : null}
 

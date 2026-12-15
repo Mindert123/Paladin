@@ -92,7 +92,7 @@ export class NativeService
     const check = checkAuthToken(this.aiostreamsAuth, Permission.Service);
     if (!check.ok) {
       throw new DebridError(
-        `Invalid AIOStreams auth for native usenet: ${check.reason}`,
+        `Invalid Paladin auth for native usenet: ${check.reason}`,
         {
           statusCode: 401,
           statusText: 'Unauthorized',

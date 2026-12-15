@@ -1,13 +1,8 @@
 {
   "name": "@aiostreams/ui",
   "version": "0.1.0",
-  "description": "AIOStreams' React component kit: Tailwind preset, theme and components, shipped as TypeScript source.",
+  "description": "Paladin's React component kit: Tailwind preset, theme and components, shipped as TypeScript source.",
   "license": "AGPL-3.0-only",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Viren070/AIOStreams.git",
-    "directory": "packages/ui"
-  },
   "type": "module",
   "sideEffects": [
     "*.css"

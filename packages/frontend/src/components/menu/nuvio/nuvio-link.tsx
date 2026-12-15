@@ -1,4 +1,5 @@
 import React from 'react';
+import type { NuvioBadgePack } from '@aiostreams/core';
 import { toast } from 'sonner';
 import { Alert } from '@aiostreams/ui/alert';
 import { Button } from '@aiostreams/ui/button';
@@ -17,6 +18,16 @@ export const copy = (text: string, what: string) =>
 /** Where Nuvio reaches this server. */
 export const useBaseUrl = () =>
   useStatus().status?.settings?.baseUrl || window.location.origin;
+
+export function LocalAddressAlert() {
+  if (!/^https?:\/\/(localhost|127\.|\[::1\])/i.test(useBaseUrl())) return null;
+  return (
+    <Alert
+      intent="warning"
+      description="These links only work on this computer. A TV or phone can’t open them."
+    />
+  );
+}
 
 /** The address Nuvio imports something from, once it is saved. */
 export function NuvioLink({
@@ -51,7 +62,6 @@ export function NuvioLink({
     );
   const url = urlFrom(baseUrl);
   const pending = changedFields.some((field) => fields.includes(field));
-  const local = /^https?:\/\/(localhost|127\.|\[::1\])/i.test(baseUrl);
   const copyJson = async () => {
     try {
       const response = await fetch(urlFrom(''));
@@ -67,12 +77,6 @@ export function NuvioLink({
         <Alert
           intent="info"
           description="You have unsaved changes. The link gives Nuvio what you last saved."
-        />
-      )}
-      {local && (
-        <Alert
-          intent="warning"
-          description="This address only works on this computer. A TV or phone can’t open it, or the images in it."
         />
       )}
       <TextInput
@@ -102,5 +106,57 @@ export function NuvioLink({
       </div>
       {children}
     </div>
+  );
+}
+
+export function LayoutImport({ ready }: { ready: boolean }) {
+  return (
+    <NuvioLink
+      path="collections.json"
+      fields={['nuvioCollections', 'catalogModifications', 'mergedCatalogs']}
+      ready={ready}
+    >
+      <ul className="list-disc space-y-1.5 pl-5 text-sm text-[--muted]">
+        <li>
+          <b className="text-white">On TV:</b> open Collections in Nuvio’s
+          settings, choose Import, and enter the link. Collections you import
+          again are updated; others stay.
+        </li>
+        <li>
+          <b className="text-white">On a phone:</b> open Collections, choose
+          Import, and paste the JSON. This replaces every collection in the app,
+          including ones you made there.
+        </li>
+        <li>
+          Nuvio needs this addon installed, and doesn’t follow later changes:
+          save here, then import again.
+        </li>
+      </ul>
+    </NuvioLink>
+  );
+}
+
+export function BadgeImport({ pack }: { pack: NuvioBadgePack }) {
+  return (
+    <NuvioLink
+      path={`badges/${pack.id}.json`}
+      fields={['nuvioBadgePacks']}
+      ready={pack.badges.some((b) => !b.off)}
+    >
+      <ul className="list-disc space-y-1.5 pl-5 text-sm text-[--muted]">
+        <li>
+          <b className="text-white">On TV:</b> open Settings, Layout, Fusion
+          badge URLs.
+        </li>
+        <li>
+          <b className="text-white">On a phone:</b> open Settings, Streams, and
+          look for the badge URLs.
+        </li>
+        <li>
+          Paste the link and import it. Nuvio doesn’t follow later changes: save
+          here, then update it there.
+        </li>
+      </ul>
+    </NuvioLink>
   );
 }

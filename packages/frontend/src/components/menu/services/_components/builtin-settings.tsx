@@ -31,7 +31,7 @@ export function ServiceWrapCard() {
             serviceWrap: { ...prev.serviceWrap, enabled: v },
           }));
         }}
-        help="When enabled, AIOStreams configures supported addons to return raw torrents, then resolves them through your debrid services."
+        help="When enabled, Paladin configures supported addons to return raw torrents, then resolves them through your debrid services."
       />
 
       {userData.serviceWrap?.enabled && (
@@ -132,7 +132,7 @@ export function FailoverCard() {
     <SettingsCard
       title="Failover"
       id="failover"
-      description="When a stream fails to play, AIOStreams automatically tries the next best result from your sorted list. Works with built-in Usenet and debrid results (those AIOStreams resolves itself)."
+      description="When a stream fails to play, Paladin automatically tries the next best result from your sorted list. Works with built-in Usenet and debrid results (those Paladin resolves itself)."
     >
       {/* --- Enable --- */}
       <Switch

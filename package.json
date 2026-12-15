@@ -1,11 +1,10 @@
 {
-  "name": "aiostreams",
-  "version": "2.39.2",
+  "name": "paladin",
+  "version": "1.0.0",
   "description": "Paladin brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way.",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
-    "release": "commit-and-tag-version",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "metadata": "node scripts/generateMetadata.cjs",
     "update:header-presets": "node scripts/update-header-presets.mjs",
@@ -18,7 +17,7 @@
     "start:addon:dev": "pnpm run start:dev",
     "start:frontend:dev": "pnpm -F frontend run dev"
   },
-  "author": "Viren070",
+  "author": "Paladin, based on AIOStreams by Viren070",
   "license": "AGPL-3.0-only",
   "workspaces": [
     "packages/*"

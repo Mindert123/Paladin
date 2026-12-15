@@ -109,7 +109,7 @@ router.get(
       Services: live
         ? [
             {
-              Name: 'AIOStreams',
+              Name: 'Paladin',
               Status: 'Ok',
               IsVisible: true,
               HasUpdateAvailable: false,

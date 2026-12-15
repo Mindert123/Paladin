@@ -234,7 +234,7 @@ export const proxySchema = {
       default: 64 * MB,
       label: 'NZB cache size',
       description:
-        "Memory for the `.nzb` files AIOStreams' proxy serves, so a service fetching one again costs the indexer no further grab.",
+        "Memory for the `.nzb` files Paladin' proxy serves, so a service fetching one again costs the indexer no further grab.",
       env: ['PROXY_NZB_CACHE_BYTES', 'BUILTIN_NZB_GRAB_CACHE_BYTES'],
       requiresRestart: false,
       secret: false,

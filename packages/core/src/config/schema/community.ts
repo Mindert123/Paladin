@@ -5,10 +5,10 @@ import type { RuntimeConfigSection } from '../types.js';
 export const communitySchema = {
   url: {
     schema: optionalUrlString,
-    default: 'https://community.aiostreams.org' as string | null,
+    default: null as string | null,
     label: 'Community site',
     description:
-      'Where AIOStreams browses shared templates, formatters, CSS and lists, checks them for updates and fetches lists vouched for by its staff. Leave empty to turn all of it off.',
+      'Where Paladin browses shared templates, formatters, CSS and lists, checks them for updates and fetches lists vouched for by its staff. Leave empty to turn all of it off.',
     env: 'COMMUNITY_URL',
     requiresRestart: false,
     secret: false,

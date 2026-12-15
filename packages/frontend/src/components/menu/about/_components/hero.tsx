@@ -7,8 +7,6 @@ export function AboutHero({
   addonDescription,
   logo,
   version,
-  channel,
-  commit,
   onCustomize,
   isSignedIn,
   onToggleSession,
@@ -17,8 +15,6 @@ export function AboutHero({
   addonDescription: string;
   logo: string;
   version: string;
-  channel: 'stable' | 'nightly' | 'dev';
-  commit?: string;
   onCustomize: () => void;
   isSignedIn: boolean;
   onToggleSession: () => void;
@@ -40,19 +36,6 @@ export function AboutHero({
           </h1>
           <span className="text-lg sm:text-xl font-semibold text-gray-400 pb-0.5">
             {version}
-            {(channel === 'nightly' || channel === 'dev') && commit && (
-              <>
-                {' '}
-                <a
-                  href={`https://github.com/Viren070/AIOStreams/commit/${commit}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[--brand] hover:underline"
-                >
-                  ({commit})
-                </a>
-              </>
-            )}
           </span>
           <IconButton
             icon={<PencilIcon className="w-3.5 h-3.5" />}

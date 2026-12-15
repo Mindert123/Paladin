@@ -85,7 +85,7 @@ export function LinkOfferModal({
       });
       setLinked(account.identity ?? platform.name);
       toast.success(
-        `AIOStreams installed to ${account.identity ?? platform.name}`
+        `Paladin installed to ${account.identity ?? platform.name}`
       );
     } catch (error) {
       toast.error(
@@ -114,7 +114,7 @@ export function LinkOfferModal({
         <div className="min-w-0 space-y-4">
           <Alert
             intent="success"
-            title={`AIOStreams is installed to ${linked}.`}
+            title={`Paladin is installed to ${linked}.`}
             description="
                 Whenever you change your configuration you will be offered the
                 chance to push the update, so you never have to reinstall by

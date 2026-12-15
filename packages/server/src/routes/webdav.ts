@@ -12,7 +12,7 @@ import { parseBasicAuthHeader } from '../utils/basic-auth.js';
 const logger = createLogger('server:webdav');
 const router: Router = Router();
 
-const REALM = 'AIOStreams WebDAV';
+const REALM = 'Paladin WebDAV';
 
 function unauthorized(res: Response): void {
   res.setHeader('WWW-Authenticate', `Basic realm="${REALM}"`);

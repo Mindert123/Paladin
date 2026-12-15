@@ -56,7 +56,7 @@ router.get('/badges/:id.json', (req: Request, res: Response) => {
     .json(toNuvioBadgeJson(pack, baseUrlOf(req)));
 });
 
-/** The collections made on the Nuvio Home page, to import in Nuvio by address. */
+/** The collections made on the Home Layout page, to import in Nuvio by address. */
 router.get('/collections.json', (req: Request, res: Response) => {
   if (!req.userData) {
     throw new APIError(constants.ErrorCode.USER_INVALID_DETAILS);

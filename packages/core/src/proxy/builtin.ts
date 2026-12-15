@@ -28,7 +28,7 @@ export class BuiltinProxy extends BaseProxy {
   } {
     const check = checkAuthToken(auth, Permission.Proxy);
     if (!check.ok) {
-      throw new Error(`Invalid AIOStreams auth: ${check.reason}`);
+      throw new Error(`Invalid Paladin auth: ${check.reason}`);
     }
 
     return {

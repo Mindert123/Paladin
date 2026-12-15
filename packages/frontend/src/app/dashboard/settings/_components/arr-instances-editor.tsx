@@ -186,9 +186,9 @@ export function ArrInstancesEditor() {
         <div>
           <p className="font-semibold">Sonarr / Radarr instances</p>
           <p className="text-sm text-[--muted]">
-            Optional. Lets AIOStreams nudge an instance to import as soon as a
-            grab is ready, and tell it to replace a release the library recheck
-            found dead.
+            Optional. Lets Paladin nudge an instance to import as soon as a grab
+            is ready, and tell it to replace a release the library recheck found
+            dead.
           </p>
         </div>
         <Button
@@ -266,7 +266,7 @@ export function ArrInstancesEditor() {
               </BasicField>
               <BasicField
                 label="URL"
-                help="As AIOStreams reaches it, e.g. http://sonarr:8989"
+                help="As Paladin reaches it, e.g. http://sonarr:8989"
               >
                 <TextInput
                   value={d.url}

@@ -71,7 +71,7 @@ export const arrSchema = {
     label: 'Sonarr / Radarr instances',
     description: {
       ui:
-        'Instances AIOStreams may call back: to refresh their queue as soon ' +
+        'Instances Paladin may call back: to refresh their queue as soon ' +
         'as a grab completes, and to replace a release the library recheck ' +
         'found dead (the file record is removed and the grab marked failed, ' +
         'so the arr blocklists it and searches again).',
@@ -144,7 +144,7 @@ export const arrSchema = {
         'downloads of ours they could not import, and act on the reason they ' +
         'gave: replace a bad release, nudge an import through, or clear a ' +
         'stale entry. Without this, a failed import sits in the arr’s queue ' +
-        'until someone notices. Only items AIOStreams handed over are ever ' +
+        'until someone notices. Only items Paladin handed over are ever ' +
         'touched.',
       env: 'ARR_QUEUE_CLEANUP_ENABLED',
       requiresRestart: false,

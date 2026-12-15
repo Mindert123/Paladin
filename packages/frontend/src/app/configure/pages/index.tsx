@@ -24,7 +24,8 @@ import { PosterServices } from '@/components/menu/services/_components/poster-se
 import { useAddonsSections } from '@/components/menu/addons';
 import { useFilterSections } from '@/components/menu/filters';
 import { Badges } from '@/components/menu/badges';
-import { NuvioHome } from '@/components/menu/nuvio';
+import { HomeLayout } from '@/components/menu/nuvio';
+import { NuvioInstall } from '@/components/menu/nuvio/install';
 import { SortingContent } from '@/components/menu/sorting';
 import { FormatterContent } from '@/components/menu/formatter';
 import { ProxyContent } from '@/components/menu/proxy';
@@ -283,6 +284,19 @@ function ProfilesPage() {
   );
 }
 
+function NuvioPage() {
+  const { uuid } = useUserData();
+  const { installProps, account, modals } = useSaveInstall({
+    offerStremio: false,
+  });
+  return (
+    <>
+      {uuid ? <NuvioInstall {...installProps} /> : account}
+      {modals}
+    </>
+  );
+}
+
 function StremioPage() {
   const { uuid } = useUserData();
   const { installProps, account, modals } = useSaveInstall();
@@ -416,12 +430,13 @@ const PAGE_BODIES: Record<PageId, React.ComponentType> = {
   services: ServicesPage,
   addons: AddonsPage,
   catalogs: CatalogsPage,
-  nuvio: NuvioHome,
+  'home-layout': HomeLayout,
   badges: Badges,
   filters: FiltersPage,
   results: ResultsPage,
   formatter: FormatterPage,
   playback: PlaybackPage,
+  nuvio: NuvioPage,
   stremio: StremioPage,
   jellyfin: JellyfinPage,
   profiles: ProfilesPage,

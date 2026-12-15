@@ -10,7 +10,7 @@ export const torrentSchema = {
     default: false,
     label: 'Torrent engine',
     description:
-      "Stream torrents from their swarms on this instance, as the torrent half of the **AIOStreams** service, for anyone whose AIOStreams credential may use the service. The instance's address is visible to the peers of every torrent it streams; **Proxy** or **Bind** keeps that traffic on a VPN.",
+      "Stream torrents from their swarms on this instance, as the torrent half of the **Paladin** service, for anyone whose Paladin credential may use the service. The instance's address is visible to the peers of every torrent it streams; **Proxy** or **Bind** keeps that traffic on a VPN.",
     env: 'TORRENT_ENGINE',
     requiresRestart: false,
     secret: false,
@@ -103,7 +103,7 @@ export const torrentSchema = {
     default: true,
     label: 'qBittorrent-compatible API',
     description:
-      'Lets apps like Sonarr and Radarr send torrents to AIOStreams as if it ' +
+      'Lets apps like Sonarr and Radarr send torrents to Paladin as if it ' +
       'were a qBittorrent download client. Add one with `/api/v1/qbittorrent` ' +
       'as its URL base and an `AIOSTREAMS_AUTH` username and password. Its ' +
       'torrents stream from their swarms like any other, and import from ' +

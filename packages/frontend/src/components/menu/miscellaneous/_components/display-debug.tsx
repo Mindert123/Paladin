@@ -13,7 +13,7 @@ export function DisplayDebug() {
       <SettingsCard
         title="Statistic Streams"
         id="statistics"
-        description="AIOStreams will return the statistics of stream fetches and response times for each addon if enabled."
+        description="Paladin will return the statistics of stream fetches and response times for each addon if enabled."
       >
         <Switch
           label="Enable"
@@ -107,7 +107,7 @@ export function DisplayDebug() {
       <SettingsCard id="hideErrors" title="Hide Errors">
         <Switch
           label="Hide Errors"
-          help="AIOStreams will attempt to return the errors in responses to streams, catalogs etc. Turning this on will hide the errors."
+          help="Paladin will attempt to return the errors in responses to streams, catalogs etc. Turning this on will hide the errors."
           side="right"
           value={userData.hideErrors}
           onValueChange={(value) => {

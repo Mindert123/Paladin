@@ -166,7 +166,7 @@ export const stremioPlatform: LinkedAccountPlatform = {
   kind: 'client',
   logo: 'https://raw.githubusercontent.com/Stremio/stremio-brand/refs/heads/master/logos/PNG/stremio-logo-800px.png',
   description:
-    'Installs AIOStreams into your Stremio account and keeps it up to date on every device signed in to it.',
+    'Installs Paladin into your Stremio account and keeps it up to date on every device signed in to it.',
   authMethods: [
     {
       id: 'login',
@@ -178,7 +178,7 @@ export const stremioPlatform: LinkedAccountPlatform = {
           key: 'password',
           label: 'Password',
           type: 'password',
-          help: 'Used once to sign in. AIOStreams stores the auth key Stremio returns, which grants the same access to your account and does not expire.',
+          help: 'Used once to sign in. Paladin stores the auth key Stremio returns, which grants the same access to your account and does not expire.',
         },
       ],
     },

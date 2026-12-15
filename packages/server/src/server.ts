@@ -308,7 +308,7 @@ function registerUsenetTasks() {
     label: 'Clean up stuck Sonarr/Radarr imports',
     description:
       'Looks through the queues of your Sonarr/Radarr instances for downloads ' +
-      'AIOStreams handed over that they could not import, and acts on the ' +
+      'Paladin handed over that they could not import, and acts on the ' +
       'reason they gave: replace a bad release, push an import through, or ' +
       'clear a stale entry. Does nothing until queue cleanup is turned on in ' +
       'the Sonarr/Radarr settings.',

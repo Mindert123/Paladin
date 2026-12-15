@@ -392,7 +392,7 @@ export function FormatterSelection() {
       <SettingsCard
         title="Formatter Selection"
         id="formatter"
-        description="Pick a built-in, saved or community formatter, then tune its templates below"
+        description="Pick a built-in or saved formatter, then tune its templates below"
       >
         <FormatterPicker {...picker} onOpen={browserDisclosure.open} />
 
@@ -401,16 +401,7 @@ export function FormatterSelection() {
             <div className="flex items-start justify-between gap-2">
               <div className="text-sm text-gray-400">
                 Type <span className="font-mono">{'{debug.jsonf}'}</span> to see
-                all available variables. See the{' '}
-                <a
-                  href="https://aiostreams.org/reference/custom-formatter"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[--brand] hover:text-brand-300/80 hover:underline"
-                >
-                  docs
-                </a>{' '}
-                for a full reference.
+                all available variables.
               </div>
               <Tooltip
                 trigger={
