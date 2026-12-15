@@ -15,6 +15,7 @@ export const PAGE_IDS = [
   'services',
   'addons',
   'catalogs',
+  'nuvio',
   'filters',
   'results',
   'formatter',
@@ -249,6 +250,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   newCatalogsDisabled: { label: 'New Catalogs Disabled', group: 'misc', type: 'scalar', page: 'catalogs', sectionId: 'catalogs' },
   upstreamCatalogOrder: { label: 'Upstream Catalog Order', group: 'misc', type: 'scalar', page: 'catalogs', sectionId: 'catalogs' },
   mergedCatalogs: { label: 'Merged Catalogs', group: 'misc', type: 'scalar', page: 'catalogs', sectionId: 'catalogs' },
+  nuvioCollections: { label: 'Nuvio Collections', group: 'misc', type: 'scalar', page: 'nuvio', keywords: ['folders', 'home', 'covers'] },
 
   failover: { label: 'Failover', group: 'misc', type: 'scalar', page: 'playback' },
   serviceWrap: { label: 'Service Wrap', group: 'misc', type: 'scalar', page: 'services' },

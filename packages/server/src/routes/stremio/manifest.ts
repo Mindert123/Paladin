@@ -15,11 +15,14 @@ const router: Router = Router();
 
 export default router;
 
+/** The id the installed addon has, which Nuvio's collections refer to. */
+export const addonIdOf = (config?: UserData): string =>
+  config
+    ? `${appConfig.branding.addonId}.${userScopeIdSuffix(config)}`
+    : appConfig.branding.addonId;
+
 const manifest = async (config?: UserData): Promise<Manifest> => {
-  let addonId = appConfig.branding.addonId;
-  if (config) {
-    addonId = addonId += `.${userScopeIdSuffix(config)}`;
-  }
+  const addonId = addonIdOf(config);
   let catalogs: Manifest['catalogs'] = [];
   let resources: Manifest['resources'] = [];
   let addonCatalogs: Manifest['addonCatalogs'] = [];

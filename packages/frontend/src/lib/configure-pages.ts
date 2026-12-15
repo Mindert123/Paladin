@@ -12,6 +12,7 @@ export const WIDE_PAGES: readonly PageId[] = [
   'home',
   'addons',
   'catalogs',
+  'nuvio',
   'formatter',
   'stats',
 ];
@@ -33,6 +34,11 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
   catalogs: {
     title: 'Catalogs',
     description: 'What you browse, and the posters it shows.',
+  },
+  nuvio: {
+    title: 'Nuvio Home',
+    description:
+      'Group your catalogs into folders on Nuvio’s home screen, and see how it looks.',
   },
   filters: {
     title: 'Filters',
@@ -86,7 +92,7 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
 
 export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
   { pages: ['home'] },
-  { label: 'Sources', pages: ['services', 'addons', 'catalogs'] },
+  { label: 'Sources', pages: ['services', 'addons', 'catalogs', 'nuvio'] },
   { label: 'Streams', pages: ['filters', 'results', 'formatter', 'playback'] },
   { label: 'AIOStreams app', pages: ['app', 'profiles'] },
   { label: 'Install', pages: ['stremio', 'other-apps'] },

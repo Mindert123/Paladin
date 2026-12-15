@@ -30,6 +30,7 @@ const VALID_RESOURCES = [
   'configure',
   'manifest',
   'streams',
+  'nuvio',
 ];
 
 const RESOURCE_REGEX = new RegExp(`/(${VALID_RESOURCES.join('|')})`);

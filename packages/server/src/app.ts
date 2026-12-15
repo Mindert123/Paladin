@@ -31,6 +31,7 @@ import {
   subtitle,
   addonCatalog,
   alias,
+  nuvio,
 } from './routes/stremio/index.js';
 import {
   manifest as chillLinkManifest,
@@ -189,12 +190,14 @@ stremioRouter.use('/u', alias);
 const stremioAuthRouter = express.Router({ mergeParams: true });
 stremioAuthRouter.use(corsMiddleware);
 stremioAuthRouter.use('/manifest.json', stremioManifestRateLimiter);
+stremioAuthRouter.use('/nuvio', stremioManifestRateLimiter);
 stremioAuthRouter.use('/stream', stremioStreamRateLimiter);
 stremioAuthRouter.use('/meta', stremioMetaRateLimiter);
 stremioAuthRouter.use('/catalog', stremioCatalogRateLimiter);
 stremioAuthRouter.use('/subtitles', stremioSubtitleRateLimiter);
 stremioAuthRouter.use(userDataMiddleware);
 stremioAuthRouter.use('/manifest.json', manifest);
+stremioAuthRouter.use('/nuvio', nuvio);
 stremioAuthRouter.use('/stream', stream);
 stremioAuthRouter.use('/configure', requireSessionIfAuthRequired, configure);
 stremioAuthRouter.use('/meta', meta);

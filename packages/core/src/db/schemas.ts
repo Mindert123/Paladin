@@ -602,6 +602,47 @@ const MergedCatalog = z.object({
 
 export type MergedCatalog = z.infer<typeof MergedCatalog>;
 
+const imageUrl = z
+  .url({ protocol: /^https?$/ })
+  .max(2048)
+  .optional();
+
+const NuvioFolder = z.object({
+  id: z.string().min(1).max(64),
+  title: z.string().min(1).max(100),
+  shape: z.enum(['poster', 'landscape', 'square']),
+  coverImageUrl: imageUrl,
+  coverEmoji: z.string().max(16).optional(), // shown when there is no cover image
+  focusGifUrl: imageUrl,
+  heroBackdropUrl: imageUrl,
+  hideTitle: z.boolean().optional(),
+  sources: z
+    .array(
+      // a catalog of this config
+      z.object({
+        id: z.string().min(1),
+        type: z.string().min(1),
+        genre: z.string().min(1).max(100).optional(),
+      })
+    )
+    .max(50),
+});
+
+/** A row of folders on Nuvio's home screen. */
+const NuvioCollection = z.object({
+  id: z.string().min(1).max(64), // Nuvio replaces the collection with this id on import
+  title: z.string().min(1).max(100),
+  backdropImageUrl: imageUrl,
+  pinToTop: z.boolean().optional(),
+  focusGlow: z.boolean().optional(), // defaults to true
+  viewMode: z.enum(['TABBED_GRID', 'ROWS', 'FOLLOW_LAYOUT']),
+  showAllTab: z.boolean().optional(), // defaults to true
+  folders: z.array(NuvioFolder).max(100),
+});
+
+export type NuvioFolder = z.infer<typeof NuvioFolder>;
+export type NuvioCollection = z.infer<typeof NuvioCollection>;
+
 export const CacheAndPlaySchema = z
   .object({
     enabled: z.boolean().optional(),
@@ -1132,6 +1173,7 @@ export const UserDataSchema = z.object({
   newCatalogsDisabled: z.array(z.string()).optional(), // addon instance ids whose catalogs start disabled until saved otherwise
   upstreamCatalogOrder: z.array(z.string()).optional(), // addon instance ids whose catalogs keep the addon's order within their positions
   mergedCatalogs: z.array(MergedCatalog).optional(),
+  nuvioCollections: z.array(NuvioCollection).max(50).optional(),
   externalDownloads: z.boolean().optional(),
   cacheAndPlay: CacheAndPlaySchema.optional(),
 

@@ -24,6 +24,7 @@ import { MetadataServices } from '@/components/menu/services/_components/metadat
 import { PosterServices } from '@/components/menu/services/_components/poster-services';
 import { useAddonsSections } from '@/components/menu/addons';
 import { useFilterSections } from '@/components/menu/filters';
+import { NuvioHome } from '@/components/menu/nuvio';
 import { SortingContent } from '@/components/menu/sorting';
 import { FormatterContent } from '@/components/menu/formatter';
 import { ProxyContent } from '@/components/menu/proxy';
@@ -471,6 +472,7 @@ const PAGE_BODIES: Record<PageId, React.ComponentType> = {
   services: ServicesPage,
   addons: AddonsPage,
   catalogs: CatalogsPage,
+  nuvio: NuvioHome,
   filters: FiltersPage,
   results: ResultsPage,
   formatter: FormatterPage,
