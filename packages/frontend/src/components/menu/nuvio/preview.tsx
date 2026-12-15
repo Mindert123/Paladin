@@ -6,10 +6,18 @@ import type {
 } from '@aiostreams/core';
 import { StaticTabs } from '@aiostreams/ui/tabs';
 import { cn } from '@aiostreams/ui/core/styling';
-import { LuArrowLeft, LuMonitor, LuSmartphone } from 'react-icons/lu';
-import { catalogKey } from '../addons/_components/catalog-order';
+import { LuArrowLeft, LuMonitor, LuSmartphone, LuX } from 'react-icons/lu';
+import { useStatus } from '@/context/status';
+import { useUserData } from '@/context/userData';
 import { onHome } from '../addons/_components/sortable-catalog-item';
-import { useCatalogMetas, type PreviewMeta } from './catalog-metas';
+import {
+  catalogSource,
+  coverOf,
+  sourcesOf,
+  useMetas,
+  type PreviewMeta,
+  type Source,
+} from './catalog-metas';
 
 type Device = 'tv' | 'mobile';
 
@@ -98,51 +106,47 @@ function Poster({
   const { poster, radius } = DEVICES[device];
   return (
     <div
-      className="relative shrink-0 overflow-hidden bg-[#20242a] hover:ring-2 hover:ring-white"
-      style={{
-        width: fluid ? '100%' : dp(poster),
-        aspectRatio: 0.675,
-        borderRadius: dp(radius),
-        order,
-      }}
+      className="group shrink-0"
+      style={{ width: fluid ? '100%' : dp(poster), order }}
       onMouseEnter={() => meta && focus(focusOf(meta))}
     >
-      {meta?.poster ? (
-        <img
-          src={meta.poster}
-          alt={meta.name ?? ''}
-          loading="lazy"
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <span
-          className="absolute inset-0 flex items-center justify-center p-1 text-center text-white/60"
-          style={{ fontSize: dp(11) }}
-        >
-          {meta?.name}
-        </span>
-      )}
+      <div
+        className="overflow-hidden bg-[#20242a] group-hover:ring-2 group-hover:ring-white"
+        style={{ aspectRatio: 0.675, borderRadius: dp(radius) }}
+      >
+        {meta?.poster && (
+          <img
+            src={meta.poster}
+            alt=""
+            loading="lazy"
+            className="h-full w-full object-cover"
+          />
+        )}
+      </div>
+      <p
+        className="truncate text-white"
+        style={{ fontSize: dp(13), lineHeight: 1.4, paddingTop: dp(6) }}
+      >
+        {meta?.name ?? '\u00a0'}
+      </p>
+      <p
+        className="truncate text-white/60"
+        style={{ fontSize: dp(11), lineHeight: 1.4 }}
+      >
+        {meta?.releaseInfo ?? '\u00a0'}
+      </p>
     </div>
   );
 }
 
 const BLANKS = Array.from({ length: 9 }, () => undefined);
 
-/** A catalog row, or one source of a folder. */
-interface Source {
-  catalog: CatalogModification;
-  genre?: string;
-}
-
-const sourceName = ({ catalog, genre }: Source) =>
-  [catalog.name ?? catalog.id, genre].filter(Boolean).join(' · ');
-
-function CatalogShelf(source: Source) {
-  const { data, isSuccess } = useCatalogMetas(source.catalog, source.genre);
+function SourceShelf({ source }: { source: Source }) {
+  const { data, isSuccess } = useMetas(source);
   // Nuvio leaves an empty row out too.
   if (isSuccess && !data.length) return null;
   return (
-    <Shelf title={sourceName(source)}>
+    <Shelf title={source.title}>
       {(data ?? BLANKS).map((meta, i) => (
         <Poster key={meta?.id ?? i} meta={meta} />
       ))}
@@ -153,12 +157,10 @@ function CatalogShelf(source: Source) {
 function FolderTile({
   folder,
   collection,
-  selected,
   onOpen,
 }: {
   folder: NuvioFolder;
   collection: NuvioCollection;
-  selected: boolean;
   onOpen: () => void;
 }) {
   const { device, dp, focus } = React.useContext(DeviceContext);
@@ -170,7 +172,7 @@ function FolderTile({
   const image =
     (!tv || hovered) && folder.focusGifUrl
       ? folder.focusGifUrl
-      : folder.coverImageUrl;
+      : coverOf(folder);
   const title = !folder.hideTitle && (
     <span
       className={cn(
@@ -199,8 +201,8 @@ function FolderTile({
           title: folder.title,
           image:
             folder.heroBackdropUrl ??
-            collection.backdropImageUrl ??
-            folder.coverImageUrl,
+            coverOf(folder) ??
+            collection.backdropImageUrl,
           facts: collection.title,
         });
       }}
@@ -209,8 +211,7 @@ function FolderTile({
       <span
         className={cn(
           'relative flex items-center justify-center overflow-hidden bg-[#20242a]',
-          'hover:ring-2 hover:ring-white',
-          selected && 'ring-2 ring-white'
+          'hover:ring-2 hover:ring-white'
         )}
         style={{
           aspectRatio: wide ? 16 / 9 : folder.shape === 'square' ? 1 : 0.675,
@@ -243,8 +244,8 @@ function FolderTile({
   );
 }
 
-function CatalogGrid({ catalog, genre }: Source) {
-  const { data } = useCatalogMetas(catalog, genre);
+function SourceGrid({ source }: { source: Source }) {
+  const { data } = useMetas(source);
   return (data ?? BLANKS).map((meta, i) => (
     // The All tab takes turns between its catalogs, so their firsts come first.
     <Poster key={meta?.id ?? i} meta={meta} fluid order={i} />
@@ -254,23 +255,19 @@ function CatalogGrid({ catalog, genre }: Source) {
 function OpenFolder({
   collection,
   folder,
-  catalogs,
+  sources,
   onBack,
 }: {
   collection: NuvioCollection;
   folder: NuvioFolder;
-  catalogs: Map<string, CatalogModification>;
+  sources: Source[];
   onBack: () => void;
 }) {
   const { device, dp } = React.useContext(DeviceContext);
   const { inset, gap } = DEVICES[device];
   const [tab, setTab] = React.useState(0);
-  const sources = folder.sources.flatMap((s): Source[] => {
-    const catalog = catalogs.get(catalogKey(s));
-    return catalog ? [{ catalog, genre: s.genre }] : [];
-  });
   const all = collection.showAllTab !== false && sources.length > 1;
-  const tabs = [...(all ? ['All'] : []), ...sources.map(sourceName)];
+  const tabs = [...(all ? ['All'] : []), ...sources.map((s) => s.title)];
   const active = Math.min(tab, Math.max(tabs.length - 1, 0));
   const shown =
     all && active === 0
@@ -299,7 +296,7 @@ function OpenFolder({
           This folder has no catalogs yet.
         </p>
       ) : collection.viewMode !== 'TABBED_GRID' ? (
-        sources.map((s) => <CatalogShelf key={catalogKey(s.catalog)} {...s} />)
+        sources.map((s) => <SourceShelf key={s.path} source={s} />)
       ) : (
         <>
           {tabs.length > 1 && (
@@ -335,7 +332,7 @@ function OpenFolder({
             }}
           >
             {shown.map((s) => (
-              <CatalogGrid key={catalogKey(s.catalog)} {...s} />
+              <SourceGrid key={s.path} source={s} />
             ))}
           </div>
         </>
@@ -416,28 +413,39 @@ function Hero({ focus }: { focus: Focus | null }) {
   );
 }
 
-export interface OpenFolderId {
-  collection: string;
-  folder: string;
-}
-
-/** The home screen Nuvio draws from these collections and the catalog rows. */
+/**
+ * The home screen Nuvio draws from these collections and the catalog rows,
+ * over the whole window.
+ */
 export function NuvioPreview({
   collections,
   catalogs,
-  selected,
-  saved,
+  onClose,
 }: {
   collections: NuvioCollection[];
   catalogs: CatalogModification[];
-  /** The folder open in the editor. */
-  selected: string | null;
-  saved: boolean;
+  onClose: () => void;
 }) {
+  const { userData, uuid, changedFields } = useUserData();
+  const { status } = useStatus();
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  React.useEffect(() => {
+    dialog.current?.showModal();
+    // Otherwise the page behind it scrolls, and its scrollbar covers the edge.
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = '';
+    };
+  }, []);
+
   const [device, setDevice] = React.useState<Device>('tv');
-  const [opened, setOpened] = React.useState<OpenFolderId | null>(null);
+  const [opened, setOpened] = React.useState<{
+    collection: NuvioCollection;
+    folder: NuvioFolder;
+  } | null>(null);
   const [focus, setFocus] = React.useState<Focus | null>(null);
-  const { width, height } = DEVICES[device];
+  const { width, height, inset } = DEVICES[device];
+  const tv = device === 'tv';
   const context = React.useMemo(
     () => ({
       device,
@@ -447,20 +455,27 @@ export function NuvioPreview({
     [device, width]
   );
 
-  const byKey = React.useMemo(
-    () => new Map(catalogs.map((c) => [catalogKey(c), c] as const)),
-    [catalogs]
-  );
   const homeRows = catalogs.filter(onHome);
-  const drawn = homeRows.slice(0, MAX_CATALOG_ROWS);
+  const drawn = homeRows
+    .slice(0, MAX_CATALOG_ROWS)
+    .map((catalog) => catalogSource(catalog));
   // Until something is pointed at, the first title there is fills the hero.
-  const first = useCatalogMetas(drawn[0]).data?.[0];
+  const first = useMetas(drawn[0]).data?.[0];
   const hero = focus ?? (first ? focusOf(first) : null);
 
-  const openCollection = collections.find((c) => c.id === opened?.collection);
-  const openFolder = openCollection?.folders.find(
-    (f) => f.id === opened?.folder
-  );
+  const tmdb = status?.settings?.metadata?.tmdb;
+  const noTmdb =
+    !userData.tmdbApiKey &&
+    !userData.tmdbAccessToken &&
+    !tmdb?.apiKey &&
+    !tmdb?.accessToken;
+  const note = !uuid
+    ? 'Posters show once you have saved this configuration.'
+    : noTmdb && collections.some((c) => c.folders.some((f) => f.service))
+      ? 'Streaming services show posters here once you add a TMDB key on the Services page. Nuvio doesn’t need one.'
+      : changedFields.some((f) => f === 'presets' || f.startsWith('tmdb'))
+        ? 'Save to see posters from what you changed.'
+        : 'Drawn with Nuvio’s default layout and card size.';
 
   const shelves = (pinned: boolean) =>
     collections
@@ -472,100 +487,122 @@ export function NuvioPreview({
               key={folder.id}
               folder={folder}
               collection={collection}
-              selected={folder.id === selected}
-              onOpen={() =>
-                setOpened({ collection: collection.id, folder: folder.id })
-              }
+              onOpen={() => setOpened({ collection, folder })}
             />
           ))}
         </Shelf>
       ));
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold text-white">Preview</h2>
-        <StaticTabs
-          className="w-fit rounded-full border border-[--border] px-1"
-          triggerClass="h-8 rounded-full px-3"
-          items={[
-            {
-              name: 'TV',
-              iconType: LuMonitor,
-              isCurrent: device === 'tv',
-              onClick: () => setDevice('tv'),
-            },
-            {
-              name: 'Phone',
-              iconType: LuSmartphone,
-              isCurrent: device === 'mobile',
-              onClick: () => setDevice('mobile'),
-            },
-          ]}
-        />
-      </div>
-      <div
-        className={cn(
-          'mx-auto overflow-hidden border-4 border-gray-800 bg-[#0c0d0f] [container-type:inline-size]',
-          device === 'tv' ? 'rounded-xl' : 'max-w-[20rem] rounded-[2rem]'
-        )}
-        style={{ aspectRatio: `${width} / ${height}` }}
-      >
-        <DeviceContext.Provider value={context}>
-          {openCollection && openFolder ? (
-            <div className="h-full overflow-y-auto [scrollbar-width:none]">
-              <OpenFolder
-                key={openFolder.id}
-                collection={openCollection}
-                folder={openFolder}
-                catalogs={byKey}
-                onBack={() => setOpened(null)}
-              />
-            </div>
-          ) : (
-            <div
-              className={cn(
-                'h-full [scrollbar-width:none]',
-                // On TV the hero stays put while the rows move under it.
-                device === 'tv' ? 'flex flex-col' : 'overflow-y-auto'
-              )}
-            >
-              <Hero focus={hero} />
+    <dialog
+      ref={dialog}
+      aria-label="Nuvio preview"
+      onClose={onClose}
+      // Escape steps out of an open folder first, like Back on a remote.
+      onCancel={(e) => {
+        if (!opened) return;
+        e.preventDefault();
+        setOpened(null);
+      }}
+      className="!m-0 h-dvh max-h-none w-screen max-w-none flex-col bg-[#0c0d0f] p-0 text-white open:flex"
+    >
+      <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4">
+        <p className="line-clamp-2 min-w-0 text-xs text-white/60 sm:text-sm">
+          {note}
+        </p>
+        <div className="flex shrink-0 items-center gap-2">
+          <StaticTabs
+            className="w-fit rounded-full border border-white/10 px-1"
+            triggerClass="h-8 rounded-full px-3"
+            items={[
+              {
+                name: 'TV',
+                iconType: LuMonitor,
+                isCurrent: tv,
+                onClick: () => setDevice('tv'),
+              },
+              {
+                name: 'Phone',
+                iconType: LuSmartphone,
+                isCurrent: !tv,
+                onClick: () => setDevice('mobile'),
+              },
+            ]}
+          />
+          <button
+            type="button"
+            aria-label="Close preview"
+            onClick={() => dialog.current?.close()}
+            className="rounded-full p-2 text-white/70 hover:bg-white/10 hover:text-white"
+          >
+            <LuX className="h-5 w-5" />
+          </button>
+        </div>
+      </header>
+      <div className="flex min-h-0 flex-1 items-center justify-center">
+        <div
+          className={cn(
+            'overflow-hidden [container-type:inline-size]',
+            !tv && 'rounded-[2rem] border border-white/15'
+          )}
+          style={{
+            aspectRatio: `${width} / ${height}`,
+            // As large as the window allows, in the device's own proportions.
+            width: `min(100vw, calc((100dvh - ${tv ? 3.5 : 5.5}rem) * ${width / height}))`,
+          }}
+        >
+          <DeviceContext.Provider value={context}>
+            {opened ? (
+              <div className="h-full overflow-y-auto [scrollbar-width:none]">
+                <OpenFolder
+                  collection={opened.collection}
+                  folder={opened.folder}
+                  sources={sourcesOf(
+                    opened.folder,
+                    opened.collection.region,
+                    catalogs
+                  )}
+                  onBack={() => setOpened(null)}
+                />
+              </div>
+            ) : (
               <div
                 className={cn(
-                  '[scrollbar-width:none]',
-                  device === 'tv' && 'min-h-0 flex-1 overflow-y-auto'
+                  'h-full [scrollbar-width:none]',
+                  // On TV the hero stays put while the rows move under it.
+                  tv ? 'flex flex-col' : 'overflow-y-auto'
                 )}
-                style={{ paddingTop: context.dp(8) }}
               >
-                {shelves(true)}
-                {drawn.map((c) => (
-                  <CatalogShelf key={catalogKey(c)} catalog={c} />
-                ))}
-                {homeRows.length > drawn.length && (
-                  <p
-                    className="text-white/50"
-                    style={{
-                      fontSize: context.dp(13),
-                      padding: `0 ${context.dp(DEVICES[device].inset)} ${context.dp(20)}`,
-                    }}
-                  >
-                    {homeRows.length - drawn.length} more catalog rows
-                  </p>
-                )}
-                {shelves(false)}
+                <Hero focus={hero} />
+                <div
+                  className={cn(
+                    '[scrollbar-width:none]',
+                    tv && 'min-h-0 flex-1 overflow-y-auto'
+                  )}
+                  style={{ paddingTop: context.dp(8) }}
+                >
+                  {shelves(true)}
+                  {drawn.map((source) => (
+                    <SourceShelf key={source.path} source={source} />
+                  ))}
+                  {homeRows.length > drawn.length && (
+                    <p
+                      className="text-white/50"
+                      style={{
+                        fontSize: context.dp(13),
+                        padding: `0 ${context.dp(inset)} ${context.dp(20)}`,
+                      }}
+                    >
+                      {homeRows.length - drawn.length} more catalog rows
+                    </p>
+                  )}
+                  {shelves(false)}
+                </div>
               </div>
-            </div>
-          )}
-        </DeviceContext.Provider>
+            )}
+          </DeviceContext.Provider>
+        </div>
       </div>
-      <p className="text-xs text-[--muted]">
-        {saved
-          ? 'Point at a tile to focus it, click a folder to open it, and scroll for more rows. Posters come from your saved configuration.'
-          : 'Posters show once you have saved this configuration.'}{' '}
-        Drawn with Nuvio’s default layout and card size; your own Nuvio settings
-        can change both.
-      </p>
-    </div>
+    </dialog>
   );
 }

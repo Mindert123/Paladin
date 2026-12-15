@@ -1,6 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import type { CatalogModification } from '@aiostreams/core';
+import type { CatalogModification, NuvioFolder } from '@aiostreams/core';
 import { useUserData } from '@/context/userData';
+import { catalogKey } from '../addons/_components/catalog-order';
+import {
+  NUVIO_SERVICE_ROWS,
+  nuvioService,
+  nuvioServiceCover,
+} from '../../../../../core/src/utils/nuvio-services';
 
 export interface PreviewMeta {
   id: string;
@@ -26,7 +32,9 @@ function useSaved<T>(
     queryKey: ['nuvio-preview', url],
     enabled: !!(uuid && encryptedPassword && enabled),
     staleTime,
-    retry: false,
+    // A folder asks for all its rows at once, so a few in a row hit the limit.
+    retry: (count, error) => count < 3 && error.message === 'HTTP 429',
+    retryDelay: 5000,
     queryFn: async ({ signal }): Promise<T> => {
       const response = await fetch(url, { signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -35,19 +43,58 @@ function useSaved<T>(
   });
 }
 
-/** Until the first save there is nothing to ask, so the preview shows blanks. */
-export function useCatalogMetas(
-  catalog: CatalogModification | undefined,
+/** One row of titles: a catalog of this addon, or one Nuvio asks TMDB for. */
+export interface Source {
+  title: string;
+  /** Where the saved configuration answers for it. */
+  path: string;
+}
+
+export function catalogSource(
+  catalog: CatalogModification,
   genre?: string
-) {
-  const type = encodeURIComponent(catalog?.overrideType ?? catalog?.type ?? '');
-  const id = encodeURIComponent(catalog?.id ?? '');
+): Source {
+  const type = encodeURIComponent(catalog.overrideType ?? catalog.type);
+  const id = encodeURIComponent(catalog.id);
   // The = has to stay as it is, or the genre is ignored.
   const extra = genre ? `/genre=${encodeURIComponent(genre)}` : '';
-  return useSaved(
-    `catalog/${type}/${id}${extra}.json`,
-    !!catalog,
-    (body): PreviewMeta[] => (body.metas ?? []).slice(0, 24)
+  return {
+    title: [catalog.name ?? catalog.id, genre].filter(Boolean).join(' · '),
+    path: `catalog/${type}/${id}${extra}.json`,
+  };
+}
+
+/** What a folder shows, in Nuvio's order. */
+export function sourcesOf(
+  folder: NuvioFolder,
+  region: string | undefined,
+  catalogs: CatalogModification[]
+): Source[] {
+  const own = folder.sources.flatMap((source) => {
+    const key = catalogKey(source);
+    const catalog = catalogs.find((c) => catalogKey(c) === key);
+    return catalog ? [catalogSource(catalog, source.genre)] : [];
+  });
+  if (!nuvioService(folder.service)) return own;
+  const query = region ? `?region=${region}` : '';
+  return [
+    ...NUVIO_SERVICE_ROWS.map(({ id, title }) => ({
+      title,
+      path: `nuvio/services/${folder.service}/${id}.json${query}`,
+    })),
+    ...own,
+  ];
+}
+
+/** The folder's own cover, or the one that comes with its service. */
+export const coverOf = (folder: NuvioFolder) =>
+  folder.coverImageUrl ??
+  (nuvioService(folder.service) && nuvioServiceCover(folder.service!));
+
+/** Until the first save there is nothing to ask, so the preview shows blanks. */
+export function useMetas(source: Source | undefined) {
+  return useSaved(source?.path ?? '', !!source, (body): PreviewMeta[] =>
+    (body.metas ?? []).slice(0, 24)
   );
 }
 

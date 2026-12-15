@@ -260,6 +260,28 @@ export interface TMDBTitle {
   voteCount: number;
 }
 
+function titlesOf(json: unknown, mediaType: 'movie' | 'tv'): TMDBTitle[] {
+  const results = json ? TitleListSchema.parse(json).results : [];
+  return results.flatMap((r): TMDBTitle[] => {
+    const title = r.title ?? r.name;
+    if (!title) return [];
+    return [
+      {
+        tmdbId: r.id,
+        mediaType,
+        title,
+        date: (r.release_date ?? r.first_air_date) || undefined,
+        overview: r.overview || undefined,
+        posterPath: r.poster_path ?? undefined,
+        backdropPath: r.backdrop_path ?? undefined,
+        genreIds: r.genre_ids ?? [],
+        popularity: r.popularity ?? 0,
+        voteCount: r.vote_count ?? 0,
+      },
+    ];
+  });
+}
+
 export interface TMDBPersonCredit extends TMDBTitle {
   /** Characters played and jobs held, one entry per credit. */
   roles: string[];
@@ -912,27 +934,25 @@ export class TMDBMetadata {
         const json = await this.getJson(
           `/${mediaType}/${tmdbId}/recommendations`
         );
-        const results = json ? TitleListSchema.parse(json).results : [];
-        return results.flatMap((r): TMDBTitle[] => {
-          const title = r.title ?? r.name;
-          if (!title) return [];
-          return [
-            {
-              tmdbId: r.id,
-              mediaType,
-              title,
-              date: (r.release_date ?? r.first_air_date) || undefined,
-              overview: r.overview || undefined,
-              posterPath: r.poster_path ?? undefined,
-              backdropPath: r.backdrop_path ?? undefined,
-              genreIds: r.genre_ids ?? [],
-              popularity: r.popularity ?? 0,
-              voteCount: r.vote_count ?? 0,
-            },
-          ];
-        });
+        return titlesOf(json, mediaType);
       },
       `${mediaType}:${tmdbId}`,
+      RECOMMENDATION_CACHE_TTL
+    );
+  }
+
+  /** The first page of a TMDB discover query. */
+  public async discover(
+    mediaType: 'movie' | 'tv',
+    params: Record<string, string>
+  ): Promise<TMDBTitle[]> {
+    return TMDBMetadata.recommendationCache.wrap(
+      async () =>
+        titlesOf(
+          await this.getJson(`/discover/${mediaType}`, params),
+          mediaType
+        ),
+      `discover:${mediaType}:${new URLSearchParams(params)}`,
       RECOMMENDATION_CACHE_TTL
     );
   }

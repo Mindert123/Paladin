@@ -12,7 +12,6 @@ export const WIDE_PAGES: readonly PageId[] = [
   'home',
   'addons',
   'catalogs',
-  'nuvio',
   'formatter',
   'stats',
 ];
@@ -20,7 +19,7 @@ export const WIDE_PAGES: readonly PageId[] = [
 export const PAGES: Record<PageId, { title: string; description: string }> = {
   home: {
     title: 'Home',
-    description: 'Get started, templates and what is new.',
+    description: 'Get started, and find help.',
   },
   services: {
     title: 'Services',

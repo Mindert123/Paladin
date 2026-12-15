@@ -1,24 +1,16 @@
 import React from 'react';
 import { toast } from 'sonner';
-import type {
-  CatalogModification,
-  NuvioCollection,
-  NuvioFolder,
-} from '@aiostreams/core';
+import type { NuvioCollection } from '@aiostreams/core';
 import { Alert } from '@aiostreams/ui/alert';
 import { Button, IconButton } from '@aiostreams/ui/button';
-import { Combobox } from '@aiostreams/ui/combobox';
-import { Select } from '@aiostreams/ui/select';
-import { Switch } from '@aiostreams/ui/switch';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { FiChevronDown, FiChevronUp, FiPlus } from 'react-icons/fi';
-import { useMenu } from '@/context/menu';
+import { LuPlay } from 'react-icons/lu';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { buildManifestUrl } from '@/lib/manifest-url';
 import { useAddonsSections } from '../addons';
-import { catalogKey } from '../addons/_components/catalog-order';
 import { SettingsCard } from '../../shared/settings-card';
 import {
   ItemActions,
@@ -27,390 +19,12 @@ import {
   useSortableRows,
 } from '../../shared/sortable-rows';
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
-import { useCatalogMetas, useGenres } from './catalog-metas';
+import { NUVIO_SERVICES } from '../../../../../core/src/utils/nuvio-services';
+import { CollectionEditor, newId } from './collection-editor';
 import { NuvioPreview } from './preview';
+import { ownRegion, serviceFolder } from './service-picker';
 
 const MAX_COLLECTIONS = 50;
-const MAX_FOLDERS = 100;
-
-/** Not `randomUUID`, which a page served over plain http lacks. */
-const newId = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
-    byte.toString(16).padStart(2, '0')
-  ).join('');
-
-const SHAPES: { value: NuvioFolder['shape']; label: string }[] = [
-  { value: 'landscape', label: 'Landscape' },
-  { value: 'poster', label: 'Poster' },
-  { value: 'square', label: 'Square' },
-];
-
-const VIEW_MODES: { value: NuvioCollection['viewMode']; label: string }[] = [
-  { value: 'TABBED_GRID', label: 'Grid with a tab per catalog' },
-  { value: 'ROWS', label: 'A row per catalog' },
-  { value: 'FOLLOW_LAYOUT', label: 'Same as the home screen' },
-];
-
-const isImageUrl = (value: string) => /^https?:\/\/[^\s/]+/i.test(value);
-
-function ImageField({
-  label,
-  help,
-  value,
-  onChange,
-}: {
-  label: string;
-  help: string;
-  value: string | undefined;
-  onChange: (value: string | undefined) => void;
-}) {
-  return (
-    <TextInput
-      label={label}
-      help={help}
-      placeholder="https://"
-      value={value ?? ''}
-      error={
-        value && !isImageUrl(value)
-          ? 'Enter an address that starts with http:// or https://'
-          : undefined
-      }
-      onValueChange={(next) => onChange(next.trim() || undefined)}
-    />
-  );
-}
-
-/** Covers without hunting for an address: the artwork of a catalog's own titles. */
-function ArtworkPicker({
-  catalog,
-  genre,
-  shape,
-  onPick,
-}: {
-  catalog: CatalogModification | undefined;
-  genre: string | undefined;
-  shape: NuvioFolder['shape'];
-  onPick: (url: string) => void;
-}) {
-  const { data } = useCatalogMetas(catalog, genre);
-  const images = (data ?? [])
-    .flatMap((meta) => {
-      const url = shape === 'landscape' ? meta.background : meta.poster;
-      return url && isImageUrl(url) ? [{ url, name: meta.name ?? '' }] : [];
-    })
-    .slice(0, 12);
-  if (!images.length) return null;
-  return (
-    <div className="space-y-1.5">
-      <p className="text-xs text-[--muted]">
-        Or use artwork from {catalog?.name}
-      </p>
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        {images.map(({ url, name }) => (
-          <button
-            key={url}
-            type="button"
-            aria-label={`Use artwork of ${name}`}
-            onClick={() => onPick(url)}
-            className="shrink-0 overflow-hidden rounded-md outline-none hover:ring-2 hover:ring-white focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <img src={url} alt="" loading="lazy" className="h-16 w-auto" />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function FolderEditor({
-  folder,
-  catalogs,
-  onChange,
-}: {
-  folder: NuvioFolder;
-  catalogs: CatalogModification[];
-  onChange: (patch: Partial<NuvioFolder>) => void;
-}) {
-  const options = React.useMemo(
-    () =>
-      catalogs.map((c) => {
-        const label = [c.name ?? c.id, c.overrideType ?? c.type, c.addonName]
-          .filter(Boolean)
-          .join(' · ');
-        return { value: catalogKey(c), label, textValue: label };
-      }),
-    [catalogs]
-  );
-  const byKey = new Map(catalogs.map((c) => [catalogKey(c), c] as const));
-  const missing = folder.sources.filter((s) => !byKey.has(catalogKey(s)));
-  const artwork = folder.sources.find((s) => byKey.has(catalogKey(s)));
-  const genres = useGenres();
-  const genresOf = (c: CatalogModification | undefined) =>
-    (c && genres?.get(`${c.overrideType ?? c.type}/${c.id}`)) ?? [];
-  return (
-    <div className="space-y-4 pt-3">
-      <Combobox
-        label="Catalogs"
-        help="What the folder shows, in the order you pick them."
-        multiple
-        options={options}
-        emptyMessage="No catalogs found"
-        placeholder="Choose catalogs"
-        value={folder.sources.map(catalogKey)}
-        onValueChange={(keys) => {
-          const known = new Map(
-            [
-              ...catalogs.map((c) => ({
-                id: c.id,
-                type: c.type,
-                genre: c.genreRequired ? genresOf(c)[0] : undefined,
-              })),
-              ...folder.sources, // last, to keep the genres picked before
-            ].map((source) => [catalogKey(source), source] as const)
-          );
-          onChange({ sources: keys.flatMap((key) => known.get(key) ?? []) });
-        }}
-      />
-      {folder.sources.map((source) => {
-        const key = catalogKey(source);
-        const catalog = byKey.get(key);
-        const choices = genresOf(catalog);
-        // A genre set earlier stays in sight when the list isn't there.
-        const listed = [...new Set([...choices, source.genre ?? ''])].filter(
-          Boolean
-        );
-        if (!catalog || (!listed.length && !catalog.genreRequired)) return null;
-        return (
-          <Select
-            key={key}
-            label={`Genre of ${catalog.name ?? catalog.id} (${catalog.overrideType ?? catalog.type})`}
-            placeholder={catalog.genreRequired ? 'Choose a genre' : 'All'}
-            error={
-              catalog.genreRequired && !source.genre
-                ? listed.length
-                  ? 'This catalog only works with a genre.'
-                  : 'This catalog only works with a genre. Save to see which it has.'
-                : undefined
-            }
-            options={listed.map((genre) => ({ value: genre, label: genre }))}
-            value={source.genre ?? ''}
-            onValueChange={(genre) =>
-              onChange({
-                sources: folder.sources.map((s) =>
-                  s === source ? { ...s, genre: genre || undefined } : s
-                ),
-              })
-            }
-          />
-        );
-      })}
-      {missing.length > 0 && (
-        <Alert
-          intent="warning"
-          description={
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span>
-                {missing.length === 1
-                  ? '1 catalog is turned off or gone, so Nuvio won’t get it.'
-                  : `${missing.length} catalogs are turned off or gone, so Nuvio won’t get them.`}
-              </span>
-              <Button
-                size="sm"
-                intent="gray-outline"
-                onClick={() =>
-                  onChange({
-                    sources: folder.sources.filter((s) =>
-                      byKey.has(catalogKey(s))
-                    ),
-                  })
-                }
-              >
-                Remove
-              </Button>
-            </div>
-          }
-        />
-      )}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Select
-          label="Shape"
-          options={SHAPES}
-          value={folder.shape}
-          onValueChange={(shape) =>
-            onChange({ shape: shape as NuvioFolder['shape'] })
-          }
-        />
-        <TextInput
-          label="Emoji"
-          help="Shown when there is no cover."
-          value={folder.coverEmoji ?? ''}
-          maxLength={16}
-          onValueChange={(emoji) =>
-            onChange({ coverEmoji: emoji.trim() || undefined })
-          }
-        />
-      </div>
-      <ImageField
-        label="Cover"
-        help="The image on the folder's tile."
-        value={folder.coverImageUrl}
-        onChange={(coverImageUrl) => onChange({ coverImageUrl })}
-      />
-      <ArtworkPicker
-        catalog={artwork && byKey.get(catalogKey(artwork))}
-        genre={artwork?.genre}
-        shape={folder.shape}
-        onPick={(coverImageUrl) => onChange({ coverImageUrl })}
-      />
-      <ImageField
-        label="Animated cover"
-        help="A GIF. TVs play it while the tile is focused, phones show it instead of the cover."
-        value={folder.focusGifUrl}
-        onChange={(focusGifUrl) => onChange({ focusGifUrl })}
-      />
-      <ImageField
-        label="Backdrop"
-        help="The large image on TV while the tile is focused."
-        value={folder.heroBackdropUrl}
-        onChange={(heroBackdropUrl) => onChange({ heroBackdropUrl })}
-      />
-      <Switch
-        side="right"
-        label="Hide the title"
-        help="For covers that already have the name on them."
-        value={folder.hideTitle ?? false}
-        onValueChange={(hide) => onChange({ hideTitle: hide || undefined })}
-      />
-    </div>
-  );
-}
-
-function CollectionEditor({
-  collection,
-  catalogs,
-  openFolder,
-  onOpenFolder,
-  onChange,
-}: {
-  collection: NuvioCollection;
-  catalogs: CatalogModification[];
-  openFolder: string | null;
-  onOpenFolder: (id: string | null) => void;
-  onChange: (patch: Partial<NuvioCollection>) => void;
-}) {
-  const { folders } = collection;
-  const rows = useSortableRows(folders, (next) => onChange({ folders: next }));
-  const available = new Set(catalogs.map(catalogKey));
-  const addFolder = () => {
-    const id = newId();
-    onChange({
-      folders: [
-        ...folders,
-        {
-          id,
-          title: 'New folder',
-          // A row looks best in one shape.
-          shape: folders.at(-1)?.shape ?? 'landscape',
-          sources: [],
-        },
-      ],
-    });
-    onOpenFolder(id);
-  };
-  return (
-    <div className="space-y-4 pt-3">
-      <Select
-        label="When a folder opens"
-        options={VIEW_MODES}
-        value={collection.viewMode}
-        onValueChange={(mode) =>
-          onChange({ viewMode: mode as NuvioCollection['viewMode'] })
-        }
-      />
-      {collection.viewMode === 'TABBED_GRID' && (
-        <Switch
-          side="right"
-          label="All tab"
-          help="Adds a tab with everything, in folders with more than one catalog."
-          value={collection.showAllTab ?? true}
-          onValueChange={(show) =>
-            onChange({ showAllTab: show ? undefined : false })
-          }
-        />
-      )}
-      <Switch
-        side="right"
-        label="Pin to the top"
-        help="Above every catalog row. Otherwise Nuvio puts a new collection below them, and you can move it there."
-        value={collection.pinToTop ?? false}
-        onValueChange={(pin) => onChange({ pinToTop: pin || undefined })}
-      />
-      <Switch
-        side="right"
-        label="Glow on focus"
-        help="TV only."
-        value={collection.focusGlow ?? true}
-        onValueChange={(glow) =>
-          onChange({ focusGlow: glow ? undefined : false })
-        }
-      />
-      <div className="space-y-2">
-        <p className="text-sm font-medium text-white">Folders</p>
-        {folders.length > 0 && (
-          <SortableList rows={rows}>
-            {folders.map((folder, index) => {
-              const open = folder.id === openFolder;
-              const patch = (change: Partial<NuvioFolder>) =>
-                onChange({
-                  folders: folders.map((f) =>
-                    f.id === folder.id ? { ...f, ...change } : f
-                  ),
-                });
-              return (
-                <SortableRow key={rows.keyAt(index)} id={rows.keyAt(index)}>
-                  <div className="w-full min-w-0">
-                    <RowHead
-                      name={folder.title}
-                      noun="folder"
-                      open={open}
-                      onOpen={() => onOpenFolder(open ? null : folder.id)}
-                      onRename={(title) => patch({ title })}
-                      actions={<ItemActions rows={rows} index={index} />}
-                    />
-                    {!open &&
-                      !folder.sources.some((s) =>
-                        available.has(catalogKey(s))
-                      ) && (
-                        <p className="pt-1 text-xs text-[--orange]">
-                          No catalogs, so Nuvio won’t get this folder.
-                        </p>
-                      )}
-                    {open && (
-                      <FolderEditor
-                        folder={folder}
-                        catalogs={catalogs}
-                        onChange={patch}
-                      />
-                    )}
-                  </div>
-                </SortableRow>
-              );
-            })}
-          </SortableList>
-        )}
-        <Button
-          size="sm"
-          intent="gray-outline"
-          leftIcon={<FiPlus />}
-          disabled={folders.length >= MAX_FOLDERS}
-          onClick={addFolder}
-        >
-          Add folder
-        </Button>
-      </div>
-    </div>
-  );
-}
 
 function RowHead({
   name,
@@ -545,8 +159,7 @@ function ImportCard({ ready }: { ready: boolean }) {
 }
 
 export function NuvioHome() {
-  const { userData, setUserData, uuid } = useUserData();
-  const { setPage } = useMenu();
+  const { userData, setUserData } = useUserData();
   // Keeps the catalog list current, as the Catalogs page does.
   useAddonsSections({ catalogsShown: true });
 
@@ -556,10 +169,8 @@ export function NuvioHome() {
     [userData.catalogModifications, userData.mergedCatalogs, userData.presets]
   );
   const collections = userData.nuvioCollections ?? [];
-  const [openCollection, setOpenCollection] = React.useState<string | null>(
-    null
-  );
-  const [openFolder, setOpenFolder] = React.useState<string | null>(null);
+  const [openId, setOpenId] = React.useState<string | null>(null);
+  const [previewing, setPreviewing] = React.useState(false);
 
   const write = (next: NuvioCollection[]) =>
     setUserData((prev) => ({
@@ -567,104 +178,115 @@ export function NuvioHome() {
       nuvioCollections: next.length ? next : undefined,
     }));
   const rows = useSortableRows(collections, write);
+  const patch = (id: string, change: Partial<NuvioCollection>) =>
+    write(collections.map((c) => (c.id === id ? { ...c, ...change } : c)));
 
-  const add = () => {
+  const add = (collection: Omit<NuvioCollection, 'id'>) => {
     const id = newId();
-    write([
-      ...collections,
-      { id, title: 'New collection', viewMode: 'TABBED_GRID', folders: [] },
-    ]);
-    setOpenCollection(id);
+    write([...collections, { id, ...collection }]);
+    setOpenId(id);
   };
+  const hasStreaming = collections.some((c) => c.region);
+  const addStreaming = () =>
+    add({
+      title: 'Streaming',
+      viewMode: 'FOLLOW_LAYOUT',
+      pinToTop: true,
+      region: ownRegion(),
+      folders: NUVIO_SERVICES.filter((s) => s.preset).map((s) =>
+        serviceFolder(s, 'landscape')
+      ),
+    });
 
   return (
-    <div className="grid items-start gap-8 xl:grid-cols-2">
-      <div className="min-w-0 xl:sticky xl:top-24 xl:order-last">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[--border] bg-gray-950/50 p-4">
+        <div className="min-w-0 flex-[1_1_16rem]">
+          <p className="text-sm font-semibold text-white">Live preview</p>
+          <p className="text-xs text-[--muted]">
+            See how Nuvio draws your home screen on a TV and a phone.
+          </p>
+        </div>
+        <Button
+          intent="primary"
+          leftIcon={<LuPlay />}
+          onClick={() => setPreviewing(true)}
+        >
+          Open preview
+        </Button>
+      </div>
+      {previewing && (
         <NuvioPreview
           collections={collections}
           catalogs={catalogs}
-          selected={openFolder}
-          saved={!!uuid}
+          onClose={() => setPreviewing(false)}
         />
-      </div>
-      <div className="min-w-0 space-y-8">
-        <SettingsCard
-          id="nuvioCollections"
-          title="Collections"
-          description="A collection is a row of folders on the home screen. Each folder opens one or more of your catalogs."
-        >
-          {!catalogs.length && (
-            <Alert
-              intent="info"
-              description={
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    Folders are filled with catalogs, and your addons don’t have
-                    any yet.
-                  </span>
-                  <Button
-                    size="sm"
-                    intent="gray-outline"
-                    onClick={() => setPage('addons')}
-                  >
-                    Go to Addons
-                  </Button>
-                </div>
-              }
-            />
-          )}
-          {collections.length > 0 && (
-            <SortableList rows={rows}>
-              {collections.map((collection, index) => {
-                const open = collection.id === openCollection;
-                const patch = (change: Partial<NuvioCollection>) =>
-                  write(
-                    collections.map((c) =>
-                      c.id === collection.id ? { ...c, ...change } : c
-                    )
-                  );
-                return (
-                  <SortableRow key={rows.keyAt(index)} id={rows.keyAt(index)}>
-                    <div className="w-full min-w-0">
-                      <RowHead
-                        name={collection.title}
-                        noun="collection"
-                        open={open}
-                        onOpen={() =>
-                          setOpenCollection(open ? null : collection.id)
-                        }
-                        onRename={(title) => patch({ title })}
-                        actions={<ItemActions rows={rows} index={index} />}
+      )}
+      <SettingsCard
+        id="nuvioCollections"
+        title="Collections"
+        description="A collection is a row of folders on the home screen. Each folder opens a streaming service or your own catalogs."
+      >
+        {collections.length > 0 && (
+          <SortableList rows={rows}>
+            {collections.map((collection, index) => {
+              const open = collection.id === openId;
+              return (
+                <SortableRow key={rows.keyAt(index)} id={rows.keyAt(index)}>
+                  <div className="w-full min-w-0">
+                    <RowHead
+                      name={collection.title}
+                      noun="collection"
+                      open={open}
+                      onOpen={() => setOpenId(open ? null : collection.id)}
+                      onRename={(title) => patch(collection.id, { title })}
+                      actions={<ItemActions rows={rows} index={index} />}
+                    />
+                    {open && (
+                      <CollectionEditor
+                        collection={collection}
+                        catalogs={catalogs}
+                        onChange={(change) => patch(collection.id, change)}
                       />
-                      {open && (
-                        <CollectionEditor
-                          collection={collection}
-                          catalogs={catalogs}
-                          openFolder={openFolder}
-                          onOpenFolder={setOpenFolder}
-                          onChange={patch}
-                        />
-                      )}
-                    </div>
-                  </SortableRow>
-                );
-              })}
-            </SortableList>
+                    )}
+                  </div>
+                </SortableRow>
+              );
+            })}
+          </SortableList>
+        )}
+        <div className="flex flex-wrap gap-2">
+          {!hasStreaming && (
+            <Button
+              size="sm"
+              intent="white"
+              leftIcon={<FiPlus />}
+              disabled={collections.length >= MAX_COLLECTIONS}
+              onClick={addStreaming}
+            >
+              Add streaming services
+            </Button>
           )}
           <Button
             size="sm"
-            intent="white"
+            intent={hasStreaming ? 'white' : 'gray-outline'}
             leftIcon={<FiPlus />}
             disabled={collections.length >= MAX_COLLECTIONS}
-            onClick={add}
+            onClick={() =>
+              add({
+                title: 'New collection',
+                viewMode: 'FOLLOW_LAYOUT',
+                folders: [],
+              })
+            }
           >
             Add collection
           </Button>
-        </SettingsCard>
-        <SettingsCard title="Put it in Nuvio">
-          <ImportCard ready={collections.length > 0} />
-        </SettingsCard>
-      </div>
+        </div>
+      </SettingsCard>
+      <SettingsCard title="Put it in Nuvio">
+        <ImportCard ready={collections.length > 0} />
+      </SettingsCard>
     </div>
   );
 }

@@ -48,7 +48,8 @@ const exported = (folders: ReturnType<typeof folder>[]) =>
         { id: 'c', title: 'C', viewMode: 'TABBED_GRID', folders },
       ],
     },
-    'addon.id'
+    'addon.id',
+    'https://paladin.test'
   );
 
 describe('nuvioCatalogs', () => {
@@ -95,7 +96,44 @@ describe('toNuvioJson', () => {
     assert.deepEqual(exported([folder('emptied', 'abc1234.gone')]), []);
   });
 
+  it('lists a service by TMDB provider, in a country it runs in', () => {
+    const of = (service: string, region: string) => {
+      const [collection] = toNuvioJson(
+        {
+          ...config,
+          nuvioCollections: [
+            {
+              id: 'c',
+              title: 'C',
+              viewMode: 'FOLLOW_LAYOUT',
+              region,
+              folders: [{ ...folder(service), service }],
+            },
+          ],
+        },
+        'addon.id',
+        'https://paladin.test'
+      );
+      return collection.folders[0];
+    };
+    const netflix = of('netflix', 'NL');
+    assert.equal(
+      netflix.coverImageUrl,
+      'https://paladin.test/assets/nuvio/netflix.png'
+    );
+    assert.deepEqual(JSON.parse(JSON.stringify(netflix.sources[0])), {
+      provider: 'tmdb',
+      tmdbSourceType: 'DISCOVER',
+      title: 'Movies',
+      mediaType: 'MOVIE',
+      sortBy: 'popularity.desc',
+      filters: { watchRegion: 'NL', withWatchProviders: '8' },
+    });
+    const [hulu] = of('hulu', 'NL').sources;
+    assert.ok('filters' in hulu && hulu.filters.watchRegion === 'US');
+  });
+
   it('exports nothing when no collections were made', () => {
-    assert.deepEqual(toNuvioJson(config, 'addon.id'), []);
+    assert.deepEqual(toNuvioJson(config, 'addon.id', ''), []);
   });
 });

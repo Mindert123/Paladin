@@ -610,6 +610,7 @@ const imageUrl = z
 const NuvioFolder = z.object({
   id: z.string().min(1).max(64),
   title: z.string().min(1).max(100),
+  service: z.string().max(32).optional(), // a streaming service, whose rows come before `sources`
   shape: z.enum(['poster', 'landscape', 'square']),
   coverImageUrl: imageUrl,
   coverEmoji: z.string().max(16).optional(), // shown when there is no cover image
@@ -637,6 +638,10 @@ const NuvioCollection = z.object({
   focusGlow: z.boolean().optional(), // defaults to true
   viewMode: z.enum(['TABBED_GRID', 'ROWS', 'FOLLOW_LAYOUT']),
   showAllTab: z.boolean().optional(), // defaults to true
+  region: z
+    .string()
+    .regex(/^[A-Z]{2}$/)
+    .optional(), // the country its streaming services are listed for
   folders: z.array(NuvioFolder).max(100),
 });
 
