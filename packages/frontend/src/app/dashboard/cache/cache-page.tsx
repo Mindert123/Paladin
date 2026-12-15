@@ -143,7 +143,7 @@ export function CachePage() {
           <Card className="p-0 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-[--muted] text-xs uppercase bg-white/[0.024]">
+                <thead className="text-[--muted] text-xs bg-white/[0.024]">
                   <tr className="text-left">
                     <th className="p-3">Prefix</th>
                     <th className="p-3">Backend</th>
@@ -164,7 +164,7 @@ export function CachePage() {
                       <td className="p-3">
                         <span
                           className={cn(
-                            'text-[10px] uppercase px-1.5 py-0.5 rounded border',
+                            'text-[10px] px-1.5 py-0.5 rounded border',
                             BADGE[inst.backend]
                           )}
                         >

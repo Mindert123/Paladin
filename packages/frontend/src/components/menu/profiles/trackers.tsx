@@ -106,7 +106,7 @@ function TrackerRow({
       </div>
       {!tracker.refused && tracker.status !== 'connected' && (
         <span
-          className="shrink-0 rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-300"
+          className="shrink-0 rounded-full border border-amber-400/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-300"
           title={
             tracker.status === 'auth_expired'
               ? 'The addon rejected its credentials. Sign in to it again, then save.'

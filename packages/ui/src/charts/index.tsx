@@ -425,9 +425,7 @@ export function Stat({
         className
       )}
     >
-      <span className="text-xs uppercase tracking-wide text-[--muted]">
-        {label}
-      </span>
+      <span className="text-xs text-[--muted]">{label}</span>
       <div className="flex items-end justify-between gap-2">
         <span className="text-2xl font-bold tabular-nums text-[--foreground]">
           {value}

@@ -318,7 +318,7 @@ export function ImportSettingsModal({
               <div className="max-h-[40vh] overflow-y-auto space-y-4 pr-1">
                 {grouped.map(([section, entries]) => (
                   <div key={section}>
-                    <div className="text-xs font-semibold text-[--muted] uppercase tracking-wide mb-1.5">
+                    <div className="text-xs font-semibold text-[--muted] mb-1.5">
                       {humanise(section)}
                     </div>
                     <ul className="space-y-1">

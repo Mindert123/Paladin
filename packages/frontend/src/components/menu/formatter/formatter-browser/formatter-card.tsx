@@ -1,5 +1,4 @@
 import React from 'react';
-import { GlowCard } from '../../../shared/glow-card';
 import { cn } from '@aiostreams/ui/core/styling';
 import { FormatterPreviewBox } from '../preview/preview-box';
 import type { CardPreview } from './use-card-previews';
@@ -27,12 +26,9 @@ export function FormatterCard({
   header,
 }: FormatterCardProps) {
   return (
-    <GlowCard
-      glowSize="350px"
-      glowOpacity={0.08}
-      transitionDuration="0.3s"
+    <div
       className={cn(
-        'flex flex-col gap-3 bg-gray-900 border-gray-800 hover:border-gray-600 transition-colors duration-200 rounded-lg p-4',
+        'flex flex-col gap-3 rounded-xl border border-transparent bg-gray-900 p-4 transition-colors hover:border-gray-600',
         active && 'border-[--brand] ring-1 ring-brand-300/40'
       )}
     >
@@ -67,7 +63,7 @@ export function FormatterCard({
           {tags.map((tag) => (
             <span
               key={tag}
-              className="text-[10px] uppercase tracking-wide bg-gray-800/80 text-gray-300 px-1.5 py-0.5 rounded border border-gray-700"
+              className="text-[10px] bg-gray-800/80 text-gray-300 px-1.5 py-0.5 rounded border border-gray-700"
             >
               {tag}
             </span>
@@ -93,6 +89,6 @@ export function FormatterCard({
           {actions}
         </div>
       )}
-    </GlowCard>
+    </div>
   );
 }

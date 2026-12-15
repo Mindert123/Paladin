@@ -96,9 +96,7 @@ export interface Snapshot {
 }
 
 export type PublicExportField =
-  | 'publicExport'
-  | 'publicExportScope'
-  | 'publicExportPassword';
+  'publicExport' | 'publicExportScope' | 'publicExportPassword';
 
 export interface AggregatedEntry {
   key: string;
@@ -160,7 +158,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        'text-[10px] uppercase px-1.5 py-0.5 rounded border whitespace-nowrap',
+        'text-[10px] px-1.5 py-0.5 rounded border whitespace-nowrap',
         className
       )}
     >

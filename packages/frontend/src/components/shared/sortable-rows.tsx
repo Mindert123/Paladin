@@ -18,11 +18,24 @@ import { CSS } from '@dnd-kit/utilities';
 import { IconButton } from '@aiostreams/ui/button';
 import { Tooltip } from '@aiostreams/ui/tooltip';
 import { FaRegTrashAlt, FaArrowUp, FaArrowDown } from 'react-icons/fa';
+import { LuGripVertical } from 'react-icons/lu';
 
 export const rowClass =
   'px-2.5 py-2 bg-[var(--background)] rounded-[--radius-md] border flex gap-3 relative';
-export const gripClass =
-  'rounded-full w-6 h-auto bg-[--muted] md:bg-[--subtle] md:hover:bg-[--subtle-highlight] cursor-move shrink-0';
+
+/** What a row is dragged by. */
+export function Grip(props: React.ComponentPropsWithoutRef<'div'>) {
+  return (
+    <div
+      aria-label="Move"
+      {...props}
+      className="flex w-6 shrink-0 cursor-grab touch-none items-center justify-center self-stretch text-[--muted] hover:text-white active:cursor-grabbing"
+    >
+      <LuGripVertical className="h-4 w-4" />
+    </div>
+  );
+}
+
 /**
  * A row is one line on desktop. There is no room for that below `md`, so the
  * row stacks: the controls take the first line and every field gets the full
@@ -186,7 +199,7 @@ export function SortableRow({
   return (
     <div ref={setNodeRef} style={style}>
       <div className={rowClass}>
-        <div className={gripClass} {...attributes} {...listeners} />
+        <Grip {...attributes} {...listeners} />
         <div className={rowContentClass}>{children}</div>
       </div>
     </div>

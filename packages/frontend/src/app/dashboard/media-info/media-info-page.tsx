@@ -224,11 +224,7 @@ function StatusAlert({
 }
 
 function CardTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="text-xs uppercase tracking-wide text-[--muted]">
-      {children}
-    </h3>
-  );
+  return <h3 className="text-xs text-[--muted]">{children}</h3>;
 }
 
 interface SourceRow {

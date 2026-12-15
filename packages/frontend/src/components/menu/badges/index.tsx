@@ -443,7 +443,7 @@ export function Badges() {
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <div className="min-w-0 space-y-6">
-        <div className="z-10 -mx-1 bg-[--background] px-1 md:sticky md:top-[4.5rem] md:pb-2 md:pt-2">
+        <div className="z-10 -mx-1 bg-[--background] px-1 md:sticky md:top-[6.5rem] md:-mt-2 md:pb-2 md:pt-2">
           <Preview pack={pack} sample={sample} onSample={setSample} />
         </div>
         {/* A set draws badges; ready-made images have nothing to draw. */}

@@ -62,9 +62,9 @@ function Group({
     <div
       id={id ?? `group-${title.toLowerCase().replace(/\W+/g, '-')}`}
       data-group={title}
-      className="scroll-mt-36 space-y-5 border-t border-[--border] pt-8 first:border-t-0 first:pt-0"
+      className="scroll-mt-36 space-y-4 pt-6 first:pt-0"
     >
-      <h2 className="text-lg font-semibold text-white">{title}</h2>
+      <h2 className="text-lg font-medium text-white">{title}</h2>
       <SectionGroup.Provider value={title}>{children}</SectionGroup.Provider>
     </div>
   );

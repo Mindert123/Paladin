@@ -92,7 +92,7 @@ export function ServicePicker({
                   )}
                 />
                 {on && (
-                  <span className="absolute right-1.5 top-1.5 rounded-full bg-brand-500 p-1 text-white">
+                  <span className="absolute right-1.5 top-1.5 rounded-full bg-brand-500 p-1 text-gray-950">
                     <LuCheck className="h-3 w-3" />
                   </span>
                 )}

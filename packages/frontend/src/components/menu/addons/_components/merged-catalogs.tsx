@@ -324,7 +324,7 @@ export function MergedCatalogEditor({
                               d="M9 5l7 7-7 7"
                             />
                           </svg>
-                          <span className="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wide">
+                          <span className="text-xs font-semibold text-[var(--muted-foreground)] ">
                             {addonName}
                           </span>
                         </div>

@@ -47,7 +47,7 @@ const CONFIGURE_URL_UUID =
 
 /**
  * Owns the single config sign in modal and sign out confirmation for the
- * configure app, so every entry point (sidebar, top navbar, page controls,
+ * configure app, so every entry point (top bar, phone header, page controls,
  * about page) shares one instance instead of mounting its own.
  */
 export function ConfigAuthProvider({

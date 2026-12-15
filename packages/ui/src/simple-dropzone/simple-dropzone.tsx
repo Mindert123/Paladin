@@ -43,7 +43,7 @@ export const SimpleDropzoneAnatomy = defineStyleAnatomy({
   ]),
   listItemSize: cva([
     'UI-SimpleDropzone__listItemSize',
-    'text-xs uppercase text-center font-semibold align-center text-[--muted]',
+    'text-xs text-center font-semibold align-center text-[--muted]',
   ]),
   listItemRemoveButton: cva([
     'UI-SimpleDropzone__listItemRemoveButton',

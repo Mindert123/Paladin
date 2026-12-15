@@ -62,8 +62,8 @@ export const CalendarAnatomy = defineStyleAnatomy({
   range_end: cva(['UI-Calendar__range_end']),
   selected: cva([
     'UI-Calendar__selected',
-    'bg-brand text-white hover:bg-brand hover:text-white',
-    'focus:bg-brand focus:text-white rounded-[--radius] font-semibold',
+    'bg-brand text-gray-950 hover:bg-brand hover:text-gray-950',
+    'focus:bg-brand focus:text-gray-950 rounded-[--radius] font-semibold',
   ]),
   today: cva([
     'UI-Calendar__today',

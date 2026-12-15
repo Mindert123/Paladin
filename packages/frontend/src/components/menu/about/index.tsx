@@ -14,8 +14,7 @@ import {
   type AppliedTemplateUpdate,
 } from '@/hooks/templates/loader';
 
-import { AboutHero } from './_components/hero';
-import { GetStartedCard } from './_components/get-started-card';
+import { Overview } from './_components/overview';
 import { CustomizeModal } from './_components/customize-modal';
 import { UpdatesModal, type UpdateRow } from './_components/updates-modal';
 import {
@@ -59,7 +58,7 @@ export function AboutContent() {
 
   const hasOpenedUpdateModalRef = React.useRef(false);
 
-  const { isSignedIn, openSignIn, toggleSession } = useConfigAuth();
+  const { openSignIn } = useConfigAuth();
   const addonName =
     userData.addonName || status?.settings?.addonName || 'Paladin';
   const addonDescription =
@@ -290,15 +289,15 @@ export function AboutContent() {
 
   return (
     <>
-      <div className="flex flex-col gap-5 w-full">
-        <AboutHero
-          addonName={addonName}
-          addonDescription={addonDescription}
+      <div className="space-y-10">
+        <Overview
+          name={addonName}
+          description={addonDescription}
           logo={userData.addonLogo || '/logo.png'}
-          version={version}
+          hasConfig={hasConfig}
+          onStart={() => openSetup({ welcome: true })}
+          onBrowse={() => openSetup()}
           onCustomize={customizeModal.open}
-          isSignedIn={isSignedIn}
-          onToggleSession={toggleSession}
         />
 
         {customHtml && (
@@ -310,23 +309,13 @@ export function AboutContent() {
           </SettingsCard>
         )}
 
-        <GetStartedCard
-          isSignedIn={isSignedIn}
-          hasConfig={hasConfig}
-          onStartSetup={() => openSetup({ welcome: true })}
-          onContinue={() => setPage('services')}
-          onBrowseSetups={() => openSetup()}
-          onInstall={() => setPage('stremio')}
-          onSignIn={() => openSignIn()}
-        />
-
-        <div className="flex flex-col items-center gap-0.5 text-xs text-gray-500 pt-2">
-          <span>
-            Paladin, a modified version of AIOStreams. ©{' '}
+        <div className="space-y-1 border-t border-[--border] pt-6 text-sm text-[--muted]">
+          <p>
+            Paladin {version}, a modified version of AIOStreams. ©{' '}
             {new Date().getFullYear()} Viren070.
-          </span>
-          <span>
-            This beautiful UI would not be possible without{' '}
+          </p>
+          <p>
+            Parts of this interface come from{' '}
             <a
               href="https://seanime.rahim.app/"
               target="_blank"
@@ -335,7 +324,7 @@ export function AboutContent() {
             >
               Seanime
             </a>
-          </span>
+          </p>
         </div>
       </div>
 

@@ -20,7 +20,7 @@ export const ButtonAnatomy = defineStyleAnatomy({
       variants: {
         intent: {
           primary:
-            'text-white border bg-brand-500 border-brand-400/20 active:bg-opacity-100 dark:bg-opacity-70 dark:hover:bg-opacity-90',
+            'text-gray-950 border border-transparent bg-gray-50 hover:bg-white active:bg-gray-200',
           'primary-outline':
             'text-[--brand] border border-brand-500/40 bg-transparent hover:bg-brand-500/10 active:bg-brand-500/20 dark:border-brand-400/30 dark:hover:bg-brand-500/15 dark:active:bg-brand-500/25',
           'primary-subtle':
@@ -59,7 +59,7 @@ export const ButtonAnatomy = defineStyleAnatomy({
             'text-[--red] border border-transparent bg-transparent hover:underline active:text-red-700 dark:active:text-red-300',
           'alert-basic':
             'text-[--red] border border-transparent bg-transparent hover:bg-red-100 active:bg-red-200 dark:hover:bg-opacity-10 dark:active:text-red-300',
-          gray: 'bg-gray-500 hover:bg-gray-600 active:bg-gray-700 border border-transparent',
+          gray: 'bg-gray-800 hover:bg-gray-700 active:bg-gray-600 border border-transparent',
           'gray-outline':
             'text-gray-600 border border-gray-500/30 bg-transparent hover:bg-gray-500/10 active:bg-gray-500/20 dark:text-gray-300 dark:border-gray-400/20 dark:hover:bg-gray-500/15 dark:active:bg-gray-500/25',
           'gray-subtle':
@@ -80,7 +80,7 @@ export const ButtonAnatomy = defineStyleAnatomy({
             'text-white border border-transparent bg-transparent hover:bg-white hover:bg-opacity-15 active:bg-opacity-20 active:text-white-300',
         },
         rounded: {
-          true: 'rounded-full',
+          true: 'rounded-lg',
           false: null,
         },
         contentWidth: {

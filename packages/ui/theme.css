@@ -12,30 +12,30 @@ body {
 
 @layer base {
   :root {
-    --color-brand-50: 242 240 255;
-    --color-brand-100: 238 235 255;
-    --color-brand-200: 212 208 255;
-    --color-brand-300: 199 194 255;
-    --color-brand-400: 159 146 255;
-    --color-brand-500: 97 82 223;
-    --color-brand-600: 82 67 203;
-    --color-brand-700: 63 46 178;
-    --color-brand-800: 49 40 135;
-    --color-brand-900: 35 28 107;
-    --color-brand-950: 26 20 79;
-    --color-brand-default: 97 82 223;
+    --color-brand-50: 251 246 234;
+    --color-brand-100: 245 234 207;
+    --color-brand-200: 236 216 168;
+    --color-brand-300: 230 206 152;
+    --color-brand-400: 222 192 128;
+    --color-brand-500: 214 179 106;
+    --color-brand-600: 168 133 66;
+    --color-brand-700: 122 94 44;
+    --color-brand-800: 84 65 31;
+    --color-brand-900: 56 44 22;
+    --color-brand-950: 36 28 14;
+    --color-brand-default: 214 179 106;
 
     --color-gray-50: 230 230 230;
     --color-gray-100: 225 225 225;
     --color-gray-200: 209 209 209;
     --color-gray-300: 202 202 202;
     --color-gray-400: 143 143 143;
-    --color-gray-500: 90 90 90;
-    --color-gray-600: 72 72 72;
-    --color-gray-700: 54 54 54;
-    --color-gray-800: 28 28 28;
-    --color-gray-900: 16 16 16;
-    --color-gray-950: 11 11 11;
+    --color-gray-500: 128 128 133;
+    --color-gray-600: 84 84 88;
+    --color-gray-700: 58 58 61;
+    --color-gray-800: 44 44 46;
+    --color-gray-900: 35 35 37;
+    --color-gray-950: 28 28 29;
     --color-gray-default: 105 105 105;
 
     --radius: 0.5rem;
@@ -84,7 +84,7 @@ body {
   .dark,
   [data-mode='dark'] {
     --foreground: theme('colors.gray.200');
-    --background: #070707;
+    --background: #141415;
 
     --slate: theme('colors.slate.300');
     --gray: theme('colors.gray.300');
@@ -109,11 +109,11 @@ body {
     --pink: theme('colors.pink.300');
     --rose: theme('colors.rose.300');
 
-    --border: rgba(255, 255, 255, 0.1);
+    --border: rgba(255, 255, 255, 0.08);
     --ring: theme('colors.brand.200');
 
-    --muted: rgba(255, 255, 255, 0.4);
-    --muted-highlight: rgba(255, 255, 255, 0.6);
+    --muted: #98989d;
+    --muted-highlight: #b8b8bc;
 
     --paper: theme('colors.gray.950');
     --paper-highlighter: theme('colors.gray.950');

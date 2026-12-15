@@ -147,7 +147,7 @@ export function LinkedAccountsSection({
 
   return (
     <div id="linked-accounts">
-      <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+      <h3 className="text-xs font-bold text-gray-500 mb-4 flex items-center gap-2">
         <div className="h-px bg-gray-700 flex-1"></div>
         Linked accounts
         <div className="h-px bg-gray-700 flex-1"></div>

@@ -107,9 +107,7 @@ export function TasksPage() {
           <div className="space-y-6">
             {groupTasks(data.tasks).map(([cat, tasks]) => (
               <div key={cat} className="space-y-2">
-                <h3 className="text-xs uppercase tracking-wider text-[--muted] font-semibold">
-                  {cat}
-                </h3>
+                <h3 className="text-xs text-[--muted] font-semibold">{cat}</h3>
                 <div className="grid gap-2">
                   {tasks.map((t) => (
                     <Card key={t.id} className="p-4">
@@ -118,13 +116,13 @@ export function TasksPage() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-medium">{t.label}</span>
                             {t.destructive && (
-                              <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-400/20">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-400/20">
                                 destructive
                               </span>
                             )}
                             <span
                               className={cn(
-                                'text-[10px] uppercase px-1.5 py-0.5 rounded border',
+                                'text-[10px] px-1.5 py-0.5 rounded border',
                                 t.enabled
                                   ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                                   : 'bg-[--subtle] text-[--muted] border-[--border]'
@@ -133,7 +131,7 @@ export function TasksPage() {
                               {t.enabled ? 'enabled' : 'disabled'}
                             </span>
                             {t.claimedBy && (
-                              <span className="text-[10px] uppercase px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-400/20">
+                              <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-400/20">
                                 running on {shortId(t.claimedBy)}
                               </span>
                             )}

@@ -258,7 +258,7 @@ function FieldOverridesModal({
                   className={[
                     'flex items-center gap-1.5 px-3 py-1.5 rounded-[--radius] text-sm font-medium transition-colors',
                     isActive
-                      ? 'bg-brand-500 text-white'
+                      ? 'bg-brand-500 text-gray-950'
                       : 'bg-[--subtle] text-[--muted] hover:text-[--text-color] hover:bg-[--subtle-border]',
                   ].join(' ')}
                 >
@@ -319,8 +319,7 @@ function FieldOverridesModal({
             visibleFields.map((field) => {
               const meta = FIELD_META[field]!;
               const activeOverride = fieldOverrides[field as string] as
-                | MergeStrategy
-                | undefined;
+                MergeStrategy | undefined;
               const groupStrategy = getGroupStrategyForField(field, strategies);
 
               return (
@@ -600,8 +599,7 @@ export function ParentConfig() {
                     const field = fieldStr as keyof typeof FIELD_META;
                     const meta = FIELD_META[field]!;
                     const activeOverride = fieldOverrides[field] as
-                      | MergeStrategy
-                      | undefined;
+                      MergeStrategy | undefined;
                     const groupStrategy = getGroupStrategyForField(
                       field,
                       strategies

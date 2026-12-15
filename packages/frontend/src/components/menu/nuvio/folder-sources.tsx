@@ -239,7 +239,7 @@ function Chip({
                   'absolute right-0 top-0 flex h-4 w-4 items-center justify-center rounded-full text-[0.625rem] font-semibold',
                   problem
                     ? 'bg-amber-500 text-black'
-                    : 'bg-brand-500 text-white'
+                    : 'bg-brand-500 text-gray-950'
                 )}
               >
                 {problem ? '!' : filters}

@@ -502,7 +502,7 @@ export function CatalogSettingsCard({
         <>
           <div
             data-ui="catalog-toolbar"
-            className="sticky top-0 z-10 -mx-4 space-y-2 border-b bg-[--background] px-4 pb-3 pt-2 lg:bg-gray-950"
+            className="sticky top-14 z-10 -mx-4 space-y-2 border-b bg-gray-950 px-4 pb-3 pt-2 md:top-[6.5rem]"
           >
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1fr),13rem,9rem,10rem]">
               <div className="col-span-2 lg:col-span-1">

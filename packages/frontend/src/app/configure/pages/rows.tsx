@@ -12,16 +12,14 @@ export interface Row {
 export function RowList({ title, rows }: { title?: string; rows: Row[] }) {
   return (
     <section className="space-y-2">
-      {title && (
-        <h3 className="px-1 text-sm font-semibold text-gray-200">{title}</h3>
-      )}
-      <ul className="divide-y divide-[--border] overflow-hidden rounded-xl border border-[--border] bg-gray-950/50">
+      {title && <h3 className="px-1 text-sm text-[--muted]">{title}</h3>}
+      <ul className="divide-y divide-[--border] overflow-hidden rounded-xl bg-gray-950">
         {rows.map((row) => (
           <li key={row.id}>
             <button
               type="button"
               onClick={row.onOpen}
-              className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[--subtle] focus-visible:bg-[--subtle] focus-visible:outline-none"
+              className="flex w-full items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-[--subtle] focus-visible:bg-[--subtle] focus-visible:outline-none"
             >
               {row.icon && (
                 <row.icon className="h-4 w-4 shrink-0 text-[--muted]" />
@@ -63,7 +61,7 @@ export function DrillIn({
           {back}
         </button>
         {title && (
-          <h2 className="mt-1 text-xl font-semibold text-white">{title}</h2>
+          <h2 className="mt-1 text-lg font-medium text-white">{title}</h2>
         )}
       </div>
       {children}

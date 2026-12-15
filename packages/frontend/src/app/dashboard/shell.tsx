@@ -1,12 +1,12 @@
 import React from 'react';
 import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
-import { BiLogOutCircle, BiSliderAlt } from 'react-icons/bi';
+import { BiLogOutCircle, BiSearch, BiSliderAlt } from 'react-icons/bi';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { CommandPaletteButton } from '@/components/shared/command-palette/search-button';
 import { PHONE_LAYOUT } from '@/components/shell/breakpoints';
 import { NavList } from '@/components/shell/nav-list';
-import { PhoneMenu } from '@/components/shell/phone-menu';
-import { Brand, SidebarFooter } from '@/components/shell/sidebar';
+import { Brand, MenuFooter, PhoneMenu } from '@/components/shell/phone-menu';
+import { BarButton, TopBar } from '@/components/shell/top-bar';
 import { useDashboardCommandPalette } from '@/context/dashboard-command-palette';
 import { useStatus } from '@/context/status';
 import {
@@ -24,7 +24,6 @@ const FROM_PARENT = 'dashboardFromParent';
 interface DashboardShellValue {
   /** The header's menu or back button, where the layout has one. */
   leading: React.ReactNode;
-  /** Their dialogs outlive the drawer that opens them. */
   signOut: () => void;
 }
 
@@ -52,56 +51,23 @@ const GROUPS = DASHBOARD_GROUPS.map((group) => ({
   label: group.label,
   items: group.pages.map((id) => {
     const page: DashboardPageInfo = DASHBOARD_PAGES[id];
-    const children = page.sections?.map((section) => {
-      const href = `${page.href}/${section.id}`;
-      return { id: href, title: section.label, href, icon: section.icon };
-    });
+    const first = page.sections?.[0];
     return {
       id: page.href,
       title: page.title,
       icon: page.icon,
       // Past the redirect a page's own address makes.
-      href: children?.[0].href ?? page.href,
-      children,
+      href: first ? `${page.href}/${first.id}` : page.href,
     };
   }),
 }));
 
-const HREFS = new Map(
-  GROUPS.flatMap((group) =>
-    group.items.flatMap((item) => [
-      [item.id, item.href] as const,
-      ...(item.children ?? []).map((c) => [c.id, c.href] as const),
-    ])
-  )
+const HREFS = new Map<string, string>(
+  GROUPS.flatMap((group) => group.items.map((item) => [item.id, item.href]))
 );
+const hrefOf = (id: string) => HREFS.get(id) ?? id;
 
-export function DashboardNav({ variant }: { variant: 'sidebar' | 'rows' }) {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const { down } = useParentNav();
-  const page: DashboardPageInfo = DASHBOARD_PAGES[dashboardPageAt(pathname)];
-  const current =
-    variant === 'rows'
-      ? null
-      : page.sections
-        ? pathname.replace(/\/+$/, '')
-        : page.href;
-  return (
-    <NavList
-      groups={GROUPS}
-      current={current}
-      variant={variant}
-      onOpen={(id) => {
-        const href = HREFS.get(id) ?? id;
-        if (variant === 'rows') down(href);
-        else navigate({ to: href });
-      }}
-    />
-  );
-}
-
-export function DashboardBrand() {
+function DashboardBrand() {
   const { status } = useStatus();
   return (
     <Brand
@@ -112,27 +78,46 @@ export function DashboardBrand() {
   );
 }
 
-export function DashboardSearch() {
-  const { open } = useDashboardCommandPalette();
-  return <CommandPaletteButton label="Search dashboard" onOpen={open} />;
-}
-
-export function DashboardFooter() {
+function useFooterItems() {
   const navigate = useNavigate();
   const shell = React.useContext(DashboardShell);
+  return [
+    {
+      label: 'Configure',
+      icon: BiSliderAlt,
+      onClick: (e: React.MouseEvent) =>
+        e.ctrlKey || e.metaKey
+          ? window.open('/stremio/configure', '_blank')
+          : navigate({ to: '/stremio/configure' }),
+    },
+    { label: 'Sign out', icon: BiLogOutCircle, onClick: shell.signOut },
+  ];
+}
+
+export function DashboardTopBar() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const { open } = useDashboardCommandPalette();
+  const footer = useFooterItems();
   return (
-    <SidebarFooter
-      items={[
-        {
-          label: 'Configure',
-          icon: BiSliderAlt,
-          onClick: (e) =>
-            e.ctrlKey || e.metaKey
-              ? window.open('/stremio/configure', '_blank')
-              : navigate({ to: '/stremio/configure' }),
-        },
-        { label: 'Sign out', icon: BiLogOutCircle, onClick: shell.signOut },
-      ]}
+    <TopBar
+      brand={<DashboardBrand />}
+      groups={GROUPS}
+      current={DASHBOARD_PAGES[dashboardPageAt(pathname)].href}
+      onOpen={(id) => navigate({ to: hrefOf(id) })}
+      actions={
+        <>
+          <BarButton
+            label="Search dashboard"
+            icon={BiSearch}
+            onClick={open}
+            iconOnly
+          />
+          {footer.map((item) => (
+            <BarButton key={item.label} {...item} />
+          ))}
+        </>
+      }
     />
   );
 }
@@ -141,7 +126,9 @@ export function DashboardFooter() {
 export function DashboardPageList() {
   const phone = useMediaQuery(PHONE_LAYOUT);
   const navigate = useNavigate();
-  const { up } = useParentNav();
+  const { down, up } = useParentNav();
+  const { open } = useDashboardCommandPalette();
+  const footer = useFooterItems();
   React.useEffect(() => {
     if (!phone) void navigate({ to: '/dashboard', replace: true });
   }, [phone, navigate]);
@@ -153,10 +140,10 @@ export function DashboardPageList() {
       brand={<DashboardBrand />}
     >
       <div className="flex">
-        <DashboardSearch />
+        <CommandPaletteButton label="Search dashboard" onOpen={open} />
       </div>
-      <DashboardNav variant="rows" />
-      <DashboardFooter />
+      <NavList groups={GROUPS} onOpen={(id) => down(hrefOf(id))} />
+      <MenuFooter items={footer} />
     </PhoneMenu>
   );
 }

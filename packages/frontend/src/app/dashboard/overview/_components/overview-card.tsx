@@ -77,9 +77,7 @@ export function Reading({
 }) {
   return (
     <div className="min-w-0 space-y-1">
-      <div className="text-xs uppercase tracking-wide text-[--muted]">
-        {label}
-      </div>
+      <div className="text-xs text-[--muted]">{label}</div>
       <div
         className={cn(
           'truncate text-lg font-semibold tabular-nums',

@@ -84,7 +84,7 @@ function ModalOptionButton({
       onClick={onClick}
       className="group relative flex flex-col items-center gap-4 rounded-xl border-2 border-gray-700 bg-gradient-to-br from-gray-800/50 to-gray-800/30 p-6 text-center transition-all hover:border-brand-400 hover:from-brand-400/10 hover:to-brand-400/5 focus:outline-none focus-visible:ring-1 focus-visible:ring-brand-400"
     >
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-600 text-white shadow-lg transition-transform group-hover:scale-110">
+      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-brand-500 text-gray-950 group-hover:scale-110">
         {icon}
       </div>
       <div>

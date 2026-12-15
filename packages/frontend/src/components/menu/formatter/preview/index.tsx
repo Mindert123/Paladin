@@ -212,7 +212,7 @@ function PreviewToolbar({
   return (
     <div className="flex flex-col gap-3 rounded-md border border-gray-800 bg-gray-900/60 p-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-2 min-w-0">
-        <span className="shrink-0 text-xs font-medium uppercase tracking-wide text-[--muted]">
+        <span className="shrink-0 text-xs font-medium text-[--muted]">
           Scenario
         </span>
         <Select

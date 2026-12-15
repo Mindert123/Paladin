@@ -117,10 +117,8 @@ export function PageToc({
           layout === 'row'
             ? tabClass(current)
             : cn(
-                '-ml-px block w-full border-l py-1 pl-3 text-left text-sm transition-colors focus-visible:outline-none',
-                current
-                  ? 'border-brand-400 text-white'
-                  : 'border-transparent text-[--muted] hover:text-white'
+                'block w-full py-1.5 text-left text-sm transition-colors focus-visible:text-white focus-visible:underline focus-visible:outline-none',
+                current ? 'text-white' : 'text-[--muted] hover:text-white'
               )
         }
       >
@@ -134,15 +132,5 @@ export function PageToc({
         {links}
       </TabRow>
     );
-  return (
-    <nav
-      aria-label="On this page"
-      className="space-y-0.5 border-l border-[--border]"
-    >
-      <p className="mb-2 pl-3 text-[11px] font-semibold uppercase tracking-wider text-[--muted]">
-        On this page
-      </p>
-      {links}
-    </nav>
-  );
+  return <nav aria-label="On this page">{links}</nav>;
 }

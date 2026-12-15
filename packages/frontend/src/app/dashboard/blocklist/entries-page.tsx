@@ -218,7 +218,7 @@ function EntriesView({
           <Card className="p-0 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-[--muted] text-xs uppercase bg-white/[0.024]">
+                <thead className="text-[--muted] text-xs bg-white/[0.024]">
                   <tr className="text-left">
                     <th className="p-3">Key</th>
                     <th className="p-3">Kind</th>
@@ -402,13 +402,11 @@ function EntriesView({
         >
           <div className="space-y-3 text-sm">
             <div>
-              <div className="text-xs uppercase text-[--muted] mb-1">
-                Backbones
-              </div>
+              <div className="text-xs text-[--muted] mb-1">Backbones</div>
               <div>{backbonesFor.backbones.join(', ') || 'everywhere'}</div>
             </div>
             <div className="space-y-2">
-              <div className="text-xs uppercase text-[--muted]">
+              <div className="text-xs text-[--muted]">
                 As recorded per source
               </div>
               {backbonesFor.sources.map((s) => (

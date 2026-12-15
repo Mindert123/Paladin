@@ -36,7 +36,7 @@ function slideOf(
 }
 
 /**
- * Without the sidebar, a move between the dashboard's page list, Overview and
+ * Without the top bar, a move between the dashboard's page list, Overview and
  * a page slides, as does opening a view within a page.
  */
 export function slideDashboardPages(router: AnyRouter) {

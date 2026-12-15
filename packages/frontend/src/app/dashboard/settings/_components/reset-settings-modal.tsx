@@ -292,7 +292,7 @@ export function ResetSettingsModal({
           <div className="max-h-[50vh] overflow-y-auto space-y-4 pr-1">
             {groups.map((g) => (
               <div key={g.subsection}>
-                <div className="text-xs font-semibold text-[--muted] uppercase tracking-wide mb-1.5">
+                <div className="text-xs font-semibold text-[--muted] mb-1.5">
                   {g.subsection}
                 </div>
                 <ul className="space-y-1">
@@ -344,7 +344,7 @@ export function ResetSettingsModal({
                         {r.requiresRestart && (
                           <Tooltip
                             trigger={
-                              <span className="text-[10px] uppercase tracking-wide text-orange-400 font-semibold mt-0.5">
+                              <span className="text-[10px] text-orange-400 font-semibold mt-0.5">
                                 restart
                               </span>
                             }

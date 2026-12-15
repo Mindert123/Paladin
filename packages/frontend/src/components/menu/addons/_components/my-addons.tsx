@@ -566,7 +566,7 @@ export function MyAddons({
           </p>
         ) : (
           <>
-            <div className="sticky top-0 z-10 -mx-4 space-y-2 border-b bg-[--background] px-4 pb-3 pt-2 lg:bg-gray-950">
+            <div className="sticky top-14 z-10 -mx-4 space-y-2 border-b bg-gray-950 px-4 pb-3 pt-2 md:top-[6.5rem]">
               <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
                 <div className="lg:w-72 lg:flex-none">
                   <TextInput
@@ -739,7 +739,7 @@ export function MyAddons({
                         <span
                           className={`h-2.5 w-2.5 rounded-full ${colors.swatch}`}
                         />
-                        <span className="text-xs font-semibold uppercase tracking-wider text-[--muted] transition-colors group-hover:text-[--foreground]">
+                        <span className="text-xs font-semibold text-[--muted] transition-colors group-hover:text-[--foreground]">
                           {getCategoryLabel(cat)}
                         </span>
                       </button>
@@ -819,13 +819,13 @@ export function MyAddons({
                   <div
                     className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
                       selectedFields.has(opt.id)
-                        ? 'bg-brand-600 border-brand-600'
+                        ? 'bg-brand-500 border-brand-500'
                         : 'border-gray-500'
                     }`}
                   >
                     {selectedFields.has(opt.id) && (
                       <svg
-                        className="w-3 h-3 text-white"
+                        className="w-3 h-3 text-gray-950"
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -952,9 +952,7 @@ export function MyAddons({
 
           {/* Create new category */}
           <div className="pt-2 border-t border-[--border] space-y-3">
-            <p className="text-xs font-medium text-[--muted] uppercase tracking-wide">
-              New Category
-            </p>
+            <p className="text-xs font-medium text-[--muted] ">New Category</p>
             <TextInput
               value={newCategoryName}
               onValueChange={setNewCategoryName}

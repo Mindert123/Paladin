@@ -49,7 +49,7 @@ function Choice({
         <span className="flex items-center gap-2 flex-wrap">
           <span className="font-semibold text-white">{title}</span>
           {recommended && (
-            <span className="text-[10px] leading-none font-medium uppercase tracking-wider px-1.5 py-1 rounded bg-brand-500/20 text-[--brand]">
+            <span className="text-[10px] leading-none font-medium px-1.5 py-1 rounded bg-brand-500/20 text-[--brand]">
               Recommended
             </span>
           )}

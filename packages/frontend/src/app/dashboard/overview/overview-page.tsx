@@ -63,9 +63,7 @@ function Stat({
 }) {
   return (
     <Card className="p-4">
-      <div className="text-xs uppercase tracking-wide text-[--muted]">
-        {label}
-      </div>
+      <div className="text-xs text-[--muted]">{label}</div>
       <div
         className={cn(
           'mt-1 text-2xl font-semibold tabular-nums',

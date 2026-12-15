@@ -77,9 +77,7 @@ function Pill({
 function Reading({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="truncate text-[10px] uppercase tracking-wide text-[--muted]">
-        {label}
-      </dt>
+      <dt className="truncate text-[10px] text-[--muted]">{label}</dt>
       <dd className="truncate text-sm font-medium tabular-nums">{value}</dd>
     </div>
   );

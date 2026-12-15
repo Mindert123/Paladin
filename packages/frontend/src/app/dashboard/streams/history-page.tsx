@@ -208,7 +208,7 @@ export function StreamsHistoryPage() {
             <Card className="overflow-hidden p-0">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-white/[0.024] text-xs uppercase text-[--muted]">
+                  <thead className="bg-white/[0.024] text-xs text-[--muted]">
                     <tr className="text-left">
                       <th className="w-10 p-3">
                         <Checkbox

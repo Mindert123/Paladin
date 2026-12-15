@@ -43,56 +43,74 @@ export function NavIconButton({
   );
 }
 
+/** A phone's header; wider screens have the top bar and a page title. */
 export function ShellHeader({
-  width,
+  leading,
+  title,
+  actions,
+  below,
+}: {
+  leading?: React.ReactNode;
+  title: React.ReactNode;
+  actions?: React.ReactNode;
+  below?: React.ReactNode;
+}) {
+  return (
+    <header
+      data-slide-above
+      className="sticky top-0 z-20 border-b border-[--border] bg-[--background]"
+    >
+      <div className="flex min-h-14 items-center gap-3 px-4">
+        {leading}
+        <h1 className="min-w-0 flex-1 truncate text-lg font-medium tracking-normal text-white lg:text-lg">
+          {title}
+        </h1>
+        {actions && (
+          <div className="flex shrink-0 items-center gap-2">{actions}</div>
+        )}
+      </div>
+      {below && <div className="-mb-px px-4">{below}</div>}
+    </header>
+  );
+}
+
+export function PageTitle({
   leading,
   title,
   description,
   actions,
   below,
-  belowClassName,
+  className,
 }: {
-  /** The page body's max width, so the header lines up with it. */
-  width: string;
   leading?: React.ReactNode;
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
   below?: React.ReactNode;
-  belowClassName?: string;
+  className?: string;
 }) {
   return (
-    <header
-      data-slide-above
-      className="sticky top-0 z-20 border-b border-[--border] bg-gray-950/85 backdrop-blur"
-    >
-      <div
-        className={cn(
-          'mx-auto flex items-center gap-3 px-4 py-3 sm:px-8',
-          width
-        )}
-      >
-        {leading}
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate text-lg font-semibold text-white">{title}</h1>
-          {description && (
-            <p className="hidden truncate text-sm text-[--muted] sm:block">
-              {description}
-            </p>
-          )}
+    <div className={className}>
+      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
+        <div className="flex min-w-0 gap-2">
+          {leading}
+          <div className="min-w-0">
+            <h1 className="text-3xl font-medium tracking-normal text-white lg:text-3xl">
+              {title}
+            </h1>
+            {description && (
+              <p className="mt-2 max-w-2xl text-sm text-[--muted]">
+                {description}
+              </p>
+            )}
+          </div>
         </div>
         {actions && (
-          <div className="flex shrink-0 items-center gap-2">{actions}</div>
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
         )}
       </div>
-      {below && (
-        <div
-          className={cn('mx-auto -mb-px px-4 sm:px-8', width, belowClassName)}
-        >
-          {below}
-        </div>
-      )}
-    </header>
+      {below && <div className="mt-6">{below}</div>}
+    </div>
   );
 }
 

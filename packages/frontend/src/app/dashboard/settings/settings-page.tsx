@@ -404,11 +404,10 @@ function TabForm({
         // between two cards; an auto-grouped one follows the schema walk.
         const entries: CardEntry[] = tab.cards
           ? [
-              ...tab.cards.map(
-                (c): CardEntry =>
-                  'editor' in c
-                    ? { editor: c.editor, when: c.visibleWhen }
-                    : { title: c.title, note: c.note, when: c.visibleWhen }
+              ...tab.cards.map((c): CardEntry =>
+                'editor' in c
+                  ? { editor: c.editor, when: c.visibleWhen }
+                  : { title: c.title, note: c.note, when: c.visibleWhen }
               ),
               ...(tab.groups.has('Other') ? [{ title: 'Other' }] : []),
             ]
@@ -580,8 +579,6 @@ export function SettingsPage() {
             <TabForm tab={picked} allKeys={data.keys} managed={managed} />
           ) : (
             <NavList
-              variant="rows"
-              current={null}
               groups={[...groups.entries()].map(([label, items]) => ({
                 label,
                 items: items.map((t) => ({
@@ -610,19 +607,16 @@ export function SettingsPage() {
           'h-9 w-full justify-start rounded-lg border-0 px-3 text-base',
           'data-[state=active]:bg-[--subtle] data-[state=active]:text-white',
           'dark:hover:text-white',
-          'transition-all duration-200 hover:bg-white/[0.03] hover:transform'
+          'transition-colors hover:bg-white/[0.03]'
         )}
         listClass="block h-fit w-full"
       >
-        <TabsList className="sticky top-24 max-w-full space-y-2">
+        <TabsList className="sticky top-32 max-w-full space-y-2">
           <SettingsNavCard>
             <div className="space-y-3 overflow-y-hidden rounded-[--radius-md]">
               {[...groups.entries()].map(([groupName, groupTabs]) => (
-                <Card
-                  key={groupName}
-                  className="block border bg-gray-950/5 p-2 dark:bg-gray-950/40"
-                >
-                  <p className="px-3 py-1 text-[10px] uppercase tracking-wider text-[--muted] font-semibold">
+                <Card key={groupName} className="p-2">
+                  <p className="px-3 py-1 text-[10px] text-[--muted] font-semibold">
                     {groupName}
                   </p>
                   {groupTabs.map((t) => (
@@ -631,7 +625,7 @@ export function SettingsPage() {
                       value={t.section}
                       className="group"
                     >
-                      <t.icon className="text-xl mr-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      <t.icon className="mr-3 text-lg" />
                       {t.label}
                     </TabsTrigger>
                   ))}

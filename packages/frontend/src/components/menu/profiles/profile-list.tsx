@@ -1,3 +1,4 @@
+import { Grip } from '@/components/shared/sortable-rows';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { DndContext } from '@dnd-kit/core';
@@ -156,8 +157,7 @@ function UserRow({
   return (
     <div className="flex items-center gap-3 px-3 py-2">
       {dragHandleProps ? (
-        <div
-          className="w-6 shrink-0 touch-manipulation cursor-move self-stretch rounded-full bg-[--muted] md:bg-[--subtle] md:hover:bg-[--subtle-highlight]"
+        <Grip
           aria-label={`Move ${name}`}
           {...dragHandleProps.attributes}
           {...dragHandleProps.listeners}

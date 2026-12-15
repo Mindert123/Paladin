@@ -1,3 +1,4 @@
+import { Grip } from '@/components/shared/sortable-rows';
 import React, { memo, useState } from 'react';
 import { CatalogModification } from '@aiostreams/core';
 import type {
@@ -138,11 +139,7 @@ const CatalogRow = memo(function CatalogRow({
         data-selected={selected || undefined}
         className="flex items-center gap-2 rounded-[--radius-md] border bg-[var(--background)] px-2 py-1.5 transition-colors data-[selected]:border-[--brand] md:gap-3"
       >
-        <div
-          className="h-9 w-2.5 flex-shrink-0 cursor-move rounded-full bg-[var(--subtle)] hover:bg-[var(--subtle-highlight)] md:w-3"
-          {...attributes}
-          {...listeners}
-        />
+        <Grip {...attributes} {...listeners} />
         <Checkbox
           value={selected}
           fieldClass="flex w-auto flex-none"

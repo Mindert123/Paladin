@@ -1,3 +1,4 @@
+import { Grip } from '@/components/shared/sortable-rows';
 import { useState, useEffect } from 'react';
 import { SettingsCard } from '../shared/settings-card';
 import { Combobox } from '@aiostreams/ui/combobox';
@@ -169,11 +170,7 @@ function SortableItem({
   return (
     <div ref={setNodeRef} style={style}>
       <div className="px-2.5 py-2 bg-[var(--background)] rounded-[--radius-md] border flex gap-3 relative">
-        <div
-          className="rounded-full w-6 h-auto bg-[--muted] md:bg-[--subtle] md:hover:bg-[--subtle-highlight] cursor-move"
-          {...attributes}
-          {...listeners}
-        />
+        <Grip {...attributes} {...listeners} />
         <div className="flex-1 flex flex-col justify-center min-w-0">
           <span className="font-mono text-base truncate">{name}</span>
           <span className="text-[--muted] text-sm truncate">{description}</span>

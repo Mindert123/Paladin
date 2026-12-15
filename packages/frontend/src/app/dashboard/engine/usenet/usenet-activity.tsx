@@ -480,7 +480,7 @@ function ProviderTable({
   return (
     <div className="overflow-x-auto -mx-4 px-4 page-lg:mx-0 page-lg:px-0">
       <table className="w-full text-sm min-w-[800px]">
-        <thead className="text-[--muted] text-xs uppercase">
+        <thead className="text-[--muted] text-xs ">
           <tr className="text-left border-b border-[--border]">
             <th className="py-2 pr-3">Provider</th>
             <th className="py-2 px-3 text-right">Share</th>
@@ -742,7 +742,7 @@ function IndexerTable({
   return (
     <div className="overflow-x-auto -mx-4 px-4 page-lg:mx-0 page-lg:px-0">
       <table className="w-full text-sm min-w-[720px]">
-        <thead className="text-[--muted] text-xs uppercase">
+        <thead className="text-[--muted] text-xs ">
           <tr className="text-left border-b border-[--border]">
             <th className="py-2 pr-3">Indexer</th>
             <th className="py-2 px-3 text-right">Share</th>

@@ -25,7 +25,6 @@ import type { CommunityListing } from '@/lib/community';
 import { templateRequirements } from '@/lib/templates/summary';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { TemplateValidationModal } from '../validation-modal';
-import { GlowCard } from '../../glow-card';
 import { TemplateChangelogModal } from '../changelog';
 
 interface TemplateBrowseStepProps {
@@ -109,10 +108,7 @@ function TemplateCard({
   } = templateRequirements(template);
 
   return (
-    <GlowCard
-      glowSize="350px"
-      glowOpacity={0.08}
-      transitionDuration="0.3s"
+    <div
       className={cn(
         'flex flex-col bg-gray-900/60 border-gray-800 rounded-lg p-4',
         'hover:border-gray-600 transition-colors duration-200'
@@ -194,7 +190,7 @@ function TemplateCard({
           </a>
         </div>
       )}
-    </GlowCard>
+    </div>
   );
 }
 
@@ -269,7 +265,7 @@ function TemplateDetail({
           servicesChosenDuringSetup ||
           skipsServiceSelection) && (
           <div className="rounded-lg border border-gray-700/70 bg-gray-800/40 p-4 space-y-3">
-            <div className="text-xs font-semibold uppercase tracking-wider text-gray-500">
+            <div className="text-xs font-semibold text-gray-500">
               What this sets up
             </div>
             {services.length > 0 ? (

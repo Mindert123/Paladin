@@ -22,27 +22,32 @@ import {
   BiPen,
   BiPlayCircle,
   BiSave,
+  BiSearch,
   BiSlider,
   BiTv,
 } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
 import { Button } from '@aiostreams/ui/button';
-import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { CommandPaletteButton } from '@/components/shared/command-palette/search-button';
 import { DraftRestoreBanner } from '@/components/shared/draft-restore-banner';
 import {
   NavIconButton,
+  PageTitle,
   SearchButton,
   ShellHeader,
 } from '@/components/shell/header';
 import { NavList } from '@/components/shell/nav-list';
-import { PhoneMenu } from '@/components/shell/phone-menu';
-import { Brand, ShellSidebar, SidebarFooter } from '@/components/shell/sidebar';
+import { Brand, MenuFooter, PhoneMenu } from '@/components/shell/phone-menu';
+import { BarButton, TopBar } from '@/components/shell/top-bar';
 import { useCommandPalette } from '@/context/command-palette';
 import { useConfigAuth } from '@/context/config-auth';
 import { useMenu } from '@/context/menu';
-import { PHONE_LAYOUT, WIDE_LAYOUT } from '@/components/shell/breakpoints';
+import {
+  PAGE_WIDTH,
+  PHONE_LAYOUT,
+  WIDE_LAYOUT,
+} from '@/components/shell/breakpoints';
 import { useMode } from '@/context/mode';
 import { useRegisterQuickAction } from '@/context/quick-actions';
 import { PageWrapper } from '@/components/shared/page-wrapper';
@@ -132,17 +137,10 @@ function useChangedPages(): ReadonlySet<PageId> {
   );
 }
 
-function PageList({
-  current,
-  variant,
-  changed,
-}: {
-  current: PageId | null;
-  variant: 'sidebar' | 'rows';
-  changed: ReadonlySet<PageId>;
-}) {
-  const { pages, setPage } = useMenu();
-  const groups = PAGE_GROUPS.map((group) => ({
+function useNavGroups() {
+  const { pages } = useMenu();
+  const changed = useChangedPages();
+  return PAGE_GROUPS.map((group) => ({
     label: group.label,
     items: group.pages
       .filter((page) => pages.includes(page))
@@ -153,14 +151,6 @@ function PageList({
         mark: changed.has(page) ? 'Unsaved changes' : undefined,
       })),
   }));
-  return (
-    <NavList
-      groups={groups}
-      current={current}
-      onOpen={(page) => setPage(page as PageId)}
-      variant={variant}
-    />
-  );
 }
 
 function ConfigureBrand() {
@@ -184,28 +174,24 @@ function ConfigureBrand() {
   );
 }
 
-function Footer() {
+function useFooterItems() {
   const navigate = useNavigate();
   const { isSignedIn, toggleSession } = useConfigAuth();
-  return (
-    <SidebarFooter
-      items={[
-        {
-          label: 'Dashboard',
-          icon: BiGridAlt,
-          onClick: (e) =>
-            e.ctrlKey || e.metaKey
-              ? window.open('/dashboard', '_blank')
-              : navigate({ to: '/dashboard' }),
-        },
-        {
-          label: isSignedIn ? 'Sign out' : 'Sign in',
-          icon: isSignedIn ? BiLogOutCircle : BiLogInCircle,
-          onClick: toggleSession,
-        },
-      ]}
-    />
-  );
+  return [
+    {
+      label: 'Dashboard',
+      icon: BiGridAlt,
+      onClick: (e: React.MouseEvent) =>
+        e.ctrlKey || e.metaKey
+          ? window.open('/dashboard', '_blank')
+          : navigate({ to: '/dashboard' }),
+    },
+    {
+      label: isSignedIn ? 'Sign out' : 'Sign in',
+      icon: isSignedIn ? BiLogOutCircle : BiLogInCircle,
+      onClick: toggleSession,
+    },
+  ];
 }
 
 function SaveButton({ className }: { className?: string }) {
@@ -215,8 +201,8 @@ function SaveButton({ className }: { className?: string }) {
   return (
     <Button
       intent={unsaved ? 'primary' : 'gray-outline'}
-      rounded
-      className={className}
+      size="sm"
+      className={cn('max-md:h-10', className)}
       loading={loading}
       leftIcon={<BiSave className="h-4 w-4" />}
       onClick={() => (uuid ? handleSave() : setPage('configuration'))}
@@ -226,124 +212,113 @@ function SaveButton({ className }: { className?: string }) {
   );
 }
 
-function SignInButton({ compact }: { compact: boolean }) {
-  const { isSignedIn, openSignIn } = useConfigAuth();
-  if (isSignedIn) return null;
-  return compact ? (
-    <button
-      type="button"
-      aria-label="Sign in"
-      onClick={() => openSignIn()}
-      className="rounded-full p-2 text-[--muted] hover:text-white"
-    >
-      <BiLogInCircle className="h-5 w-5" />
-    </button>
-  ) : (
-    <Button
-      intent="gray-outline"
-      rounded
-      leftIcon={<BiLogInCircle className="h-4 w-4" />}
-      onClick={() => openSignIn()}
-    >
-      Sign in
-    </Button>
-  );
-}
-
 export function ConfigureLayout() {
-  const { page, pageTab, listed, showPages, back, fadeIn } = useMenu();
+  const { page, pageTab, listed, setPage, showPages, back, fadeIn } = useMenu();
   const { uuid, unsaved } = useUserData();
+  const { isSignedIn, openSignIn } = useConfigAuth();
   const { open: openSearch } = useCommandPalette();
-  const drawer = useDisclosure(false);
   useConfigureQuickActions();
   const wide = useMediaQuery(WIDE_LAYOUT);
   const phone = useMediaQuery(PHONE_LAYOUT);
-  const changed = useChangedPages();
+  const groups = useNavGroups();
+  const footer = useFooterItems();
   const info = PAGES[page];
   const body = React.useRef<HTMLDivElement>(null);
   const toc = useToc(body, `${page}:${pageTab}:${listed}`);
   const contents = toc.length > 1;
-  const width = WIDE_PAGES.includes(page)
-    ? 'max-w-screen-2xl'
-    : contents
-      ? 'max-w-5xl xl:max-w-[76rem]'
-      : 'max-w-5xl';
-
-  const search = (
-    <div className="flex">
-      <CommandPaletteButton label="Search settings" onOpen={openSearch} />
-    </div>
-  );
+  const home = page === 'home';
+  const split = wide && !WIDE_PAGES.includes(page);
 
   if (phone && listed) {
     return (
       <PhoneMenu backLabel="Home" onBack={back} brand={<ConfigureBrand />}>
-        {search}
+        <div className="flex">
+          <CommandPaletteButton label="Search settings" onOpen={openSearch} />
+        </div>
         <DraftRestoreBanner />
-        <PageList current={null} variant="rows" changed={changed} />
-        <Footer />
+        <NavList groups={groups} onOpen={(id) => setPage(id as PageId)} />
+        <MenuFooter items={footer} />
       </PhoneMenu>
     );
   }
 
   return (
-    <div className="flex min-h-screen">
-      {!phone && (
-        <ShellSidebar
-          drawer={
-            wide
-              ? undefined
-              : {
-                  open: drawer.isOpen,
-                  onOpenChange: (open) =>
-                    open ? drawer.open() : drawer.close(),
-                }
-          }
-          brand={<ConfigureBrand />}
-          search={{ label: 'Search settings', onOpen: openSearch }}
-          footer={<Footer />}
-        >
-          <PageList current={page} variant="sidebar" changed={changed} />
-        </ShellSidebar>
-      )}
-      <main className="flex min-w-0 flex-1 flex-col">
+    <main className="flex min-h-screen flex-col">
+      {phone ? (
         <ShellHeader
-          width={width}
           leading={
-            wide ? undefined : !phone || page === 'home' ? (
+            home ? (
               <NavIconButton
                 icon="menu"
                 label="All pages"
-                onClick={phone ? showPages : drawer.open}
+                onClick={showPages}
               />
             ) : (
               <NavIconButton icon="back" label="Back" onClick={back} />
             )
           }
           title={info.title}
-          description={info.description}
           actions={
             <>
-              <SignInButton compact={!wide} />
-              {phone && (
-                <SearchButton label="Search settings" onClick={openSearch} />
+              {!isSignedIn && (
+                <BarButton
+                  label="Sign in"
+                  icon={BiLogInCircle}
+                  onClick={() => openSignIn()}
+                />
               )}
-              {!phone && <SaveButton />}
+              <SearchButton label="Search settings" onClick={openSearch} />
             </>
           }
           below={contents && <PageToc entries={toc} layout="row" />}
-          belowClassName="xl:hidden"
         />
-        {/* Down to the bottom of the window, so a short page's slide still
-            covers the one beneath it. */}
+      ) : (
+        <TopBar
+          brand={<ConfigureBrand />}
+          groups={groups}
+          current={page}
+          onOpen={(id) => setPage(id as PageId)}
+          actions={
+            <>
+              <BarButton
+                label="Search settings"
+                icon={BiSearch}
+                onClick={openSearch}
+                iconOnly
+              />
+              {footer.map((item) => (
+                <BarButton key={item.label} {...item} />
+              ))}
+              <SaveButton className="ml-2" />
+            </>
+          }
+        />
+      )}
+      {/* Down to the bottom of the window, so a short page's slide still
+          covers the one beneath it. */}
+      <div
+        data-slide-scope
+        className={cn(
+          'mx-auto w-full flex-1 bg-[--background] px-4 pb-28 pt-6 md:px-8 md:pt-10',
+          PAGE_WIDTH
+        )}
+      >
         <div
-          data-slide-scope
-          className={cn(
-            'mx-auto flex w-full flex-1 gap-10 bg-[--background] px-4 pb-28 pt-6 sm:px-8',
-            width
-          )}
+          className={cn(split && 'grid grid-cols-[16rem_minmax(0,1fr)] gap-16')}
         >
-          <div ref={body} className="min-w-0 flex-1 space-y-6">
+          {!phone && !home && (
+            <PageTitle
+              className={split ? 'sticky top-36 self-start' : 'mb-8'}
+              title={info.title}
+              description={info.description}
+              below={
+                contents && (
+                  <PageToc entries={toc} layout={split ? 'column' : 'row'} />
+                )
+              }
+            />
+          )}
+          <div ref={body} className="min-w-0 space-y-6">
             <DraftRestoreBanner />
             <PageWrapper
               key={page}
@@ -353,23 +328,16 @@ export function ConfigureLayout() {
               <PageBody page={page} />
             </PageWrapper>
           </div>
-          {contents && (
-            <aside className="hidden w-48 shrink-0 xl:block">
-              <div className="sticky top-28">
-                <PageToc entries={toc} layout="column" />
-              </div>
-            </aside>
-          )}
         </div>
-      </main>
+      </div>
       {phone && (uuid ? unsaved : true) && (
         <div
           data-slide-above
-          className="fixed inset-x-0 bottom-0 z-30 border-t border-[--border] bg-gray-950/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur"
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-[--border] bg-[--background] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"
         >
           <SaveButton className="w-full" />
         </div>
       )}
-    </div>
+    </main>
   );
 }

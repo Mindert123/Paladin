@@ -116,7 +116,7 @@ function TorrentTable({ items }: { items: TorrentActivityRow[] }) {
   return (
     <div className="overflow-x-auto -mx-4 px-4 page-lg:mx-0 page-lg:px-0">
       <table className="w-full text-sm min-w-[760px]">
-        <thead className="text-[--muted] text-xs uppercase">
+        <thead className="text-[--muted] text-xs ">
           <tr
             className="text-left border-b border-[--border]"
             title="Downloaded torrents count all time; the rest count from when the engine started"

@@ -106,7 +106,7 @@ export function HomeLayout() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[--border] bg-gray-950/50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-gray-950 p-4">
         <div className="min-w-0 flex-[1_1_16rem]">
           <p className="text-sm font-semibold text-white">Live preview</p>
           <p className="text-xs text-[--muted]">

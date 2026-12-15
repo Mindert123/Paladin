@@ -4,6 +4,7 @@
 
 The first version of Paladin as a project of its own, based on AIOStreams 2.39.2.
 
+- **New look**: the menu runs along the top, each page has its title on the left, and the accent is brass on dark gray.
 - **Home Layout**: collections and covers for Nuvio's home screen, with a preview for TV and phone.
 - **Badges**: badge packs for the streams in Nuvio.
 - **Nuvio**: one page to install the addon, the layout and the badges.

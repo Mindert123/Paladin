@@ -224,7 +224,7 @@ function TrackSection({ title, tracks }: { title: string; tracks: Track[] }) {
   if (tracks.length === 0) return null;
   return (
     <section>
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-[--muted]">
+      <h4 className="text-xs font-semibold text-[--muted]">
         {title}
         <span className="ml-1.5 font-normal tabular-nums">{tracks.length}</span>
       </h4>
@@ -241,9 +241,7 @@ function Fact({ label, value }: { label: string; value?: React.ReactNode }) {
   if (value === undefined || value === null || value === '') return null;
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] uppercase tracking-wide text-[--muted]">
-        {label}
-      </dt>
+      <dt className="text-[11px] text-[--muted]">{label}</dt>
       <dd className="text-sm break-words">{value}</dd>
     </div>
   );
@@ -260,9 +258,7 @@ const KEY_HINT: Record<string, string> = {
 function KeyList({ keys }: { keys: string[] }) {
   return (
     <section>
-      <h4 className="text-xs font-semibold uppercase tracking-wide text-[--muted]">
-        Stored under
-      </h4>
+      <h4 className="text-xs font-semibold text-[--muted]">Stored under</h4>
       <ul className="mt-1 divide-y divide-white/[0.04]">
         {keys.map((key) => (
           <li key={key} className="flex items-center gap-2 py-1.5">

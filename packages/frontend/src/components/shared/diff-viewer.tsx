@@ -158,9 +158,7 @@ export function DiffViewer({
                   >
                     {diff.type !== 'ADD' && (
                       <div className="space-y-1">
-                        <div className="text-xs text-[--muted] uppercase">
-                          Old
-                        </div>
+                        <div className="text-xs text-[--muted] ">Old</div>
                         <div className="p-2 bg-red-600/20 text-red-200 rounded break-all border border-red-600/30 font-mono text-xs whitespace-pre-wrap">
                           {format(diff.oldValue)}
                         </div>
@@ -168,9 +166,7 @@ export function DiffViewer({
                     )}
                     {diff.type !== 'REMOVE' && (
                       <div className="space-y-1">
-                        <div className="text-xs text-[--muted] uppercase">
-                          New
-                        </div>
+                        <div className="text-xs text-[--muted] ">New</div>
                         <div className="p-2 bg-green-900/20 text-green-200 rounded break-all border border-green-900/30 font-mono text-xs whitespace-pre-wrap">
                           {format(diff.newValue)}
                         </div>

@@ -24,6 +24,7 @@ import {
 } from '@dnd-kit/core';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { FiSettings, FiSearch } from 'react-icons/fi';
+import { Grip } from '@/components/shared/sortable-rows';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { cn } from '@aiostreams/ui/core/styling';
 import { Switch } from '@aiostreams/ui/switch';
@@ -45,19 +46,6 @@ import { api } from '@/lib/api';
 
 type ConfiguredService = Exclude<UserData['services'], undefined>[number];
 type CapabilityToggles = NonNullable<ConfiguredService['capabilities']>;
-
-const CAPABILITY_BADGE: Record<ServiceCapability, string> = {
-  torrents:
-    'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
-  usenet: 'bg-blue-100 text-blue-700 dark:bg-blue-500/30 dark:text-blue-400',
-};
-
-const CAPABILITY_FILTER: Record<ServiceCapability, string> = {
-  torrents:
-    'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700',
-  usenet:
-    'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-500/40 dark:text-blue-300 dark:border-blue-500',
-};
 
 export function StreamServices() {
   const { status } = useStatus();
@@ -258,12 +246,10 @@ export function StreamServices() {
                 type="button"
                 onClick={() => setCategoryFilter(id)}
                 className={cn(
-                  'px-3 py-1.5 rounded-full text-xs font-medium border transition-colors',
+                  'h-8 rounded-lg border px-3 text-sm transition-colors',
                   categoryFilter !== id
                     ? 'border-[--border] text-[--muted] hover:bg-[--subtle]'
-                    : id === 'all'
-                      ? 'bg-[--subtle-highlight] text-[--foreground] border-[--border]'
-                      : CAPABILITY_FILTER[id]
+                    : 'border-transparent bg-[--subtle-highlight] text-white'
                 )}
               >
                 {label}
@@ -297,7 +283,7 @@ export function StreamServices() {
       )}
 
       {isFiltering ? (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-[--border] overflow-hidden rounded-xl bg-gray-950">
           {filteredServices.length === 0 ? (
             <li>
               <div className="flex flex-col items-center justify-center py-12">
@@ -341,7 +327,7 @@ export function StreamServices() {
             items={allServiceIds}
             strategy={verticalListSortingStrategy}
           >
-            <ul className="space-y-2">
+            <ul className="divide-y divide-[--border] overflow-hidden rounded-xl bg-gray-950">
               {(userData.services?.length ?? 0) === 0 ? (
                 <li>
                   <div className="flex flex-col items-center justify-center py-12">
@@ -413,10 +399,10 @@ function ServiceItemRow({
     unavailable || (credentialsForced && meta.capabilities.length < 2);
 
   return (
-    <div className="px-3 py-2.5 bg-[var(--background)] rounded-[--radius-md] border flex gap-3 items-center relative">
+    <div className="relative flex items-center gap-3 bg-gray-950 px-3 py-3">
       {dragHandleProps ? (
-        <div
-          className="rounded-full w-6 h-auto self-stretch flex-shrink-0 bg-[--muted] md:bg-[--subtle] md:hover:bg-[--subtle-highlight] cursor-move"
+        <Grip
+          aria-label={`Move ${meta.name}`}
           {...dragHandleProps.attributes}
           {...dragHandleProps.listeners}
         />
@@ -425,8 +411,8 @@ function ServiceItemRow({
       )}
       <ServiceLogo serviceId={service.id} shortName={meta.shortName} />
       <div className="flex-1 flex flex-col justify-center min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-semibold text-sm truncate">
+        <div className="flex flex-wrap items-center gap-x-2">
+          <span className="truncate text-sm font-medium text-white">
             {meta?.name || service.id}
           </span>
           {SERVICE_GROUPS.filter(({ id }) =>
@@ -438,10 +424,8 @@ function ServiceItemRow({
                 key={id}
                 title={turnedOff ? `${label} turned off` : undefined}
                 className={cn(
-                  'text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0',
-                  turnedOff
-                    ? 'bg-[--subtle] text-[--muted] line-through'
-                    : CAPABILITY_BADGE[id]
+                  'shrink-0 text-xs text-[--muted]',
+                  turnedOff && 'line-through'
                 )}
               >
                 {label}

@@ -1,3 +1,4 @@
+import { Grip } from '@/components/shared/sortable-rows';
 import { useEffect, useState } from 'react';
 import {
   DndContext,
@@ -280,11 +281,7 @@ function SortableFilterItem({
   return (
     <div ref={setNodeRef} style={style}>
       <div className="px-2.5 py-2 bg-[var(--background)] rounded-[--radius-md] border flex gap-3 relative">
-        <div
-          className="rounded-full w-6 h-auto bg-[--muted] md:bg-[--subtle] md:hover:bg-[--subtle-highlight] cursor-move"
-          {...attributes}
-          {...listeners}
-        />
+        <Grip {...attributes} {...listeners} />
         <div className="flex-1 flex flex-col justify-center min-w-0">
           <span className="font-mono text-base truncate">{name}</span>
         </div>

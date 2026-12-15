@@ -222,7 +222,7 @@ export function UsersPage() {
           <Card className="p-0 overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-[--muted] text-xs uppercase bg-white/[0.024]">
+                <thead className="text-[--muted] text-xs bg-white/[0.024]">
                   <tr className="text-left">
                     <th className="p-3 w-10">
                       <Checkbox

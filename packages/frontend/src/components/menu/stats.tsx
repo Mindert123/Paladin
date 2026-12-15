@@ -222,9 +222,7 @@ function KpiRow({ data }: { data: UserAnalyticsResponse }) {
       {items.map((it) => (
         <Card key={it.label}>
           <CardContent className="p-4">
-            <div className="text-xs text-[--muted] uppercase tracking-wide">
-              {it.label}
-            </div>
+            <div className="text-xs text-[--muted] ">{it.label}</div>
             <div
               className={cn(
                 'text-2xl font-semibold mt-1',
@@ -386,7 +384,7 @@ function Th({
   return (
     <th
       className={cn(
-        'py-2 px-3 text-xs font-semibold text-[--muted] uppercase tracking-wide',
+        'py-2 px-3 text-xs font-semibold text-[--muted] ',
         align === 'right' && 'text-right'
       )}
     >

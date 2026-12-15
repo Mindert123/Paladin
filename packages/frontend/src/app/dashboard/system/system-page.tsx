@@ -40,9 +40,7 @@ function Gauge({
   const color = pct > 90 ? '#ef4444' : pct > 70 ? '#f59e0b' : 'var(--brand)';
   return (
     <Card className="p-4 flex flex-col items-center">
-      <span className="text-xs uppercase tracking-wide text-[--muted] mb-2">
-        {label}
-      </span>
+      <span className="text-xs text-[--muted] mb-2">{label}</span>
       <DonutChart
         height={150}
         data={[

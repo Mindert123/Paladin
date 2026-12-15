@@ -78,9 +78,7 @@ function FeatureList({ title, rows }: { title: string; rows: FeatureEntry[] }) {
   const max = top[0]?.count ?? 0;
   return (
     <div>
-      <h4 className="text-xs font-semibold text-[--muted] uppercase tracking-wide mb-2">
-        {title}
-      </h4>
+      <h4 className="text-xs font-semibold text-[--muted] mb-2">{title}</h4>
       {top.length === 0 ? (
         <p className="text-sm text-[--muted]">No data for this range.</p>
       ) : (
@@ -147,7 +145,7 @@ function UserActivityModal({
       ) : !d ? null : (
         <div className="space-y-5">
           <div>
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[--muted]">
+            <h4 className="mb-2 text-xs font-semibold text-[--muted]">
               Requests by resource
             </h4>
             {d.resources.length === 0 ? (
@@ -178,7 +176,7 @@ function UserActivityModal({
             )}
           </div>
           <div>
-            <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[--muted]">
+            <h4 className="mb-2 text-xs font-semibold text-[--muted]">
               IP addresses ({d.ips.length})
             </h4>
             {d.ips.length === 0 ? (
@@ -188,7 +186,7 @@ function UserActivityModal({
             ) : (
               <div className="max-h-64 overflow-y-auto">
                 <table className="w-full text-sm">
-                  <thead className="text-xs uppercase text-[--muted]">
+                  <thead className="text-xs text-[--muted]">
                     <tr className="border-b border-[--border] text-left">
                       <th className="py-1.5 pr-3">Anonymized IP</th>
                       <th className="py-1.5 px-3 text-right">Requests</th>
@@ -325,7 +323,7 @@ export function AnalyticsPage() {
               <div className="grid page-lg:grid-cols-[1fr,240px] gap-6 items-center">
                 <div className="overflow-x-auto -mx-4 px-4 page-lg:mx-0 page-lg:px-0">
                   <table className="w-full text-sm min-w-[560px]">
-                    <thead className="text-[--muted] text-xs uppercase">
+                    <thead className="text-[--muted] text-xs ">
                       <tr className="text-left border-b border-[--border]">
                         <th className="py-2 pr-3">Addon</th>
                         <th className="py-2 px-3 text-right">Requests</th>

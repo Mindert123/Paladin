@@ -79,7 +79,7 @@ function StepRail({ steps, index }: { steps: WizardStep[]; index: number }) {
                 <span
                   className={cn(
                     'w-6 h-6 rounded-full border flex items-center justify-center text-[11px] leading-none font-semibold shrink-0 transition-colors',
-                    active && 'border-brand-500 bg-brand-500 text-white',
+                    active && 'border-brand-500 bg-brand-500 text-gray-950',
                     done &&
                       'border-brand-500/50 bg-brand-500/20 text-[--brand]',
                     !active && !done && 'border-gray-700 text-gray-500'

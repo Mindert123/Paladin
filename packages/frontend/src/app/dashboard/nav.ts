@@ -32,7 +32,7 @@ export interface DashboardPageInfo {
   description: string;
   icon: IconType;
   sections?: readonly DashboardSection[];
-  /** A search key that, without the sidebar, opens a view within the page. */
+  /** A search key that, without the top bar, opens a view within the page. */
   drill?: string;
 }
 

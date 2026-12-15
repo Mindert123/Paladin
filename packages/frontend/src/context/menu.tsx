@@ -18,7 +18,7 @@ type MenuContextType = {
   page: PageId;
   /** What a page has open inside it, such as one filter. */
   pageTab: string | null;
-  /** The page list, which on wider screens is the sidebar instead. */
+  /** The page list, which on wider screens is the top bar instead. */
   listed: boolean;
   /** A tab only opens on a page that has tabs. */
   setPage: (page: PageId, tab?: string | null) => void;

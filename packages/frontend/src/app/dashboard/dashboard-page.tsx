@@ -4,9 +4,14 @@ import { motion } from 'motion/react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { PageWrapper } from '@/components/shared/page-wrapper';
-import { PHONE_LAYOUT, WIDE_LAYOUT } from '@/components/shell/breakpoints';
+import {
+  PAGE_WIDTH,
+  PHONE_LAYOUT,
+  WIDE_LAYOUT,
+} from '@/components/shell/breakpoints';
 import {
   NavIconButton,
+  PageTitle,
   SearchButton,
   ShellHeader,
   TabRow,
@@ -20,8 +25,6 @@ import {
   type DashboardPageInfo,
 } from './nav';
 import { DashboardShell } from './shell';
-
-const WIDTH = 'max-w-screen-2xl';
 
 function SectionTabs({
   page,
@@ -52,8 +55,7 @@ function SectionTabs({
 
 /**
  * A dashboard page under the header its address names; a page with sections
- * fades between them, with tabs for them where the sidebar is out of sight. A
- * phone's header has no room for actions, so they head the page instead.
+ * fades between them, with tabs for them under its title. A phone's header has no room for actions, so they head the page instead.
  */
 export function DashboardPage({
   description,
@@ -65,7 +67,7 @@ export function DashboardPage({
   /** In place of the page's own, such as a live summary. */
   description?: React.ReactNode;
   actions?: React.ReactNode;
-  /** Up within the page, for the header's back arrow where there's no sidebar. */
+  /** Up within the page, for the back arrow where the page's own menu is out of sight. */
   onBack?: () => void;
   className?: string;
   children: React.ReactNode;
@@ -77,46 +79,41 @@ export function DashboardPage({
   const wide = useMediaQuery(WIDE_LAYOUT);
   const phone = useMediaQuery(PHONE_LAYOUT);
   const [entrance] = React.useState(() => !isSliding());
-  const pageActions = !phone && actions;
-  // What the sidebar would offer, where it's out of sight.
-  const sidebarStandIns = !wide && (
-    <SearchButton label="Search dashboard" onClick={openSearch} />
+  const back = onBack && !wide && (
+    <NavIconButton icon="back" label="Back" onClick={onBack} />
   );
+  const tabs = page.sections && <SectionTabs page={page} pathname={pathname} />;
   return (
     <>
-      <ShellHeader
-        width={WIDTH}
-        leading={
-          onBack && !wide ? (
-            <NavIconButton icon="back" label="Back" onClick={onBack} />
-          ) : (
-            leading
-          )
-        }
-        title={page.title}
-        description={description ?? page.description}
-        actions={
-          (pageActions || sidebarStandIns) && (
-            <>
-              {pageActions}
-              {sidebarStandIns}
-            </>
-          )
-        }
-        below={
-          !wide &&
-          page.sections && <SectionTabs page={page} pathname={pathname} />
-        }
-      />
+      {phone && (
+        <ShellHeader
+          leading={back || leading}
+          title={page.title}
+          actions={
+            <SearchButton label="Search dashboard" onClick={openSearch} />
+          }
+          below={tabs}
+        />
+      )}
       {/* What a view opened within the page slides, down to the bottom of the
           window, so a short one still covers the one beneath it. */}
       <div
         data-slide-scope
         className={cn(
-          'page-container mx-auto w-full flex-1 bg-[--background] px-4 pb-10 pt-6 sm:px-8',
-          WIDTH
+          'page-container mx-auto w-full flex-1 bg-[--background] px-4 pb-10 pt-6 md:px-8 md:pt-10',
+          PAGE_WIDTH
         )}
       >
+        {!phone && (
+          <PageTitle
+            className="mb-8"
+            leading={back}
+            title={page.title}
+            description={description ?? page.description}
+            actions={actions}
+            below={tabs}
+          />
+        )}
         {phone && actions && (
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {actions}

@@ -129,9 +129,7 @@ function LogLine({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      <span className="inline-block px-2 py-0.5 rounded-full bg-brand/15 text-brand font-medium tabular-nums">
-        {time}
-      </span>{' '}
+      <span className="tabular-nums text-[--muted]">{time}</span>{' '}
       <span
         className={cn(
           'inline-block w-2 h-2 rounded-full align-middle',
@@ -387,7 +385,7 @@ export function LogsPage() {
       }
     >
       {/* The page's height less the header and the page's padding. */}
-      <div className="flex flex-col h-[calc(100dvh-8.5rem)]">
+      <div className="flex flex-col h-[calc(100dvh-8.5rem)] md:h-[calc(100dvh-17.5rem)]">
         <Card className="p-3 mb-3 flex flex-col gap-3">
           <div className="flex flex-wrap gap-3 items-center">
             <div className="flex-1 min-w-[240px] flex flex-col gap-1">
@@ -458,7 +456,7 @@ export function LogsPage() {
                 key={lvl}
                 onClick={() => toggleLevel(lvl)}
                 className={cn(
-                  'px-2 py-0.5 rounded text-xs uppercase font-semibold border transition-colors',
+                  'px-2 py-0.5 rounded text-xs font-semibold border transition-colors',
                   levels.includes(lvl)
                     ? 'border-brand bg-brand/10'
                     : 'border-[--border] text-[--muted] hover:text-[--foreground]',
