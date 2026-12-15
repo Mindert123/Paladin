@@ -607,24 +607,42 @@ const imageUrl = z
   .max(2048)
   .optional();
 
+/** A row of a streaming service's titles, which Nuvio gets from TMDB. */
+export const NuvioServiceSource = z.object({
+  service: z.string().min(1).max(32),
+  title: z.string().min(1).max(100),
+  type: z.enum(['movie', 'tv']),
+  sort: z.enum(['popular', 'new', 'top']),
+  genre: z.number().int().positive().optional(), // TMDB's id
+  minRating: z.number().min(1).max(9).optional(),
+  since: z.number().int().min(1900).max(2100).optional(), // year of release
+  originals: z.boolean().optional(), // only what the service made itself
+});
+
 const NuvioFolder = z.object({
   id: z.string().min(1).max(64),
   title: z.string().min(1).max(100),
-  service: z.string().max(32).optional(), // a streaming service, whose rows come before `sources`
+  service: z.string().max(32).optional(), // a streaming service, whose artwork fills what is left empty below
   shape: z.enum(['poster', 'landscape', 'square']),
   coverImageUrl: imageUrl,
   coverEmoji: z.string().max(16).optional(), // shown when there is no cover image
   focusGifUrl: imageUrl,
+  focusGifEnabled: z.boolean().optional(), // defaults to true
   heroBackdropUrl: imageUrl,
+  heroVideoUrl: imageUrl,
+  titleLogoUrl: imageUrl,
   hideTitle: z.boolean().optional(),
   sources: z
     .array(
-      // a catalog of this config
-      z.object({
-        id: z.string().min(1),
-        type: z.string().min(1),
-        genre: z.string().min(1).max(100).optional(),
-      })
+      z.union([
+        NuvioServiceSource,
+        // a catalog of this config
+        z.object({
+          id: z.string().min(1),
+          type: z.string().min(1),
+          genre: z.string().min(1).max(100).optional(),
+        }),
+      ])
     )
     .max(50),
 });
@@ -645,6 +663,7 @@ const NuvioCollection = z.object({
   folders: z.array(NuvioFolder).max(100),
 });
 
+export type NuvioServiceSource = z.infer<typeof NuvioServiceSource>;
 export type NuvioFolder = z.infer<typeof NuvioFolder>;
 export type NuvioCollection = z.infer<typeof NuvioCollection>;
 

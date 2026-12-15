@@ -10,9 +10,10 @@ import { LuArrowLeft, LuMonitor, LuSmartphone, LuX } from 'react-icons/lu';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { onHome } from '../addons/_components/sortable-catalog-item';
+import { nuvioFolderArt } from '../../../../../core/src/utils/nuvio-services';
 import {
   catalogSource,
-  coverOf,
+  ratioOf,
   sourcesOf,
   useMetas,
   type PreviewMeta,
@@ -40,6 +41,7 @@ const MAX_CATALOG_ROWS = 8;
 interface Focus {
   title: string;
   image?: string;
+  video?: string;
   logo?: string;
   facts?: string;
   text?: string;
@@ -61,6 +63,22 @@ const focusOf = (meta: PreviewMeta): Focus => ({
     .join(' · '),
   text: meta.description,
 });
+
+const focusOfFolder = (
+  folder: NuvioFolder,
+  collection: NuvioCollection
+): Focus => {
+  const art = nuvioFolderArt(folder);
+  return {
+    // Hiding the title hides it here too.
+    title: folder.hideTitle ? '' : folder.title,
+    facts: folder.hideTitle ? undefined : collection.title,
+    logo: art.titleLogoUrl,
+    image:
+      art.heroBackdropUrl ?? art.coverImageUrl ?? collection.backdropImageUrl,
+    video: folder.heroVideoUrl,
+  };
+};
 
 function Shelf({
   title,
@@ -165,14 +183,12 @@ function FolderTile({
 }) {
   const { device, dp, focus } = React.useContext(DeviceContext);
   const [hovered, setHovered] = React.useState(false);
+  const art = nuvioFolderArt(folder);
   const { poster, radius } = DEVICES[device];
   const tv = device === 'tv';
   const wide = folder.shape === 'landscape';
   // Nuvio's phone app plays the GIF in place of the cover; TV only on focus.
-  const image =
-    (!tv || hovered) && folder.focusGifUrl
-      ? folder.focusGifUrl
-      : coverOf(folder);
+  const image = ((!tv || hovered) && art.focusGifUrl) || art.coverImageUrl;
   const title = !folder.hideTitle && (
     <span
       className={cn(
@@ -197,14 +213,7 @@ function FolderTile({
       style={{ width: dp(wide ? poster * (16 / 9) : poster) }}
       onMouseEnter={() => {
         setHovered(true);
-        focus({
-          title: folder.title,
-          image:
-            folder.heroBackdropUrl ??
-            coverOf(folder) ??
-            collection.backdropImageUrl,
-          facts: collection.title,
-        });
+        focus(focusOfFolder(folder, collection));
       }}
       onMouseLeave={() => setHovered(false)}
     >
@@ -214,7 +223,7 @@ function FolderTile({
           'hover:ring-2 hover:ring-white'
         )}
         style={{
-          aspectRatio: wide ? 16 / 9 : folder.shape === 'square' ? 1 : 0.675,
+          aspectRatio: ratioOf(folder.shape),
           borderRadius: dp(radius),
           boxShadow:
             tv && hovered && collection.focusGlow !== false
@@ -349,13 +358,26 @@ function Hero({ focus }: { focus: Focus | null }) {
       className="relative shrink-0 overflow-hidden"
       style={{ height: dp(tv ? 270 : 330) }}
     >
-      {focus?.image && (
-        <img
-          src={focus.image}
-          alt=""
-          className="absolute inset-y-0 right-0 h-full object-cover object-top"
-          style={{ width: tv ? '68%' : '100%' }}
+      {focus?.video && tv ? (
+        <video
+          key={focus.video}
+          src={focus.video}
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="absolute inset-y-0 right-0 h-full object-cover"
+          style={{ width: '68%' }}
         />
+      ) : (
+        focus?.image && (
+          <img
+            src={focus.image}
+            alt=""
+            className="absolute inset-y-0 right-0 h-full object-cover object-top"
+            style={{ width: tv ? '68%' : '100%' }}
+          />
+        )
       )}
       <div
         className="absolute inset-0"
@@ -420,10 +442,13 @@ function Hero({ focus }: { focus: Focus | null }) {
 export function NuvioPreview({
   collections,
   catalogs,
+  focused,
   onClose,
 }: {
   collections: NuvioCollection[];
   catalogs: CatalogModification[];
+  /** The folder to start on. */
+  focused?: { collection: NuvioCollection; folder: NuvioFolder };
   onClose: () => void;
 }) {
   const { userData, uuid, changedFields } = useUserData();
@@ -443,7 +468,9 @@ export function NuvioPreview({
     collection: NuvioCollection;
     folder: NuvioFolder;
   } | null>(null);
-  const [focus, setFocus] = React.useState<Focus | null>(null);
+  const [focus, setFocus] = React.useState<Focus | null>(
+    focused ? focusOfFolder(focused.folder, focused.collection) : null
+  );
   const { width, height, inset } = DEVICES[device];
   const tv = device === 'tv';
   const context = React.useMemo(
@@ -471,7 +498,10 @@ export function NuvioPreview({
     !tmdb?.accessToken;
   const note = !uuid
     ? 'Posters show once you have saved this configuration.'
-    : noTmdb && collections.some((c) => c.folders.some((f) => f.service))
+    : noTmdb &&
+        collections.some((c) =>
+          c.folders.some((f) => f.sources.some((s) => 'service' in s))
+        )
       ? 'Streaming services show posters here once you add a TMDB key on the Services page. Nuvio doesn’t need one.'
       : changedFields.some((f) => f === 'presets' || f.startsWith('tmdb'))
         ? 'Save to see posters from what you changed.'

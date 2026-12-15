@@ -3,9 +3,8 @@ import {
   APIError,
   appConfig,
   constants,
-  NUVIO_SERVICE_ROWS,
-  nuvioService,
-  nuvioServiceFilters,
+  NuvioServiceSource,
+  nuvioServiceQuery,
   TMDB_IMAGES,
   tmdbFor,
   toNuvioJson,
@@ -33,34 +32,52 @@ router.get('/collections.json', (req: Request, res: Response) => {
  * 404 without a TMDB key.
  */
 router.get(
-  '/services/:service/:row.json',
-  async (
-    req: Request<{ service: string; row: string }>,
-    res: Response,
-    next: NextFunction
-  ) => {
+  '/discover.json',
+  async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const service = nuvioService(req.params.service);
-      const row = NUVIO_SERVICE_ROWS.find((r) => r.id === req.params.row);
+      const { since, genre, minRating, region, ...rest } = req.query;
+      const number = (value: unknown) => (value ? Number(value) : undefined);
+      const source = NuvioServiceSource.safeParse({
+        ...rest,
+        title: '-',
+        originals: 'originals' in rest,
+        since: number(since),
+        genre: number(genre),
+        minRating: number(minRating),
+      });
+      const query =
+        source.data &&
+        nuvioServiceQuery(
+          source.data,
+          /^[A-Z]{2}$/.test(String(region)) ? String(region) : undefined
+        );
       const tmdb = req.userData && tmdbFor(req.userData);
-      if (!service || !row || !tmdb) {
+      if (!query || !tmdb) {
         res.status(404).json({ metas: [] });
         return;
       }
-      const region = /^[A-Z]{2}$/.test(String(req.query.region))
-        ? String(req.query.region)
-        : undefined;
-      const filters = nuvioServiceFilters(service, row, region);
-      const titles = await tmdb.discover(row.mediaType, {
-        sort_by: row.sortBy,
+      const { filters, mediaType, sortBy } = query;
+      const date =
+        mediaType === 'movie' ? 'primary_release_date' : 'first_air_date';
+      const params = {
+        sort_by: sortBy,
+        with_genres: filters.withGenres,
+        [`${date}.gte`]: filters.releaseDateGte,
+        'vote_average.gte': filters.voteAverageGte,
+        'vote_count.gte': filters.voteCountGte,
+        with_networks: filters.withNetworks,
         watch_region: filters.watchRegion,
         with_watch_providers: filters.withWatchProviders,
         with_watch_monetization_types: 'flatrate|free|ads|rent|buy',
-        ...(filters.withGenres && { with_genres: filters.withGenres }),
-        ...(filters.voteCountGte && {
-          'vote_count.gte': String(filters.voteCountGte),
-        }),
-      });
+      };
+      const titles = await tmdb.discover(
+        mediaType,
+        Object.fromEntries(
+          Object.entries(params).flatMap(([key, value]) =>
+            value ? [[key, String(value)]] : []
+          )
+        )
+      );
       res.status(200).json({
         metas: titles.map((title) => ({
           id: `tmdb:${title.tmdbId}`,

@@ -244,6 +244,7 @@ export function NuvioHome() {
                     />
                     {open && (
                       <CollectionEditor
+                        collections={collections}
                         collection={collection}
                         catalogs={catalogs}
                         onChange={(change) => patch(collection.id, change)}

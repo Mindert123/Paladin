@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { nuvioCatalogs, toNuvioJson } from './nuvio.js';
+import { nuvioService, nuvioServiceRows } from './nuvio-services.js';
 
 type Config = Parameters<typeof toNuvioJson>[0];
 
@@ -96,8 +97,8 @@ describe('toNuvioJson', () => {
     assert.deepEqual(exported([folder('emptied', 'abc1234.gone')]), []);
   });
 
-  it('lists a service by TMDB provider, in a country it runs in', () => {
-    const of = (service: string, region: string) => {
+  it('asks TMDB for a service, in a country it runs in', () => {
+    const of = (id: string, region: string, patch = {}) => {
       const [collection] = toNuvioJson(
         {
           ...config,
@@ -107,30 +108,54 @@ describe('toNuvioJson', () => {
               title: 'C',
               viewMode: 'FOLLOW_LAYOUT',
               region,
-              folders: [{ ...folder(service), service }],
+              folders: [
+                {
+                  ...folder(id),
+                  service: id,
+                  sources: nuvioServiceRows(nuvioService(id)!),
+                  ...patch,
+                },
+              ],
             },
           ],
         },
         'addon.id',
         'https://paladin.test'
       );
-      return collection.folders[0];
+      // As Nuvio gets it, without what is undefined.
+      return JSON.parse(JSON.stringify(collection.folders[0]));
     };
     const netflix = of('netflix', 'NL');
-    assert.equal(
-      netflix.coverImageUrl,
-      'https://paladin.test/assets/nuvio/netflix.png'
-    );
-    assert.deepEqual(JSON.parse(JSON.stringify(netflix.sources[0])), {
+    const art = 'https://paladin.test/assets/nuvio/netflix';
+    assert.equal(netflix.coverImageUrl, `${art}.png`);
+    assert.equal(netflix.focusGifUrl, `${art}.gif`);
+    assert.deepEqual(netflix.sources[0], {
       provider: 'tmdb',
       tmdbSourceType: 'DISCOVER',
-      title: 'Movies',
+      title: 'Netflix movies',
       mediaType: 'MOVIE',
       sortBy: 'popularity.desc',
       filters: { watchRegion: 'NL', withWatchProviders: '8' },
     });
-    const [hulu] = of('hulu', 'NL').sources;
-    assert.ok('filters' in hulu && hulu.filters.watchRegion === 'US');
+    assert.equal(netflix.sources.at(-1).filters.withNetworks, '213');
+    assert.equal(of('hulu', 'NL').sources[0].filters.watchRegion, 'US');
+
+    // Another cover doesn't turn into the service's on focus.
+    const custom = of('netflix', 'NL', { coverImageUrl: 'https://x.test/a' });
+    assert.equal(custom.focusGifUrl, undefined);
+
+    const row = { service: 'netflix', title: 'A', type: 'tv', sort: 'top' };
+    const adjusted = { ...row, genre: 18, minRating: 7.5, since: 2020 };
+    const { sources } = of('netflix', 'NL', { sources: [adjusted, adjusted] });
+    assert.equal(sources.length, 1);
+    assert.deepEqual(sources[0].filters, {
+      withGenres: '18',
+      releaseDateGte: '2020-01-01',
+      voteAverageGte: 7.5,
+      voteCountGte: 100,
+      watchRegion: 'NL',
+      withWatchProviders: '8',
+    });
   });
 
   it('exports nothing when no collections were made', () => {

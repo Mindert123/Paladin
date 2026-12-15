@@ -19,9 +19,13 @@ import { CSS } from '@dnd-kit/utilities';
 import { FiPlus } from 'react-icons/fi';
 import { LuGripVertical, LuListChecks } from 'react-icons/lu';
 import { ItemActions, useSortableRows } from '../../shared/sortable-rows';
-import { NUVIO_SERVICES } from '../../../../../core/src/utils/nuvio-services';
-import { coverOf, sourcesOf } from './catalog-metas';
-import { FolderEditor, ImageField } from './folder-editor';
+import {
+  NUVIO_SERVICES,
+  nuvioFolderArt,
+} from '../../../../../core/src/utils/nuvio-services';
+import { ratioOf, sourcesOf } from './catalog-metas';
+import { FolderEditor, MediaField } from './folder-editor';
+import { NuvioPreview } from './preview';
 import { ServicePicker } from './service-picker';
 
 const MAX_FOLDERS = 100;
@@ -76,12 +80,13 @@ function Segments<T extends string>({
 function FolderTile({
   id,
   folder,
-  empty,
+  count,
   onOpen,
 }: {
   id: string;
   folder: NuvioFolder;
-  empty: boolean;
+  /** How many catalogs Nuvio gets. */
+  count: number;
   onOpen: () => void;
 }) {
   const {
@@ -92,19 +97,15 @@ function FolderTile({
     transition,
     isDragging,
   } = useSortable({ id });
-  const cover = coverOf(folder);
+  const [hovered, setHovered] = React.useState(false);
+  const { coverImageUrl: cover, focusGifUrl } = nuvioFolderArt(folder);
   return (
     <li
       ref={setNodeRef}
       style={{
         transform: CSS.Translate.toString(transform),
         transition,
-        aspectRatio:
-          folder.shape === 'landscape'
-            ? 16 / 9
-            : folder.shape === 'square'
-              ? 1
-              : 0.675,
+        aspectRatio: ratioOf(folder.shape),
       }}
       className={cn('relative', isDragging && 'z-10 opacity-70')}
     >
@@ -112,17 +113,23 @@ function FolderTile({
         type="button"
         aria-label={`Edit ${folder.title}`}
         onClick={onOpen}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
         className="absolute inset-0 overflow-hidden rounded-lg border border-[--border] bg-gray-900 outline-none hover:border-gray-500 focus-visible:ring-2 focus-visible:ring-white"
       >
         {cover ? (
-          <img src={cover} alt="" className="h-full w-full object-cover" />
+          <img
+            src={(hovered && focusGifUrl) || cover}
+            alt=""
+            className="h-full w-full object-cover"
+          />
         ) : (
           <span className="text-3xl font-semibold text-[--muted]">
             {folder.coverEmoji || folder.title.slice(0, 2).toUpperCase()}
           </span>
         )}
         {!(cover && folder.hideTitle) && (
-          <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-2.5 pb-2 pt-6 text-left text-sm font-medium text-white">
+          <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent pb-2 pl-2.5 pr-9 pt-6 text-left text-sm font-medium text-white">
             {folder.title}
           </span>
         )}
@@ -135,20 +142,26 @@ function FolderTile({
       >
         <LuGripVertical className="h-3.5 w-3.5" />
       </span>
-      {empty && (
-        <span className="pointer-events-none absolute right-1.5 top-1.5 rounded-md bg-amber-500 px-1.5 py-0.5 text-xs font-medium text-black">
-          No catalogs
-        </span>
-      )}
+      <span
+        className={cn(
+          'pointer-events-none absolute bottom-1.5 right-1.5 rounded-md px-1.5 py-0.5 text-xs font-medium',
+          count ? 'bg-black/60 text-white/80' : 'bg-amber-500 text-black'
+        )}
+      >
+        {count || 'No catalogs'}
+      </span>
     </li>
   );
 }
 
 export function CollectionEditor({
+  collections,
   collection,
   catalogs,
   onChange,
 }: {
+  /** All of them, for the preview. */
+  collections: NuvioCollection[];
   collection: NuvioCollection;
   catalogs: CatalogModification[];
   onChange: (patch: Partial<NuvioCollection>) => void;
@@ -157,6 +170,7 @@ export function CollectionEditor({
   const rows = useSortableRows(folders, (next) => onChange({ folders: next }));
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [picking, setPicking] = React.useState(false);
+  const [previewing, setPreviewing] = React.useState(false);
   const openIndex = folders.findIndex((f) => f.id === openId);
   const open = folders[openIndex];
   // A row looks best in one shape, so it is set for all folders at once.
@@ -213,7 +227,7 @@ export function CollectionEditor({
           onChange({ showAllTab: show ? undefined : false })
         }
       />
-      <ImageField
+      <MediaField
         label="Backdrop"
         help="The large image on TV, for folders without a cover or backdrop."
         value={collection.backdropImageUrl}
@@ -238,7 +252,7 @@ export function CollectionEditor({
                   key={rows.keyAt(index)}
                   id={rows.keyAt(index)}
                   folder={folder}
-                  empty={!sourcesOf(folder, collection.region, catalogs).length}
+                  count={sourcesOf(folder, collection.region, catalogs).length}
                   onOpen={() => setOpenId(folder.id)}
                 />
               ))}
@@ -279,29 +293,46 @@ export function CollectionEditor({
         />
       </Modal>
       <Modal
-        open={!!open}
+        // Steps aside for the preview, which needs the whole window.
+        open={!!open && !previewing}
         onOpenChange={() => setOpenId(null)}
         title={open?.title || 'Folder'}
+        contentClass="max-w-3xl"
+        footer={
+          <>
+            <div className="mr-auto flex gap-1">
+              {open && <ItemActions rows={rows} index={openIndex} />}
+            </div>
+            <Button intent="primary" onClick={() => setOpenId(null)}>
+              Done
+            </Button>
+          </>
+        }
       >
         {open && (
-          <div className="space-y-4">
-            <FolderEditor
-              folder={open}
-              catalogs={catalogs}
-              onChange={(change) =>
-                onChange({
-                  folders: folders.map((f) =>
-                    f.id === open.id ? { ...f, ...change } : f
-                  ),
-                })
-              }
-            />
-            <div className="flex justify-end gap-1 border-t border-[--border] pt-4">
-              <ItemActions rows={rows} index={openIndex} />
-            </div>
-          </div>
+          <FolderEditor
+            folder={open}
+            region={collection.region}
+            catalogs={catalogs}
+            onPreview={() => setPreviewing(true)}
+            onChange={(change) =>
+              onChange({
+                folders: folders.map((f) =>
+                  f.id === open.id ? { ...f, ...change } : f
+                ),
+              })
+            }
+          />
         )}
       </Modal>
+      {open && previewing && (
+        <NuvioPreview
+          collections={collections}
+          catalogs={catalogs}
+          focused={{ collection, folder: open }}
+          onClose={() => setPreviewing(false)}
+        />
+      )}
     </div>
   );
 }

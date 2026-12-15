@@ -1,14 +1,9 @@
 import type {
   CatalogModification,
-  NuvioCollection,
+  NuvioFolder,
   UserData,
 } from '../db/schemas.js';
-import {
-  NUVIO_SERVICE_ROWS,
-  nuvioService,
-  nuvioServiceCover,
-  nuvioServiceFilters,
-} from './nuvio-services.js';
+import { nuvioFolderArt, nuvioServiceQuery } from './nuvio-services.js';
 
 type CatalogFields = Pick<
   UserData,
@@ -59,53 +54,56 @@ export function toNuvioJson(
   const catalogs = new Map(
     nuvioCatalogs(userData).map((c) => [keyOf(c), c] as const)
   );
-  /** Nuvio asks TMDB for these itself, so they need no addon. */
-  const serviceSources = (id: string | undefined, region?: string) => {
-    const service = nuvioService(id);
-    if (!service) return [];
-    return NUVIO_SERVICE_ROWS.map((row) => ({
-      provider: 'tmdb',
-      tmdbSourceType: 'DISCOVER',
-      title: row.title,
-      mediaType: row.mediaType.toUpperCase(),
-      sortBy: row.sortBy,
-      filters: nuvioServiceFilters(service, row, region),
-    }));
+  const sourceOf = (
+    source: NuvioFolder['sources'][number],
+    region: string | undefined
+  ) => {
+    if ('service' in source) {
+      const query = nuvioServiceQuery(source, region);
+      // Nuvio asks TMDB for these itself, so they need no addon.
+      return (
+        query && {
+          provider: 'tmdb',
+          tmdbSourceType: 'DISCOVER',
+          title: source.title,
+          mediaType: query.mediaType.toUpperCase(),
+          sortBy: query.sortBy,
+          filters: query.filters,
+        }
+      );
+    }
+    const catalog = catalogs.get(keyOf(source));
+    return (
+      catalog && {
+        provider: 'addon',
+        addonId,
+        // The type the manifest lists it under.
+        type: catalog.overrideType ?? catalog.type,
+        catalogId: catalog.id,
+        genre: source.genre,
+      }
+    );
   };
-  const folderOf = (
-    folder: NuvioCollection['folders'][number],
-    region?: string
-  ) => ({
-    id: folder.id,
-    title: folder.title,
-    coverImageUrl:
-      folder.coverImageUrl ??
-      (nuvioService(folder.service) &&
-        baseUrl + nuvioServiceCover(folder.service!)),
-    coverEmoji: folder.coverEmoji,
-    focusGifUrl: folder.focusGifUrl,
-    heroBackdropUrl: folder.heroBackdropUrl,
-    tileShape: folder.shape.toUpperCase(),
-    hideTitle: folder.hideTitle ?? false,
-    sources: [
-      ...serviceSources(folder.service, region),
-      ...folder.sources.flatMap((source) => {
-        const catalog = catalogs.get(keyOf(source));
-        return catalog
-          ? [
-              {
-                provider: 'addon',
-                addonId,
-                // The type the manifest lists it under.
-                type: catalog.overrideType ?? catalog.type,
-                catalogId: catalog.id,
-                genre: source.genre,
-              },
-            ]
-          : [];
-      }),
-    ],
-  });
+  const folderOf = (folder: NuvioFolder, region: string | undefined) => {
+    return {
+      id: folder.id,
+      title: folder.title,
+      coverEmoji: folder.coverEmoji,
+      ...nuvioFolderArt(folder, baseUrl),
+      focusGifEnabled: folder.focusGifEnabled ?? true,
+      heroVideoUrl: folder.heroVideoUrl,
+      tileShape: folder.shape.toUpperCase(),
+      hideTitle: folder.hideTitle ?? false,
+      // The same row twice would be one too many for Nuvio's list of tabs.
+      sources: [
+        ...new Map(
+          folder.sources
+            .flatMap((source) => sourceOf(source, region) ?? [])
+            .map((source) => [JSON.stringify(source), source] as const)
+        ).values(),
+      ],
+    };
+  };
   return (userData.nuvioCollections ?? [])
     .map((collection) => ({
       id: collection.id,

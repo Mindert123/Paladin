@@ -191,7 +191,7 @@ const stremioAuthRouter = express.Router({ mergeParams: true });
 stremioAuthRouter.use(corsMiddleware);
 stremioAuthRouter.use('/manifest.json', stremioManifestRateLimiter);
 stremioAuthRouter.use('/nuvio/collections.json', stremioManifestRateLimiter);
-stremioAuthRouter.use('/nuvio/services', stremioCatalogRateLimiter);
+stremioAuthRouter.use('/nuvio/discover.json', stremioCatalogRateLimiter);
 stremioAuthRouter.use('/stream', stremioStreamRateLimiter);
 stremioAuthRouter.use('/meta', stremioMetaRateLimiter);
 stremioAuthRouter.use('/catalog', stremioCatalogRateLimiter);

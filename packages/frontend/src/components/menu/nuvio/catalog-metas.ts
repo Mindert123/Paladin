@@ -2,11 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { CatalogModification, NuvioFolder } from '@aiostreams/core';
 import { useUserData } from '@/context/userData';
 import { catalogKey } from '../addons/_components/catalog-order';
-import {
-  NUVIO_SERVICE_ROWS,
-  nuvioService,
-  nuvioServiceCover,
-} from '../../../../../core/src/utils/nuvio-services';
+import { nuvioService } from '../../../../../core/src/utils/nuvio-services';
 
 export interface PreviewMeta {
   id: string;
@@ -64,32 +60,33 @@ export function catalogSource(
   };
 }
 
-/** What a folder shows, in Nuvio's order. */
+/** What a folder shows, in order and without doubles, as Nuvio gets it. */
 export function sourcesOf(
   folder: NuvioFolder,
   region: string | undefined,
   catalogs: CatalogModification[]
 ): Source[] {
-  const own = folder.sources.flatMap((source) => {
+  const sources = folder.sources.flatMap((source): Source[] => {
+    if ('service' in source) {
+      if (!nuvioService(source.service)) return [];
+      const { title, ...query } = source;
+      const params = new URLSearchParams(
+        Object.entries({ ...query, region }).flatMap(([key, value]) =>
+          value ? [[key, String(value)]] : []
+        )
+      );
+      return [{ title, path: `nuvio/discover.json?${params}` }];
+    }
     const key = catalogKey(source);
     const catalog = catalogs.find((c) => catalogKey(c) === key);
     return catalog ? [catalogSource(catalog, source.genre)] : [];
   });
-  if (!nuvioService(folder.service)) return own;
-  const query = region ? `?region=${region}` : '';
-  return [
-    ...NUVIO_SERVICE_ROWS.map(({ id, title }) => ({
-      title,
-      path: `nuvio/services/${folder.service}/${id}.json${query}`,
-    })),
-    ...own,
-  ];
+  return [...new Map(sources.map((s) => [s.path, s])).values()];
 }
 
-/** The folder's own cover, or the one that comes with its service. */
-export const coverOf = (folder: NuvioFolder) =>
-  folder.coverImageUrl ??
-  (nuvioService(folder.service) && nuvioServiceCover(folder.service!));
+/** Width to height of a folder's tile. */
+export const ratioOf = (shape: NuvioFolder['shape']) =>
+  shape === 'landscape' ? 16 / 9 : shape === 'square' ? 1 : 0.675;
 
 /** Until the first save there is nothing to ask, so the preview shows blanks. */
 export function useMetas(source: Source | undefined) {

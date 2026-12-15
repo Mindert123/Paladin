@@ -7,20 +7,21 @@ import {
   NUVIO_SERVICES,
   nuvioServiceCover,
   nuvioServiceRegion,
+  nuvioServiceRows,
   type NuvioService,
 } from '../../../../../core/src/utils/nuvio-services';
 
 /** A service's folder has its service's id, so importing again updates it. */
 export const serviceFolder = (
-  { id, name }: NuvioService,
+  service: NuvioService,
   shape: NuvioFolder['shape']
 ): NuvioFolder => ({
-  id,
-  title: name,
+  id: service.id,
+  title: service.name,
   shape,
-  service: id,
+  service: service.id,
   hideTitle: true, // the cover has the name on it
-  sources: [],
+  sources: nuvioServiceRows(service),
 });
 
 /** The browser's country, where it is one the services are known for. */
