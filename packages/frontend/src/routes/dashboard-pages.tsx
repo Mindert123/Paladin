@@ -20,6 +20,5 @@ export { EngineLibraryPage } from '@/app/dashboard/engine/library/library-page';
 export { ActivityPage } from '@/app/dashboard/engine/activity/activity-page';
 export { UsenetProvidersPage } from '@/app/dashboard/engine/usenet/providers-page';
 export { MediaInfoPage } from '@/app/dashboard/media-info/media-info-page';
-export { ReportsPage } from '@/app/dashboard/reports/reports-page';
 export { DashboardHome } from '@/app/dashboard/overview/overview-page';
 export { DashboardPageList } from '@/app/dashboard/shell';

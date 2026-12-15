@@ -436,7 +436,6 @@ const ANONYMOUS_OK = [
   /^\/items\/[^/]+\/(download|file)$/i,
   /^\/items\/[^/]+\/playbackinfo$/i,
   /^\/items\/[^/]+\/mediasources$/i,
-  /^\/web\/manifest\.json$/i,
 ];
 
 export function isAnonymousOk(path: string): boolean {

@@ -13,7 +13,7 @@ export const jellyfinSchema = {
     default: true,
     label: 'Enable media server',
     description:
-      'Presents every configuration as a Jellyfin-compatible server at /jellyfin, for the AIOStreams web and desktop app and for Jellyfin apps. Apps sign in with the configuration UUID or alias and its password, or approve a Quick Connect code from the configuration page.',
+      'Presents every configuration as a Jellyfin-compatible server at /jellyfin, for Jellyfin apps. Apps sign in with the configuration UUID or alias and its password, or approve a Quick Connect code from the configuration page.',
     env: 'JELLYFIN_ENABLED',
     requiresRestart: false,
     secret: false,
@@ -111,7 +111,7 @@ export const jellyfinSchema = {
     default: 25,
     label: 'Max versions per item',
     description:
-      'Upper bound on how many streams an item offers as versions in Jellyfin apps. Configurations can pick a lower number. Neither applies to the AIOStreams app, which has its own limit below.',
+      'Upper bound on how many streams an item offers as versions in Jellyfin apps. Configurations can pick a lower number.',
     env: 'JELLYFIN_MAX_VERSIONS',
     requiresRestart: false,
     secret: false,
@@ -120,9 +120,9 @@ export const jellyfinSchema = {
   maxAppVersions: {
     schema: z.number().int().min(1).max(10_000),
     default: 500,
-    label: 'Max versions in the app',
+    label: 'Max versions on request',
     description:
-      'How many versions the AIOStreams app lists for a title, whatever Max versions per item is set to. Those past that limit are kept only for a few minutes, so they cost far less, but each one still adds to the search and to the reply. Configurations limit their results with Result Limits.',
+      'How many versions a client that asks for all of a title gets, whatever Max versions per item is set to. Those past that limit are kept only for a few minutes, so they cost far less, but each one still adds to the search and to the reply. Configurations limit their results with Result Limits.',
     env: 'JELLYFIN_MAX_APP_VERSIONS',
     requiresRestart: false,
     secret: false,
@@ -133,7 +133,7 @@ export const jellyfinSchema = {
     default: 20,
     label: 'Max profiles per configuration',
     description:
-      'How many profiles a configuration may have on top of its owner. Each one is someone who signs in to the apps, with its own watch history and variants, and all of them share the configuration password, so they separate households rather than secure them. 0 leaves only the owner.',
+      'How many profiles a configuration may have on top of its owner. Each one is someone who signs in to Jellyfin apps, with its own watch history and variants, and all of them share the configuration password, so they separate households rather than secure them. 0 leaves only the owner.',
     env: 'JELLYFIN_MAX_PERSONAS',
     requiresRestart: false,
     secret: false,
@@ -164,7 +164,7 @@ export const jellyfinSchema = {
     default: 'cinemeta',
     label: 'Search suggestions',
     description:
-      "What suggests titles while someone types a search, in the web app and in apps that ask for Jellyfin's search hints. **lumieredb** asks the LumiereDB instance below, which knows every IMDb title, tolerates typos and finds titles by their original names; **cinemeta** matches the English names in Cinemeta's list of about 20,000 popular movies and series, which this server downloads and keeps in memory; **catalogs** runs the configuration's own catalog search, which knows what its addons do but costs as much as a full search.",
+      "What suggests titles while someone types a search, in apps that ask for Jellyfin's search hints. **lumieredb** asks the LumiereDB instance below, which knows every IMDb title, tolerates typos and finds titles by their original names; **cinemeta** matches the English names in Cinemeta's list of about 20,000 popular movies and series, which this server downloads and keeps in memory; **catalogs** runs the configuration's own catalog search, which knows what its addons do but costs as much as a full search.",
     env: 'JELLYFIN_SEARCH_SUGGESTIONS',
     requiresRestart: false,
     secret: false,

@@ -1,5 +1,4 @@
 import React from 'react';
-import { LuExternalLink } from 'react-icons/lu';
 import { Button } from '@aiostreams/ui/button';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMenu } from '@/context/menu';
@@ -38,12 +37,10 @@ import { Variants } from '@/components/menu/miscellaneous/_components/variants';
 import { HealthChecks } from '@/components/menu/miscellaneous/_components/health-checks';
 import {
   ApiCards,
-  AppBlock,
   OtherAppCards,
   StremioInstall,
   useSaveInstall,
 } from '@/components/menu/save-install';
-import { AppPreview } from '@/components/menu/app-preview';
 import { LinkedAccountsSection } from '@/components/menu/linked-accounts';
 import { ProfileCard } from '@/components/menu/profile-card';
 import { ProfileList } from '@/components/menu/profiles/profile-list';
@@ -217,12 +214,10 @@ function PlaybackPage() {
   );
 }
 
-function AppPage() {
+function JellyfinPage() {
   const { uuid } = useUserData();
-  const { setPage } = useMenu();
   const apps = useAppsEnabled();
   const {
-    installProps,
     account,
     jellyfinConnect,
     jellyfinVersions,
@@ -230,95 +225,48 @@ function AppPage() {
     modals,
   } = useSaveInstall({ offerStremio: false });
   if (!uuid) return account;
+  if (!apps) {
+    return (
+      <SettingsCard>
+        <p className="text-sm text-[--muted]">
+          This is turned off here. Turn it on in the dashboard, under Settings,
+          Media server.
+        </p>
+      </SettingsCard>
+    );
+  }
   return (
     <>
-      <Group title="Get the app">
-        <AppBlock
-          webAppUrl={installProps.webAppUrl}
-          desktopLink={installProps.desktopLink}
-          onOpenServer={(tab) =>
-            tab === 'users'
-              ? setPage('profiles')
-              : document
-                  .getElementById('connect')
-                  ?.scrollIntoView({ behavior: 'smooth' })
-          }
-          disabled={!apps}
-        />
+      <Group title="Connect" id="connect">
+        <SettingsCard description="For apps such as Infuse, Swiftfin and Findroid.">
+          {jellyfinConnect}
+        </SettingsCard>
       </Group>
-      <Group title="A look at the app">
-        <AppPreview />
-      </Group>
-      {apps && (
-        <>
-          <Group title="Connect" id="connect">
-            <SettingsCard description="For the AIOStreams app and Jellyfin apps.">
-              {jellyfinConnect}
-            </SettingsCard>
-          </Group>
-          {jellyfinMarkers && (
-            <Group title="Skip markers">
-              <SettingsCard>{jellyfinMarkers}</SettingsCard>
-            </Group>
-          )}
-          <Group title="Jellyfin apps" id="jellyfin">
-            <SettingsCard description="What Jellyfin apps get for each title. If you only use the AIOStreams app, leave these as they are.">
-              {jellyfinVersions}
-            </SettingsCard>
-          </Group>
-        </>
+      {jellyfinMarkers && (
+        <Group title="Skip markers">
+          <SettingsCard>{jellyfinMarkers}</SettingsCard>
+        </Group>
       )}
+      <Group title="Versions" id="jellyfin">
+        <SettingsCard description="What Jellyfin apps get for each title.">
+          {jellyfinVersions}
+        </SettingsCard>
+      </Group>
       {modals}
     </>
   );
 }
 
-function settingsLink(webAppUrl: string, who: string) {
-  return `${webAppUrl}#/settings?for=${encodeURIComponent(who)}`;
-}
-
 function ProfilesPage() {
   const apps = useAppsEnabled();
-  const { uuid } = useUserData();
-  const { installProps, modals } = useSaveInstall({ offerStremio: false });
-  const linked = apps && !!uuid;
   return (
     <>
       <SettingsCard
         id="profiles"
         title="Profiles"
-        description="Each signs in to the apps with their own history. Addons chosen for a profile also reach Stremio through an install link for that profile."
-        action={
-          linked && (
-            <a
-              href={settingsLink(installProps.webAppUrl, 'everyone')}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1 text-xs text-[--brand] hover:underline"
-            >
-              App settings for everyone
-              <LuExternalLink className="h-3 w-3" />
-            </a>
-          )
-        }
+        description="Each signs in to Jellyfin apps with their own history. Addons chosen for a profile also reach Stremio through an install link for that profile."
       >
-        <ProfileList
-          rowExtra={(profile) =>
-            linked && (
-              <a
-                href={settingsLink(
-                  installProps.webAppUrl,
-                  `profile:${profile.id}`
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-xs text-[--muted] hover:text-white hover:underline"
-              >
-                App settings
-              </a>
-            )
-          }
-        />
+        <ProfileList />
       </SettingsCard>
       {apps && (
         <SettingsCard id="trackers" title="Trackers">
@@ -331,7 +279,6 @@ function ProfilesPage() {
           />
         </SettingsCard>
       )}
-      {modals}
     </>
   );
 }
@@ -362,7 +309,6 @@ function StremioPage() {
 
 function OtherAppsPage() {
   const { uuid } = useUserData();
-  const { setPage } = useMenu();
   const { installProps, account, modals } = useSaveInstall({
     offerStremio: false,
   });
@@ -370,10 +316,7 @@ function OtherAppsPage() {
   return (
     <>
       <SettingsCard title="Apps">
-        <OtherAppCards
-          {...installProps}
-          onOpenJellyfin={() => setPage('app')}
-        />
+        <OtherAppCards {...installProps} />
       </SettingsCard>
       <SettingsCard title="Programmatic access">
         <ApiCards {...installProps} />
@@ -400,7 +343,7 @@ function ConfigurationPage() {
         <SettingsCard
           id="addonName"
           title="Name and look"
-          description="What Stremio and the apps call this configuration."
+          description="What Stremio and other apps call this configuration."
         >
           <div className="flex items-center gap-3">
             <img
@@ -479,9 +422,9 @@ const PAGE_BODIES: Record<PageId, React.ComponentType> = {
   results: ResultsPage,
   formatter: FormatterPage,
   playback: PlaybackPage,
-  app: AppPage,
-  profiles: ProfilesPage,
   stremio: StremioPage,
+  jellyfin: JellyfinPage,
+  profiles: ProfilesPage,
   'other-apps': OtherAppsPage,
   configuration: ConfigurationPage,
   advanced: AdvancedPage,

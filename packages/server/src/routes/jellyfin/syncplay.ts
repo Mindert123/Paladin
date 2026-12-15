@@ -23,7 +23,6 @@ import {
   type SavedGroup,
   type SharedMessage,
 } from '@aiostreams/core';
-import { withinQueue } from '../../party/limits.js';
 import {
   bodyField,
   jf,
@@ -47,6 +46,16 @@ import {
  */
 
 const logger = createLogger('jellyfin');
+
+/** A request to queue more than fits, cut to what does. */
+const withinQueue = (
+  request: GroupRequest,
+  size: number,
+  max: number
+): GroupRequest =>
+  request.type === 'Queue'
+    ? { ...request, items: request.items.slice(0, Math.max(max - size, 0)) }
+    : request;
 
 /** A dropped socket keeps its place this long, as TVs drop theirs. */
 const GRACE_MS = 30_000;

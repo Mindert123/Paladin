@@ -1,7 +1,7 @@
 {
   "name": "aiostreams",
   "version": "2.39.2",
-  "description": "Paladin brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way, and plays it in Stremio or in its own apps for every screen.",
+  "description": "Paladin brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way.",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
@@ -9,11 +9,8 @@
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "metadata": "node scripts/generateMetadata.cjs",
     "update:header-presets": "node scripts/update-header-presets.mjs",
-    "gen:env-docs": "pnpm -F docs run gen:env-docs",
-    "build": "pnpm -F crypto run build && pnpm -F core run build && pnpm -F server run build && pnpm -F frontend run build && pnpm -F web run build",
-    "dev": "pnpm -F core -F server -F frontend -F web --parallel dev",
-    "docs:build": "pnpm -F docs run build",
-    "docs:dev": "pnpm -F docs run dev",
+    "build": "pnpm -F crypto run build && pnpm -F core run build && pnpm -F server run build && pnpm -F frontend run build",
+    "dev": "pnpm -F core -F server -F frontend --parallel dev",
     "build:watch": "tsc --build --watch",
     "start": "node --max-semi-space-size=8 packages/server/dist/server",
     "start:addon": "pnpm run start",

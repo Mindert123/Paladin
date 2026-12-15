@@ -1,6 +1,5 @@
 import { Router, type Request } from 'express';
 import {
-  appReportsForward,
   config as appConfig,
   isConfigUuid,
   isEncrypted,
@@ -15,7 +14,6 @@ import {
   requestOrigin,
   resolveConfig,
 } from './context.js';
-import { relayMode } from '../../party/mode.js';
 import { prefsScope } from './preferences.js';
 
 const router: Router = Router({ mergeParams: true });
@@ -33,12 +31,6 @@ export function serverName(): string {
 const FEATURES = {
   /** Sign-in with a configuration's UUID or alias. */
   configSignIn: 1,
-  /** `POST /AIOStreams/Reports`, while `aiostreams.reports` says the server keeps them. */
-  reports: 1,
-  /** `/AIOStreams/Users` and `/AIOStreams/Token`. */
-  users: 1,
-  /** `/AIOStreams/History`, its `Clear` and `Export`, and `/AIOStreams/Activity`. */
-  history: 1,
   /** `/AIOStreams/PlayedUpTo/{id}`. */
   playedUpTo: 1,
   /** A series rated `Likes=false` is dropped. */
@@ -51,8 +43,6 @@ const FEATURES = {
   genreRequired: 1,
   /** A filler or recap episode says so, as `aiostreams.filler` or `aiostreams.recap`. */
   fillers: 1,
-  /** SyncPlay, and a watch party relay at `/party/v1`; `aiostreams.parties` says who it admits. */
-  parties: 1,
   /** CORS lets the `X-AIOStreams-*` headers through. */
   clientHints: 1,
 } as const;
@@ -74,18 +64,7 @@ export async function publicInfo(req: Request) {
       /** A user's own sign-in address, which signs in that user alone. */
       personal: !!req.jfMount?.profile,
       features: FEATURES,
-      // Not Branding's CustomCss, which stock clients apply too.
-      css: appConfig.branding.appCustomCss || null,
       community: appConfig.community.url,
-      reports:
-        appConfig.appReports.accept === 'off'
-          ? null
-          : { forward: appReportsForward() },
-      parties: {
-        relay: relayMode(),
-        defaultRelay:
-          relayMode() === 'off' ? appConfig.party.defaultRelay : null,
-      },
       version: {
         tag: appConfig.bootstrap.tag,
         channel: appConfig.bootstrap.channel,
@@ -307,39 +286,5 @@ async function configOf(req: Request) {
     ? resolveConfig(mount.uuid, mount.encryptedPassword).catch(() => null)
     : null;
 }
-
-/** The web app's name: its configuration's addon name on a picker address. */
-export async function webAppName(req: Request): Promise<string> {
-  return (await configOf(req))?.addonName || serverName();
-}
-
-const WEB_APP_COLOUR = '#070707';
-const WEB_APP_ICONS = [192, 512].flatMap((size) =>
-  ['any', 'maskable'].map((purpose) => ({
-    src: `/web-app-manifest-${size}x${size}.png`,
-    sizes: `${size}x${size}`,
-    type: 'image/png',
-    purpose,
-  }))
-);
-
-router.get(
-  '/web/manifest.json',
-  jfOptional(async (req, res) => {
-    const name = await webAppName(req);
-    res.type('application/manifest+json').send(
-      JSON.stringify({
-        name,
-        short_name: name,
-        start_url: './',
-        scope: './',
-        display: 'standalone',
-        background_color: WEB_APP_COLOUR,
-        theme_color: WEB_APP_COLOUR,
-        icons: WEB_APP_ICONS,
-      })
-    );
-  })
-);
 
 export default router;

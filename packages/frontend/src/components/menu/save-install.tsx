@@ -1,6 +1,5 @@
 import React from 'react';
 import { Button } from '@aiostreams/ui/button';
-import { cn } from '@aiostreams/ui/core/styling';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { applyMigrations, useUserData } from '@/context/userData';
 import {
@@ -23,20 +22,14 @@ import {
   Code2,
   CopyIcon,
   KeyRound,
-  Monitor,
-  MonitorPlay,
   Layers,
   LibraryBig,
   Settings2,
   DownloadIcon,
-  ExternalLink,
   PlusIcon,
   Rss,
   SearchIcon,
-  Smartphone,
-  TriangleAlert,
   UploadIcon,
-  Users,
 } from 'lucide-react';
 import {
   LuChevronRight,
@@ -549,12 +542,10 @@ function JellyfinPrimer({
   maxLibraries,
   maxCatalogItems,
   maxVersions,
-  maxAppVersions,
 }: {
   maxLibraries: number;
   maxCatalogItems: number;
   maxVersions: number;
-  maxAppVersions: number;
 }) {
   const limitNumber = (n: number) => (
     <span className="font-medium tabular-nums text-gray-300">{n}</span>
@@ -595,205 +586,10 @@ function JellyfinPrimer({
           Opening or playing a title searches your addons, as in Stremio.
         </p>
         <p className="text-xs text-gray-500">
-          In your sort order: up to {limitNumber(maxVersions)} per title in
-          Jellyfin apps, and up to {limitNumber(maxAppVersions)} in the
-          AIOStreams app. Played directly; nothing is transcoded.
+          In your sort order: up to {limitNumber(maxVersions)} per title. Played
+          directly; nothing is transcoded.
         </p>
       </JellyfinPrimerFact>
-    </div>
-  );
-}
-
-type ServerTab = 'connect' | 'users';
-
-function AppFact({
-  icon,
-  children,
-}: {
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <li className="flex items-start gap-2.5">
-      <span className="mt-0.5 shrink-0 text-brand-400">{icon}</span>
-      <span className="text-sm text-gray-400">{children}</span>
-    </li>
-  );
-}
-
-function AppOffNotice() {
-  return (
-    <div className="mb-5 flex gap-3 rounded-lg border border-[--border] p-3">
-      <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-      <div className="space-y-1">
-        <p className="text-sm font-medium text-gray-100">
-          This instance has the app turned off
-        </p>
-        <p className="text-xs text-[--muted]">
-          The app signs in through an instance&apos;s media server, which this
-          one doesn&apos;t run. Whoever runs it can turn it on under Dashboard →
-          Settings → Media server, or you can use the app with another instance.
-        </p>
-        <a
-          href="https://aiostreams.org/getting-started/public-instances"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-xs text-[--brand] hover:underline"
-        >
-          Public instances
-          <ExternalLink className="h-3 w-3" />
-        </a>
-      </div>
-    </div>
-  );
-}
-
-export function AppBlock({
-  webAppUrl,
-  desktopLink,
-  onOpenServer,
-  disabled,
-}: {
-  webAppUrl: string;
-  desktopLink: string;
-  onOpenServer: (tab: ServerTab) => void;
-  disabled?: boolean;
-}) {
-  const download = useDesktopDownload();
-  const android = /Android/.test(navigator.userAgent);
-  const own = download.os ? 'desktop' : android ? 'android' : null;
-  const open = (url: string) => () => window.open(url, '_blank', 'noopener');
-  return (
-    <div className="w-full rounded-xl border border-gray-700 bg-gray-800/30 p-5 shadow-inner">
-      {disabled && <AppOffNotice />}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8 lg:items-center">
-        <div className="flex flex-col gap-4">
-          <div className="flex items-center gap-4">
-            <div className="flex-shrink-0 h-12 w-12 rounded-lg bg-gray-900 flex items-center justify-center p-2 shadow-sm">
-              <img
-                src="/logo.png"
-                alt="AIOStreams"
-                className="h-full w-full object-contain"
-              />
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold text-white">
-                AIOStreams app
-              </h3>
-              <p className="text-sm text-gray-400">
-                Browse your catalogs and play them in your browser, or in the
-                app on your computer, phone or TV. No server to host.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {!disabled && (
-              <Button
-                onClick={() => window.open(webAppUrl, '_blank', 'noopener')}
-                intent="primary"
-                className="w-full shadow-md sm:col-span-2"
-                leftIcon={<MonitorPlay className="h-4 w-4" />}
-              >
-                Open in browser
-              </Button>
-            )}
-            {own && !disabled && (
-              <Button
-                onClick={() => window.open(desktopLink)}
-                intent="gray-outline"
-                className="w-full"
-                leftIcon={
-                  own === 'desktop' ? (
-                    <Monitor className="h-4 w-4" />
-                  ) : (
-                    <Smartphone className="h-4 w-4" />
-                  )
-                }
-              >
-                {own === 'desktop' ? 'Open in desktop app' : 'Open in app'}
-              </Button>
-            )}
-            {own && (
-              <Button
-                onClick={open(
-                  own === 'desktop' ? download.url : ANDROID_DOWNLOAD_URL
-                )}
-                intent="gray-outline"
-                className={cn('w-full', disabled && 'sm:col-span-2')}
-                leftIcon={<DownloadIcon className="h-4 w-4" />}
-              >
-                {own === 'desktop' ? download.label : 'Download for Android'}
-              </Button>
-            )}
-          </div>
-        </div>
-
-        <div className="space-y-3 lg:border-l lg:border-gray-700/50 lg:pl-8">
-          <ul className="space-y-2">
-            <AppFact icon={<LibraryBig className="h-4 w-4" />}>
-              Your catalogs become libraries and your streams become versions,
-              sorted and named as in Stremio. Streams with a link play
-              everywhere, and the desktop and Android apps play torrents and
-              Usenet releases themselves.
-            </AppFact>
-            <AppFact icon={<Users className="h-4 w-4" />}>
-              A profile for everyone in your household, with progress kept
-              across devices.
-            </AppFact>
-            <AppFact icon={<Monitor className="h-4 w-4" />}>
-              The apps play what a browser can&apos;t, and on computers and
-              phones download to watch offline.
-            </AppFact>
-          </ul>
-          {!disabled && (
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <Button
-                size="sm"
-                intent="gray-outline"
-                rounded
-                className="w-full sm:w-auto"
-                leftIcon={<Users className="h-4 w-4" />}
-                onClick={() => onOpenServer('users')}
-              >
-                Profiles and trackers
-              </Button>
-              <Button
-                size="sm"
-                intent="gray-outline"
-                rounded
-                className="w-full sm:w-auto"
-                leftIcon={<KeyRound className="h-4 w-4" />}
-                onClick={() => onOpenServer('connect')}
-              >
-                Sign-in addresses
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
-      <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-gray-700/50 pt-4">
-        <span className="mr-1 text-xs text-gray-500">Also on</span>
-        {APP_PLATFORMS.filter((p) => p.id !== own).map((p) => (
-          <Button
-            key={p.id}
-            size="sm"
-            intent="gray-outline"
-            rounded
-            onClick={open(p.url)}
-          >
-            {p.label}
-          </Button>
-        ))}
-        <Button
-          size="sm"
-          intent="gray-outline"
-          rounded
-          onClick={open(`${DOCS_APPS_URL}#get-the-app`)}
-        >
-          All apps
-        </Button>
-      </div>
     </div>
   );
 }
@@ -802,8 +598,6 @@ export interface InstallProps {
   encodedManifest: string;
   manifestUrl: string;
   usingAlias: boolean;
-  webAppUrl: string;
-  desktopLink: string;
   onCopyManifestUrl: () => void;
   onOpenChillio: () => void;
   onOpenSeanime: () => void;
@@ -812,8 +606,6 @@ export interface InstallProps {
   onOpenSearchApi: () => void;
   disableSeanimeCard?: boolean;
   seanimeDisabledReason?: string;
-  disableJellyfinCard?: boolean;
-  jellyfinDisabledReason?: string;
   disableNabIndexerCard?: boolean;
   nabIndexerDisabledReason?: string;
   disableSearchApiCard?: boolean;
@@ -908,13 +700,10 @@ export function StremioInstall({
 export function OtherAppCards({
   onOpenChillio,
   onOpenSeanime,
-  onOpenJellyfin,
   onOpenAniyomi,
   disableSeanimeCard,
   seanimeDisabledReason,
-  disableJellyfinCard,
-  jellyfinDisabledReason,
-}: InstallProps & { onOpenJellyfin: () => void }) {
+}: InstallProps) {
   return (
     <SettingsRows>
       <AppCard
@@ -924,14 +713,6 @@ export function OtherAppCards({
         onClick={onOpenSeanime}
         disabled={disableSeanimeCard}
         disabledReason={seanimeDisabledReason}
-      />
-      <AppCard
-        logoSrc="https://raw.githubusercontent.com/jellyfin/jellyfin-ux/refs/heads/master/logos/PNG-4x/jellyfin-icon--color-on-dark.png"
-        name="Jellyfin apps"
-        description="Use your configuration in any Jellyfin app"
-        onClick={onOpenJellyfin}
-        disabled={disableJellyfinCard}
-        disabledReason={jellyfinDisabledReason}
       />
       <AppCard
         logoSrc="https://link.chillio.app/app-icon.png"
@@ -1094,119 +875,6 @@ interface StremioCustomSourceModalProps {
 }
 
 const DEFAULT_NAME_TEMPLATE = '{catalog.name} - {catalog.type}';
-
-/** The desktop app's stable release, whose notes link each download. */
-const DESKTOP_DOWNLOAD_URL =
-  'https://github.com/Viren070/AIOStreams/releases/tag/desktop';
-const DESKTOP_ASSET_URL =
-  'https://github.com/Viren070/AIOStreams/releases/download/desktop/aiostreams-desktop-';
-const DOCS_APPS_URL = 'https://aiostreams.org/apps';
-const ANDROID_DOWNLOAD_URL =
-  'https://github.com/Viren070/AIOStreams/releases/download/android/aiostreams-android-arm64-v8a.apk';
-
-/** Where each device gets the app; the visitor's own has its buttons instead. */
-const APP_PLATFORMS = [
-  {
-    id: 'desktop',
-    label: 'Windows, Mac & Linux',
-    url: `${DOCS_APPS_URL}/desktop#download`,
-  },
-  { id: 'android', label: 'Android', url: `${DOCS_APPS_URL}/android#download` },
-  {
-    id: 'android-tv',
-    label: 'Android TV & Fire TV',
-    url: `${DOCS_APPS_URL}/android#on-a-tv`,
-  },
-  { id: 'lg', label: 'LG TV', url: `${DOCS_APPS_URL}/smart-tv#lg-tvs` },
-  {
-    id: 'samsung',
-    label: 'Samsung TV',
-    url: `${DOCS_APPS_URL}/smart-tv#samsung-tvs`,
-  },
-] as const;
-
-interface DesktopDownload {
-  label: string;
-  url: string;
-  /** Unset where the desktop app doesn't run, such as on a phone. */
-  os?: DesktopOs;
-}
-
-type UADataNavigator = Navigator & {
-  userAgentData?: {
-    platform?: string;
-    getHighEntropyValues?: (
-      hints: string[]
-    ) => Promise<{ architecture?: string }>;
-  };
-};
-
-type DesktopOs = 'windows' | 'mac' | 'linux';
-type DesktopArch = 'arm64' | 'x64';
-
-function desktopOs(): DesktopOs | undefined {
-  const hint = (navigator as UADataNavigator).userAgentData?.platform;
-  if (hint) {
-    if (/^windows$/i.test(hint)) return 'windows';
-    if (/^macos$/i.test(hint)) return 'mac';
-    if (/^linux$/i.test(hint)) return 'linux';
-    return undefined;
-  }
-  const ua = navigator.userAgent;
-  if (/iPhone|iPad|iPod|Android/.test(ua)) return undefined;
-  // iPads ask for desktop sites as a Mac.
-  if (/Macintosh/.test(ua)) {
-    return navigator.maxTouchPoints > 1 ? undefined : 'mac';
-  }
-  if (/Windows/.test(ua)) return 'windows';
-  if (/Linux/.test(ua)) return 'linux';
-  return undefined;
-}
-
-function desktopDownload(
-  os: DesktopOs | undefined,
-  arch: DesktopArch | undefined
-): DesktopDownload {
-  switch (os) {
-    case 'windows':
-      return {
-        label: 'Download for Windows',
-        url: `${DESKTOP_ASSET_URL}win-${arch ?? 'x64'}.exe`,
-      };
-    // Only Chromium reports a Mac's chip; elsewhere the release page asks.
-    case 'mac':
-      return {
-        label: 'Download for Mac',
-        url: arch
-          ? `${DESKTOP_ASSET_URL}osx-${arch}.pkg`
-          : DESKTOP_DOWNLOAD_URL,
-      };
-    case 'linux':
-      return {
-        label: 'Download for Linux',
-        url: `${DESKTOP_ASSET_URL}linux-${arch ?? 'x64'}.flatpak`,
-      };
-    default:
-      return { label: 'Download desktop app', url: DESKTOP_DOWNLOAD_URL };
-  }
-}
-
-function useDesktopDownload(): DesktopDownload {
-  const [arch, setArch] = React.useState<DesktopArch | undefined>(() =>
-    /aarch64|arm64/i.test(navigator.userAgent) ? 'arm64' : undefined
-  );
-  React.useEffect(() => {
-    (navigator as UADataNavigator).userAgentData
-      ?.getHighEntropyValues?.(['architecture'])
-      .then(({ architecture }) => {
-        if (architecture === 'arm') setArch('arm64');
-        else if (architecture === 'x86') setArch('x64');
-      })
-      .catch(() => {});
-  }, []);
-  const os = desktopOs();
-  return { ...desktopDownload(os, arch), os };
-}
 
 const VARIANT_LOCATION_STORAGE_KEY = 'aiostreams:install:variant-location';
 
@@ -1850,9 +1518,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
   const searchApiDisabled = status?.settings?.searchApiDisabled ?? false;
   const nabApiDisabled = status?.settings?.nabApiDisabled ?? false;
   const jellyfin = status?.settings?.jellyfin;
-  const jellyfinEnabled = jellyfin?.enabled ?? false;
   const jellyfinVersionCap = jellyfin?.maxVersions ?? 25;
-  const jellyfinAppVersionCap = jellyfin?.maxAppVersions ?? 500;
   const jellyfinSegmentsAvailable = jellyfin?.segments.enabled ?? false;
   const jellyfinSegmentProviders = jellyfin?.segments.providers ?? [];
   const jellyfinPmdbKey =
@@ -2173,8 +1839,6 @@ export function useSaveInstall({ offerStremio = true } = {}) {
     : uuid && encryptedPassword
       ? `${baseUrl}/jellyfin/${uuid}/${encryptedPassword}`
       : '';
-  const jellyfinWebAppUrl = `${jellyfinPickerUrl || jellyfinServerUrl}/web/`;
-  const jellyfinDesktopLink = `aiostreams://server?url=${encodeURIComponent(jellyfinPickerUrl || jellyfinServerUrl)}`;
   const copyJellyfinPickerUrl = async () => {
     await copyToClipboard(jellyfinPickerUrl, {
       onSuccess: () => toast.success('Server address copied to clipboard'),
@@ -2386,7 +2050,6 @@ export function useSaveInstall({ offerStremio = true } = {}) {
           userData.jellyfin?.maxVersions ?? jellyfinVersionCap,
           jellyfinVersionCap
         )}
-        maxAppVersions={jellyfinAppVersionCap}
       />
 
       <div className="space-y-2">
@@ -2409,7 +2072,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
           </Button>
         </div>
         <p className="text-xs text-gray-500">
-          Add this as a server in the desktop app or any Jellyfin app.
+          Add this as a server in any Jellyfin app.
         </p>
       </div>
 
@@ -2567,48 +2230,6 @@ export function useSaveInstall({ offerStremio = true } = {}) {
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0 space-y-1">
-          <p className="text-sm font-medium text-white">Web app</p>
-          <p className="text-xs text-gray-500">
-            Browse, see what is playing and manage watch history in your
-            browser.
-          </p>
-        </div>
-        <Button
-          size="sm"
-          intent="gray-outline"
-          rounded
-          className="w-full shrink-0 sm:w-auto"
-          leftIcon={<MonitorPlay className="h-4 w-4" />}
-          onClick={() => window.open(jellyfinWebAppUrl, '_blank', 'noopener')}
-        >
-          Open
-        </Button>
-      </div>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="min-w-0 space-y-1">
-          <p className="text-sm font-medium text-white">Desktop app</p>
-          <p className="text-xs text-gray-500">
-            The app for Windows, Mac and Linux, with a player that plays what a
-            browser can&apos;t. Sign in with one of the addresses above.
-          </p>
-        </div>
-        <Button
-          size="sm"
-          intent="gray-outline"
-          rounded
-          className="w-full shrink-0 sm:w-auto"
-          leftIcon={<DownloadIcon className="h-4 w-4" />}
-          onClick={() =>
-            window.open(DESKTOP_DOWNLOAD_URL, '_blank', 'noopener')
-          }
-        >
-          Download
-        </Button>
-      </div>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-        <div className="min-w-0 space-y-1">
           <p className="text-sm font-medium text-white">API keys</p>
           <p className="text-xs text-gray-500">
             Let other tools use this server&apos;s API without your password.
@@ -2667,7 +2288,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
       <NumberInput
         label="Versions per item"
         help={`Up to ${jellyfinVersionCap} on this instance.`}
-        moreHelp={`For Jellyfin apps. The AIOStreams app lists up to ${jellyfinAppVersionCap} whatever this is set to; your result limits cap those. Version names come from your formatter.`}
+        moreHelp="Version names come from your formatter."
         min={1}
         max={jellyfinVersionCap}
         value={Math.min(
@@ -2703,7 +2324,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
       <Switch
         label="Mark unaired episodes"
         help="Clients show upcoming episodes as unaired and won't offer to play them."
-        moreHelp="Some clients hide them altogether. When this is off, clients list them as normal episodes, and the AIOStreams app still marks them and asks before playing one."
+        moreHelp="Some clients hide them altogether. When this is off, clients list them as normal episodes."
         side="right"
         value={userData.jellyfin?.markUnaired ?? false}
         defaultValue={false}
@@ -2836,8 +2457,6 @@ export function useSaveInstall({ offerStremio = true } = {}) {
     encodedManifest,
     manifestUrl,
     usingAlias: !!aliasForInstall,
-    webAppUrl: jellyfinWebAppUrl,
-    desktopLink: jellyfinDesktopLink,
     variantSelector:
       enabledVariants.length > 0 ? (
         <VariantSelector
@@ -2857,10 +2476,6 @@ export function useSaveInstall({ offerStremio = true } = {}) {
     onOpenSearchApi: searchApiModal.open,
     disableSeanimeCard,
     seanimeDisabledReason,
-    disableJellyfinCard: !jellyfinEnabled,
-    jellyfinDisabledReason: jellyfinEnabled
-      ? undefined
-      : 'Disabled on this instance',
     disableNabIndexerCard: nabApiDisabled,
     nabIndexerDisabledReason: nabApiDisabled
       ? 'Newznab/Torznab API (disabled on this instance)'

@@ -32,7 +32,6 @@ import blocklistDashboard from './blocklist.js';
 import streamsDashboard from './streams.js';
 import sharesDashboard from './shares.js';
 import mediaInfoDashboard from './media-info.js';
-import reportsDashboard from './reports.js';
 import torrentsDashboard from './torrents.js';
 import engineDashboard from './engine.js';
 
@@ -61,7 +60,6 @@ router.use('/streams', streamsDashboard);
 router.use('/media-info', mediaInfoDashboard);
 
 // Reports the apps sent.
-router.use('/reports', reportsDashboard);
 
 // Torrent library actions and the torrent engine's state.
 router.use('/torrents', torrentsDashboard);

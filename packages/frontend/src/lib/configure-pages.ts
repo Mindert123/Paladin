@@ -62,15 +62,13 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
     description:
       'Proxying, preloading, what happens when you press play and what plays next.',
   },
-  app: {
-    title: 'Setup',
-    description:
-      'Get the app, sign in on your devices, and choose what the apps get.',
+  jellyfin: {
+    title: 'Jellyfin',
+    description: 'Use this configuration as a server in Jellyfin apps.',
   },
   profiles: {
     title: 'Profiles',
-    description:
-      'Everyone who watches in the apps, with their own history and trackers.',
+    description: 'Everyone who watches, with their own history and trackers.',
   },
   stremio: {
     title: 'Stremio',
@@ -78,7 +76,7 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
   },
   'other-apps': {
     title: 'Other apps',
-    description: 'Jellyfin apps, Seanime, Chillio, Aniyomi and APIs.',
+    description: 'Seanime, Chillio, Aniyomi and APIs.',
   },
   configuration: {
     title: 'Configuration',
@@ -101,9 +99,11 @@ export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
     label: 'Streams',
     pages: ['filters', 'results', 'formatter', 'badges', 'playback'],
   },
-  { label: 'AIOStreams app', pages: ['app', 'profiles'] },
-  { label: 'Install', pages: ['stremio', 'other-apps'] },
-  { label: 'Manage', pages: ['configuration', 'advanced', 'stats'] },
+  { label: 'Install', pages: ['stremio', 'jellyfin', 'other-apps'] },
+  {
+    label: 'Manage',
+    pages: ['profiles', 'configuration', 'advanced', 'stats'],
+  },
 ];
 
 const RESULTS_FILTER_TABS: readonly FilterTabId[] = ['limit', 'deduplicator'];

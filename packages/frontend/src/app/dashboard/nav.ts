@@ -2,7 +2,6 @@ import type { IconType } from 'react-icons';
 import {
   BiBarChartAlt2,
   BiBlock,
-  BiBug,
   BiChip,
   BiCloudUpload,
   BiCog,
@@ -69,12 +68,6 @@ export const DASHBOARD_PAGES = {
     title: 'Logs',
     description: 'Live tail of recent logs.',
     icon: BiListUl,
-  },
-  reports: {
-    href: '/dashboard/reports',
-    title: 'Reports',
-    description: 'Crashes and problems the apps reported.',
-    icon: BiBug,
   },
   users: {
     href: '/dashboard/users',
@@ -148,7 +141,7 @@ export const DASHBOARD_GROUPS: {
   pages: DashboardPageId[];
 }[] = [
   { pages: ['overview'] },
-  { label: 'Activity', pages: ['streams', 'analytics', 'logs', 'reports'] },
+  { label: 'Activity', pages: ['streams', 'analytics', 'logs'] },
   { label: 'Users', pages: ['users'] },
   { label: 'Media', pages: ['engine', 'media-info', 'blocklist'] },
   { label: 'Server', pages: ['system', 'tasks', 'cache', 'settings'] },

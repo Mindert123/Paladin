@@ -71,7 +71,7 @@ export function AboutContent() {
     userData.addonName || status?.settings?.addonName || 'Paladin';
   const addonDescription =
     userData.addonDescription ||
-    'Paladin brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way, and plays it in Stremio or in its own apps for every screen.';
+    'Paladin brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way.';
   const version = status?.tag || 'Unknown';
   const channel: ReleaseChannel =
     status?.channel ?? (version.startsWith('v') ? 'stable' : 'nightly');

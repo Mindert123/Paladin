@@ -27,14 +27,12 @@ import {
   ActivityPage,
   UsenetProvidersPage,
   MediaInfoPage,
-  ReportsPage,
   DashboardPageList,
 } from './routes/dashboard-pages';
 import { slideDashboardPages } from './app/dashboard/phone-slide';
 import { SplashscreenPage } from './routes/splashscreen-page';
 import { ConfigureRoute } from './routes/configure-route';
 import { OAuthCallback } from './routes/oauth-callback';
-import { PartyInvitePage } from './routes/party-invite-page';
 import { sessionQuery, statusQuery } from './lib/queries';
 import { queryClient } from './lib/query-client';
 import type { StatusResponse } from '@aiostreams/core';
@@ -80,12 +78,6 @@ const splashscreenRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/splashscreen',
   component: SplashscreenPage,
-});
-
-const partyInviteRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/party/join',
-  component: PartyInvitePage,
 });
 
 // Auth gate for the configure routes: if the instance is protected, a valid
@@ -393,12 +385,6 @@ const dashboardMediaInfoRoute = createRoute({
   component: MediaInfoPage,
 });
 
-const dashboardReportsRoute = createRoute({
-  getParentRoute: () => dashboardRoute,
-  path: 'reports',
-  component: ReportsPage,
-});
-
 const routeTree = rootRoute.addChildren([
   indexRoute,
   stremioConfigureRoute,
@@ -407,7 +393,6 @@ const routeTree = rootRoute.addChildren([
   loginRoute,
   oauthGdriveRoute,
   splashscreenRoute,
-  partyInviteRoute,
   dashboardRoute.addChildren([
     dashboardIndexRoute,
     dashboardPagesRoute,
@@ -440,7 +425,6 @@ const routeTree = rootRoute.addChildren([
     ]),
     ...movedToEngineRoutes,
     dashboardMediaInfoRoute,
-    dashboardReportsRoute,
   ]),
 ]);
 

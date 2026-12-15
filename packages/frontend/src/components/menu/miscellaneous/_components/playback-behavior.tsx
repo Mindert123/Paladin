@@ -41,9 +41,8 @@ export function PlaybackBehavior() {
                     bingeGroup
                   </a>
                 </code>{' '}
-                attribute to suggest the next stream to Stremio and the
-                AIOStreams app. In Stremio, auto-play must also be on in its
-                settings.
+                attribute to suggest the next stream to Stremio. Auto-play must
+                also be on in Stremio's settings.
               </p>
             </Alert>
           </div>

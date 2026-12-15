@@ -20,7 +20,6 @@ import {
   usenetApi,
   engineApi,
   jellyfinApi,
-  reportsApi,
 } from './routes/api/index.js';
 import {
   configure,
@@ -44,7 +43,6 @@ import qbittorrentRouter from './routes/api/qbittorrent.js';
 import publicBlocklistRouter from './routes/blocklist.js';
 import webdavRouter from './routes/webdav.js';
 import { createJellyfinRouter } from './routes/jellyfin/index.js';
-import partyRouter from './party/routes.js';
 import { createNabRouter } from './routes/api/nab.js';
 import {
   gdrive,
@@ -72,7 +70,6 @@ import {
   corsMiddleware,
   staticRateLimiter,
   linkedAccountsRateLimiter,
-  appReportsRateLimiter,
   syncApiRateLimiter,
   internalMiddleware,
   stremioStreamRateLimiter,
@@ -104,7 +101,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export const frontendRoot = path.join(__dirname, '../../frontend/dist');
-export const jellyfinWebRoot = path.join(__dirname, '../../web/dist');
 export const staticRoot = path.join(__dirname, './static');
 
 app.use(ipMiddleware);
@@ -156,7 +152,6 @@ apiRouter.use('/proxy', proxyApi);
 apiRouter.use('/templates', templatesApi);
 apiRouter.use('/sync', syncApiRateLimiter, syncApi);
 apiRouter.use('/linked-accounts', linkedAccountsRateLimiter, linkedAccountsApi);
-apiRouter.use('/reports', appReportsRateLimiter, reportsApi);
 apiRouter.use('/auth', authApi);
 apiRouter.use('/dashboard', dashboardApi);
 apiRouter.use('/usenet', usenetApi);
@@ -264,7 +259,6 @@ app.use('/jellyfin/p/:code', jellyfinRouter);
 app.use('/jellyfin/u/:alias', jellyfinRouter);
 app.use('/jellyfin/:uuid/:encryptedPassword', jellyfinRouter);
 app.use('/jellyfin', jellyfinRouter);
-app.use('/party', partyRouter);
 
 // Content-hashed build assets. These filenames change on every content
 // change, so they are immutable and safe to cache aggressively. Deliberately
@@ -273,13 +267,6 @@ app.use('/party', partyRouter);
 app.use(
   '/assets',
   express.static(path.join(frontendRoot, 'assets'), {
-    immutable: true,
-    maxAge: '1y',
-  })
-);
-app.use(
-  '/jellyfin-web/static',
-  express.static(path.join(jellyfinWebRoot, 'static'), {
     immutable: true,
     maxAge: '1y',
   })
@@ -357,7 +344,6 @@ const SPA_STATIC_ROUTES = [
   '/oauth/callback/gdrive',
   '/splashscreen',
   '/stremio/configure',
-  '/party/join',
 ];
 
 const SPA_DYNAMIC_PATTERNS: RegExp[] = [

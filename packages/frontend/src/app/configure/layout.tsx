@@ -73,7 +73,7 @@ const ICONS: Record<PageId, IconType> = {
   playback: BiPlayCircle,
   profiles: BiGroup,
   stremio: SiStremio,
-  app: BiTv,
+  jellyfin: BiTv,
   'other-apps': BiGridAlt,
   configuration: BiCog,
   advanced: BiSlider,

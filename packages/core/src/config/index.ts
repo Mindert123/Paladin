@@ -38,7 +38,6 @@ import {
   remuxdbSchema,
   mediaInfoSchema,
   partySchema,
-  appReportsSchema,
   torrentSchema,
   engineSchema,
 } from './schema/index.js';
@@ -74,7 +73,6 @@ export const runtimeSchemas = {
   remuxdb: remuxdbSchema,
   mediaInfo: mediaInfoSchema,
   party: partySchema,
-  appReports: appReportsSchema,
   torrent: torrentSchema,
   engine: engineSchema,
 } as const;

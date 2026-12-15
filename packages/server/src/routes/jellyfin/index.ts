@@ -1,5 +1,3 @@
-import fs from 'fs';
-import path from 'path';
 import express, { type Router } from 'express';
 import {
   APIError,
@@ -28,8 +26,6 @@ import subtitlesRouter from './subtitles.js';
 import imagesRouter from './images.js';
 import playstateRouter from './playstate.js';
 import playlistsRouter from './playlists.js';
-import webRouter from './web.js';
-import { jellyfinWebRoot } from '../../app.js';
 
 export const jellyfinCors: express.RequestHandler = (req, res, next) => {
   // The global middleware sets Allow-Credentials, which browsers reject
@@ -138,15 +134,7 @@ export function createJellyfinRouter(): Router {
   router.all('/', (req, res) => {
     res.redirect(302, `${req.baseUrl}/web/`);
   });
-  router.all(['/web', '/web/index.html'], async (req, res) => {
-    const html = await fs.promises
-      .readFile(path.join(jellyfinWebRoot, 'index.html'), 'utf8')
-      .catch(() => null);
-    if (html === null) {
-      res.status(404).json({ Message: 'The web app is not built' });
-      return;
-    }
-    // No config lookup here: this route runs ahead of the rate limiters.
+  router.all(['/web', '/web/index.html'], (_req, res) => {
     const name = serverName().replace(
       /[&<>"]/g,
       (c) => `&#${c.charCodeAt(0)};`
@@ -154,20 +142,8 @@ export function createJellyfinRouter(): Router {
     res
       .type('html')
       .send(
-        html
-          .replace(
-            'href="/manifest.json"',
-            `href="${req.baseUrl}/web/manifest.json"`
-          )
-          .replace(
-            /(name="apple-mobile-web-app-title" content=")[^"]*/,
-            `$1${name}`
-          )
+        `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${name}</title><p>This is a server for Jellyfin apps, such as Infuse or Swiftfin. Add its address, without /web, in one of those.</p>`
       );
-  });
-  /* An app hosting the web client swaps this request for its native bridge. */
-  router.get('/web/main.:name.bundle.js', (_req, res) => {
-    res.type('js').send('');
   });
 
   router.use((req, res, next) => {
@@ -206,7 +182,6 @@ export function createJellyfinRouter(): Router {
   );
 
   router.use(jellyfinContext);
-  router.use(webRouter);
   router.use(systemRouter);
   router.use(syncPlayRouter);
   router.use(remoteRouter);

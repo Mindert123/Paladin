@@ -98,15 +98,6 @@ export {
   type TorrentTrafficBucket,
 } from './repositories/torrent-metrics.js';
 export {
-  AppReportRepository,
-  normaliseReportCode,
-  formatReportCode,
-  type AppReport,
-  type AppReportInput,
-  type AppReportKind,
-  type AppReportListing,
-} from './repositories/app-reports.js';
-export {
   WatchStateRepository,
   watchKindOf,
   type WatchSnapshot,

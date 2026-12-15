@@ -143,7 +143,6 @@ interface UserRowProps {
   dragHandleProps?: { attributes: any; listeners: any } | null;
   onEdit: () => void;
   onDelete?: () => void;
-  extra?: React.ReactNode;
 }
 
 function UserRow({
@@ -153,7 +152,6 @@ function UserRow({
   dragHandleProps,
   onEdit,
   onDelete,
-  extra,
 }: UserRowProps) {
   return (
     <div className="flex items-center gap-3 px-3 py-2">
@@ -172,7 +170,6 @@ function UserRow({
         <p className="truncate text-sm text-white">{name}</p>
         <p className="truncate text-xs text-[--muted]">{summary}</p>
       </div>
-      {extra}
       <IconButton
         size="sm"
         intent="gray-subtle"
@@ -431,11 +428,7 @@ function PinField({
   );
 }
 
-export function ProfileList({
-  rowExtra,
-}: {
-  rowExtra?: (profile: Profile) => React.ReactNode;
-} = {}) {
+export function ProfileList() {
   const { userData, setUserData, uuid, password } = useUserData();
   const credentials = React.useMemo(
     () => (uuid ? { uuid, password } : null),
@@ -699,7 +692,6 @@ export function ProfileList({
               name={label(owner)}
               avatar={owner.avatar}
               summary={summaryOf(owner)}
-              extra={rowExtra?.(owner)}
               onEdit={() => openEdit(owner)}
             />
           </li>
@@ -714,7 +706,6 @@ export function ProfileList({
                 name={label(profile)}
                 avatar={profile.avatar}
                 summary={summaryOf(profile)}
-                extra={rowExtra?.(profile)}
                 onEdit={() => openEdit(profile)}
                 onDelete={() => {
                   setPendingRemoval(index);

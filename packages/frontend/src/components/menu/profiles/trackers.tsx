@@ -200,8 +200,8 @@ export function JellyfinTrackers({
             </Button>
           }
         >
-          {NAME_LIST.format(names)} can record what you play in the apps and
-          bring in what you watched elsewhere, but no user syncs with{' '}
+          {NAME_LIST.format(names)} can record what you play in Jellyfin apps
+          and bring in what you watched elsewhere, but no user syncs with{' '}
           {names.length === 1 ? 'it' : 'them'}. Pick trackers for your users,
           then save.
         </EmptyState>
@@ -223,8 +223,8 @@ export function JellyfinTrackers({
           </Button>
         }
       >
-        An addon that supports Watch State can record what you play in the apps
-        and bring in what you watched elsewhere. None of yours do yet.
+        An addon that supports Watch State can record what you play in Jellyfin
+        apps and bring in what you watched elsewhere. None of yours do yet.
       </EmptyState>
     );
   }

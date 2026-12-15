@@ -22,7 +22,6 @@ body:
     attributes:
       label: Area
       options:
-        - The AIOStreams app
         - Streams (results, filters, sorting, expressions)
         - The formatter
         - The configure page
