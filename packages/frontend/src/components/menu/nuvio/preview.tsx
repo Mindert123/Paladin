@@ -6,7 +6,14 @@ import type {
 } from '@aiostreams/core';
 import { StaticTabs } from '@aiostreams/ui/tabs';
 import { cn } from '@aiostreams/ui/core/styling';
-import { LuArrowLeft, LuMonitor, LuSmartphone, LuX } from 'react-icons/lu';
+import {
+  LuArrowLeft,
+  LuChevronLeft,
+  LuChevronRight,
+  LuMonitor,
+  LuSmartphone,
+  LuX,
+} from 'react-icons/lu';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { onHome } from '../addons/_components/sortable-catalog-item';
@@ -80,6 +87,116 @@ const focusOfFolder = (
   };
 };
 
+/** The tile an arrow key leads to, by where the tiles are on the screen. */
+function nextTile(screen: HTMLElement, from: Element, key: string) {
+  const a = from.getBoundingClientRect();
+  const sideways = key === 'ArrowLeft' || key === 'ArrowRight';
+  const sign = key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 1;
+  let best: HTMLElement | undefined;
+  let least = Infinity;
+  for (const el of screen.querySelectorAll<HTMLElement>('[data-tile]')) {
+    const b = el.getBoundingClientRect();
+    const dx = b.left - a.left;
+    const dy = b.top - a.top;
+    const sameRow = b.top < a.bottom - 1 && b.bottom > a.top + 1;
+    if (sideways ? !sameRow || dx * sign <= 0 : sameRow || dy * sign <= 0)
+      continue;
+    // Up and down: the nearest row first, then the nearest tile in it.
+    const distance = sideways ? dx * sign : dy * sign * 1000 + Math.abs(dx);
+    if (distance < least) [best, least] = [el, distance];
+  }
+  return best;
+}
+
+/** Focuses a tile and, as Nuvio does, moves it to the start of its row. */
+function goTo(tile: HTMLElement, behavior: ScrollBehavior = 'smooth') {
+  tile.focus({ preventScroll: true });
+  const row = tile.closest<HTMLElement>('[data-row]');
+  row?.scrollTo({
+    left:
+      row.scrollLeft +
+      tile.getBoundingClientRect().left -
+      row.getBoundingClientRect().left -
+      parseFloat(getComputedStyle(row).paddingLeft),
+    behavior,
+  });
+  const shelf = tile.closest<HTMLElement>('[data-shelf]');
+  (shelf ?? tile).scrollIntoView({
+    block: (shelf?.dataset.shelf ?? 'center') as ScrollLogicalPosition,
+    behavior,
+  });
+}
+
+/** Pointing at a tile focuses it, but not when it only scrolls past. */
+const focusOnMove = (e: React.MouseEvent<HTMLElement>) => {
+  if (e.movementX || e.movementY)
+    e.currentTarget.focus({ preventScroll: true });
+};
+
+/** A row that scrolls sideways, with arrow buttons for the mouse. */
+function Row({
+  style,
+  children,
+}: {
+  style: React.CSSProperties;
+  children: React.ReactNode;
+}) {
+  const row = React.useRef<HTMLDivElement>(null);
+  const [more, setMore] = React.useState({ left: false, right: false });
+  const measure = () => {
+    const { scrollLeft, scrollWidth, clientWidth } = row.current!;
+    setMore({
+      left: scrollLeft > 1,
+      right: scrollLeft + clientWidth < scrollWidth - 1,
+    });
+  };
+  return (
+    <div className="group/row relative" onMouseEnter={measure}>
+      <div
+        ref={row}
+        data-row
+        onScroll={measure}
+        className="flex overflow-x-auto [scrollbar-width:none]"
+        style={style}
+      >
+        {children}
+      </div>
+      {(['left', 'right'] as const).map(
+        (side) =>
+          more[side] && (
+            <button
+              key={side}
+              type="button"
+              tabIndex={-1}
+              aria-label={`Scroll ${side}`}
+              // The tile keeps the focus.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() =>
+                row.current?.scrollBy({
+                  left:
+                    row.current.clientWidth * (side === 'left' ? -0.8 : 0.8),
+                  behavior: 'smooth',
+                })
+              }
+              className={cn(
+                'absolute inset-y-0 flex items-center px-2 text-white opacity-0 group-hover/row:opacity-100',
+                side === 'left'
+                  ? 'left-0 bg-gradient-to-r from-[#0c0d0f] to-transparent'
+                  : 'right-0 bg-gradient-to-l from-[#0c0d0f] to-transparent'
+              )}
+            >
+              {side === 'left' ? (
+                <LuChevronLeft className="h-9 w-9 rounded-full bg-white p-1.5 text-black" />
+              ) : (
+                <LuChevronRight className="h-9 w-9 rounded-full bg-white p-1.5 text-black" />
+              )}
+            </button>
+          )
+      )}
+    </div>
+  );
+}
+
 function Shelf({
   title,
   children,
@@ -90,7 +207,11 @@ function Shelf({
   const { device, dp } = React.useContext(DeviceContext);
   const { inset, gap } = DEVICES[device];
   return (
-    <div style={{ paddingBottom: dp(20) }}>
+    <div
+      // Phones scroll the hero along, so there a row moves only if it has to.
+      data-shelf={device === 'tv' ? 'start' : 'nearest'}
+      style={{ paddingBottom: dp(20) }}
+    >
       <p
         className="truncate font-semibold text-white"
         style={{
@@ -101,12 +222,9 @@ function Shelf({
       >
         {title}
       </p>
-      <div
-        className="flex overflow-x-auto [scrollbar-width:none]"
-        style={{ gap: dp(gap), padding: `${dp(3)} ${dp(inset)}` }}
-      >
+      <Row style={{ gap: dp(gap), padding: `${dp(3)} ${dp(inset)}` }}>
         {children}
-      </div>
+      </Row>
     </div>
   );
 }
@@ -124,12 +242,15 @@ function Poster({
   const { poster, radius } = DEVICES[device];
   return (
     <div
-      className="group shrink-0"
+      data-tile
+      tabIndex={-1}
+      className="group shrink-0 outline-none"
       style={{ width: fluid ? '100%' : dp(poster), order }}
-      onMouseEnter={() => meta && focus(focusOf(meta))}
+      onMouseMove={focusOnMove}
+      onFocus={() => meta && focus(focusOf(meta))}
     >
       <div
-        className="overflow-hidden bg-[#20242a] group-hover:ring-2 group-hover:ring-white"
+        className="overflow-hidden bg-[#20242a] group-focus:ring-2 group-focus:ring-white"
         style={{ aspectRatio: 0.675, borderRadius: dp(radius) }}
       >
         {meta?.poster && (
@@ -172,6 +293,9 @@ function SourceShelf({ source }: { source: Source }) {
   );
 }
 
+const tileId = (collection: NuvioCollection, folder: NuvioFolder) =>
+  `${collection.id}/${folder.id}`;
+
 function FolderTile({
   folder,
   collection,
@@ -182,13 +306,13 @@ function FolderTile({
   onOpen: () => void;
 }) {
   const { device, dp, focus } = React.useContext(DeviceContext);
-  const [hovered, setHovered] = React.useState(false);
+  const [focused, setFocused] = React.useState(false);
   const art = nuvioFolderArt(folder);
   const { poster, radius } = DEVICES[device];
   const tv = device === 'tv';
   const wide = folder.shape === 'landscape';
   // Nuvio's phone app plays the GIF in place of the cover; TV only on focus.
-  const image = ((!tv || hovered) && art.focusGifUrl) || art.coverImageUrl;
+  const image = ((!tv || focused) && art.focusGifUrl) || art.coverImageUrl;
   const title = !folder.hideTitle && (
     <span
       className={cn(
@@ -208,26 +332,28 @@ function FolderTile({
     <button
       type="button"
       onClick={onOpen}
+      data-tile={tileId(collection, folder)}
       aria-label={`Open ${folder.title}`}
-      className="shrink-0 text-left"
+      className="group shrink-0 text-left outline-none"
       style={{ width: dp(wide ? poster * (16 / 9) : poster) }}
-      onMouseEnter={() => {
-        setHovered(true);
+      onMouseMove={focusOnMove}
+      onFocus={() => {
+        setFocused(true);
         focus(focusOfFolder(folder, collection));
       }}
-      onMouseLeave={() => setHovered(false)}
+      onBlur={() => setFocused(false)}
     >
       <span
         className={cn(
           'relative flex items-center justify-center overflow-hidden bg-[#20242a]',
-          'hover:ring-2 hover:ring-white'
+          'group-focus:ring-2 group-focus:ring-white'
         )}
         style={{
           aspectRatio: ratioOf(folder.shape),
           borderRadius: dp(radius),
           boxShadow:
-            tv && hovered && collection.focusGlow !== false
-              ? `0 0 ${dp(24)} rgb(255 255 255 / 0.35)`
+            tv && focused && collection.focusGlow !== false
+              ? `0 0 0 2px white, 0 0 ${dp(24)} rgb(255 255 255 / 0.35)`
               : undefined,
         }}
       >
@@ -286,6 +412,7 @@ function OpenFolder({
     <div style={{ paddingTop: dp(device === 'tv' ? 28 : 44) }}>
       <button
         type="button"
+        data-tile
         onClick={onBack}
         className="flex max-w-full items-center font-semibold text-white"
         style={{
@@ -309,14 +436,12 @@ function OpenFolder({
       ) : (
         <>
           {tabs.length > 1 && (
-            <div
-              className="flex overflow-x-auto [scrollbar-width:none]"
-              style={{ gap: dp(8), padding: `0 ${dp(inset)} ${dp(14)}` }}
-            >
+            <Row style={{ gap: dp(8), padding: `0 ${dp(inset)} ${dp(14)}` }}>
               {tabs.map((label, i) => (
                 <button
                   key={i}
                   type="button"
+                  data-tile
                   aria-pressed={i === active}
                   onClick={() => setTab(i)}
                   className={cn(
@@ -330,7 +455,7 @@ function OpenFolder({
                   {label}
                 </button>
               ))}
-            </div>
+            </Row>
           )}
           <div
             className="grid"
@@ -471,6 +596,18 @@ export function NuvioPreview({
   const [focus, setFocus] = React.useState<Focus | null>(
     focused ? focusOfFolder(focused.folder, focused.collection) : null
   );
+  const screen = React.useRef<HTMLDivElement>(null);
+  // Where the home screen starts, or continues after leaving a folder.
+  const last = React.useRef(
+    focused && tileId(focused.collection, focused.folder)
+  );
+  React.useEffect(() => {
+    if (opened) last.current = tileId(opened.collection, opened.folder);
+    const tile = [
+      ...(screen.current?.querySelectorAll<HTMLElement>('[data-tile]') ?? []),
+    ].find((el) => opened || el.dataset.tile === last.current);
+    if (tile) goTo(tile, 'instant');
+  }, [opened, device]);
   const { width, height, inset } = DEVICES[device];
   const tv = device === 'tv';
   const context = React.useMemo(
@@ -505,7 +642,7 @@ export function NuvioPreview({
       ? 'Streaming services show posters here once you add a TMDB key on the Services page. Nuvio doesn’t need one.'
       : changedFields.some((f) => f === 'presets' || f.startsWith('tmdb'))
         ? 'Save to see posters from what you changed.'
-        : 'Drawn with Nuvio’s default layout and card size.';
+        : 'Drawn with Nuvio’s default layout and card size. The arrow keys work like a remote.';
 
   const shelves = (pinned: boolean) =>
     collections
@@ -533,6 +670,18 @@ export function NuvioPreview({
         if (!opened) return;
         e.preventDefault();
         setOpened(null);
+      }}
+      // The arrow keys are the remote.
+      onKeyDown={(e) => {
+        if (!screen.current || !/^Arrow(Up|Down|Left|Right)$/.test(e.key))
+          return;
+        e.preventDefault();
+        const at = document.activeElement;
+        const tile =
+          at && screen.current.contains(at)
+            ? nextTile(screen.current, at, e.key)
+            : screen.current.querySelector<HTMLElement>('[data-tile]');
+        if (tile) goTo(tile);
       }}
       className="!m-0 h-dvh max-h-none w-screen max-w-none flex-col bg-[#0c0d0f] p-0 text-white open:flex"
     >
@@ -571,6 +720,7 @@ export function NuvioPreview({
       </header>
       <div className="flex min-h-0 flex-1 items-center justify-center">
         <div
+          ref={screen}
           className={cn(
             'overflow-hidden [container-type:inline-size]',
             !tv && 'rounded-[2rem] border border-white/15'
@@ -581,7 +731,7 @@ export function NuvioPreview({
             width: `min(100vw, calc((100dvh - ${tv ? 3.5 : 5.5}rem) * ${width / height}))`,
           }}
         >
-          <DeviceContext.Provider value={context}>
+          <DeviceContext.Provider key={device} value={context}>
             {opened ? (
               <div className="h-full overflow-y-auto [scrollbar-width:none]">
                 <OpenFolder
