@@ -5,7 +5,6 @@ import {
   ConfirmationDialog,
   useConfirmationDialog,
 } from '@aiostreams/ui/shared/confirmation-dialog';
-import { DonationModal } from '@aiostreams/ui/shared/donation-modal';
 import { useSession } from '@/context/session';
 import { dashboardPageAt } from '@/app/dashboard/nav';
 import {
@@ -43,7 +42,6 @@ function DashboardFrame() {
   const wide = useMediaQuery(WIDE_LAYOUT);
   const phone = useMediaQuery(PHONE_LAYOUT);
   const drawer = useDisclosure(false);
-  const donation = useDisclosure(false);
   const { down, up } = useParentNav();
 
   const confirmSignOut = useConfirmationDialog({
@@ -66,9 +64,7 @@ function DashboardFrame() {
     <NavIconButton icon="back" label="Back" onClick={() => up(PAGE_LIST)} />
   );
   return (
-    <DashboardShell.Provider
-      value={{ leading, signOut: openSignOut, donate: donation.open }}
-    >
+    <DashboardShell.Provider value={{ leading, signOut: openSignOut }}>
       <div className="flex min-h-screen">
         {!phone && (
           <ShellSidebar
@@ -93,7 +89,6 @@ function DashboardFrame() {
         </main>
       </div>
       <ConfirmationDialog {...confirmSignOut} />
-      <DonationModal open={donation.isOpen} onOpenChange={donation.toggle} />
     </DashboardShell.Provider>
   );
 }

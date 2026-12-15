@@ -1,13 +1,11 @@
 import React from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 import { motion } from 'motion/react';
-import { BiHeart } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { PageWrapper } from '@/components/shared/page-wrapper';
 import { PHONE_LAYOUT, WIDE_LAYOUT } from '@/components/shell/breakpoints';
 import {
-  DonateButton,
   NavIconButton,
   SearchButton,
   ShellHeader,
@@ -74,7 +72,7 @@ export function DashboardPage({
 }) {
   const { pathname } = useLocation();
   const page: DashboardPageInfo = DASHBOARD_PAGES[dashboardPageAt(pathname)];
-  const { leading, donate } = React.useContext(DashboardShell);
+  const { leading } = React.useContext(DashboardShell);
   const { open: openSearch } = useDashboardCommandPalette();
   const wide = useMediaQuery(WIDE_LAYOUT);
   const phone = useMediaQuery(PHONE_LAYOUT);
@@ -82,10 +80,7 @@ export function DashboardPage({
   const pageActions = !phone && actions;
   // What the sidebar would offer, where it's out of sight.
   const sidebarStandIns = !wide && (
-    <>
-      <SearchButton label="Search dashboard" onClick={openSearch} />
-      <DonateButton icon={BiHeart} onClick={donate} className="-mr-2" />
-    </>
+    <SearchButton label="Search dashboard" onClick={openSearch} />
   );
   return (
     <>

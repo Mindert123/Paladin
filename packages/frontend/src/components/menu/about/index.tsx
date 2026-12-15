@@ -2,7 +2,6 @@ import React from 'react';
 import type { Template } from '@aiostreams/core';
 
 import { SettingsCard } from '@/components/shared/settings-card';
-import { DonationModal } from '@aiostreams/ui/shared/donation-modal';
 import { ConfigTemplatesModal } from '@/components/shared/templates';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useStatus } from '@/context/status';
@@ -17,13 +16,10 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { ReleaseChannel } from '@/lib/changelog';
 import { docsChangelogQuery } from '@/lib/queries';
-import { useReleases } from '@/components/shared/releases/use-releases';
 
 import { AboutHero } from './_components/hero';
 import { GetStartedCard } from './_components/get-started-card';
-import { FeaturedSetups } from './_components/featured-setups';
 import { Resources } from './_components/resources';
-import { WhatsNew } from './_components/whats-new';
 import { InstanceUpdatedModal } from './_components/instance-updated-modal';
 import { CustomizeModal } from './_components/customize-modal';
 import { UpdatesModal, type UpdateRow } from './_components/updates-modal';
@@ -47,7 +43,6 @@ export function AboutContent() {
   const { isFirstTime, setIsFirstTime } = useMode();
   const loader = useTemplateLoader(status);
 
-  const donationModal = useDisclosure(false);
   const customizeModal = useDisclosure(false);
   const templatesModal = useDisclosure(false);
   const updateModal = useDisclosure(false);
@@ -84,19 +79,9 @@ export function AboutContent() {
   const discordUrl = 'https://discord.viren070.me';
   const customHtml = status?.settings?.customHtml;
 
-  const releases = useReleases(version, channel, true);
-
   const hasConfig =
     (userData.presets ?? []).length > 0 ||
     (userData.services ?? []).some((service: any) => service.enabled);
-
-  const featuredTemplates = React.useMemo(() => {
-    const ids = (status?.settings?.featuredTemplateIds ?? []).slice(0, 2);
-    const picked = ids
-      .map((id) => loader.templates.find((t) => t.metadata.id === id))
-      .filter((t): t is Template => t !== undefined);
-    return picked.length > 0 ? picked : loader.templates.slice(0, 2);
-  }, [status?.settings?.featuredTemplateIds, loader.templates]);
 
   React.useEffect(() => {
     loader.loadTemplates();
@@ -325,7 +310,6 @@ export function AboutContent() {
           channel={channel}
           commit={status?.commit}
           onCustomize={customizeModal.open}
-          onDonate={donationModal.open}
           isSignedIn={isSignedIn}
           onToggleSession={toggleSession}
         />
@@ -349,28 +333,7 @@ export function AboutContent() {
           onSignIn={() => openSignIn()}
         />
 
-        <FeaturedSetups
-          templates={featuredTemplates}
-          totalCount={loader.templates.length}
-          loading={loader.loadingTemplates}
-          onOpen={(template) => openSetup({ template })}
-          onBrowseAll={() => openSetup()}
-        />
-
-        <WhatsNew
-          version={version}
-          baseVersion={status?.version}
-          channel={channel}
-          releases={releases}
-          docsEntries={docsEntries}
-          docsLoading={docs.isLoading}
-        />
-
-        <Resources
-          discordUrl={discordUrl}
-          githubUrl={githubUrl}
-          onDonate={donationModal.open}
-        />
+        <Resources discordUrl={discordUrl} githubUrl={githubUrl} />
 
         <div className="flex flex-col items-center gap-0.5 text-xs text-gray-500 pt-2">
           <span>
@@ -390,11 +353,6 @@ export function AboutContent() {
           </span>
         </div>
       </div>
-
-      <DonationModal
-        open={donationModal.isOpen}
-        onOpenChange={donationModal.toggle}
-      />
 
       <CustomizeModal
         open={customizeModal.isOpen}

@@ -1,10 +1,9 @@
 import React from 'react';
 import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
-import { BiHeart, BiLogOutCircle, BiSliderAlt } from 'react-icons/bi';
+import { BiLogOutCircle, BiSliderAlt } from 'react-icons/bi';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { CommandPaletteButton } from '@/components/shared/command-palette/search-button';
 import { PHONE_LAYOUT } from '@/components/shell/breakpoints';
-import { DonateButton } from '@/components/shell/header';
 import { NavList } from '@/components/shell/nav-list';
 import { PhoneMenu } from '@/components/shell/phone-menu';
 import { Brand, SidebarFooter } from '@/components/shell/sidebar';
@@ -27,13 +26,11 @@ interface DashboardShellValue {
   leading: React.ReactNode;
   /** Their dialogs outlive the drawer that opens them. */
   signOut: () => void;
-  donate: () => void;
 }
 
 export const DashboardShell = React.createContext<DashboardShellValue>({
   leading: null,
   signOut: () => {},
-  donate: () => {},
 });
 
 /** Opens a child page so that Back returns to its parent. */
@@ -120,7 +117,7 @@ export function DashboardSearch() {
   return <CommandPaletteButton label="Search dashboard" onOpen={open} />;
 }
 
-export function DashboardFooter({ donate = true }: { donate?: boolean }) {
+export function DashboardFooter() {
   const navigate = useNavigate();
   const shell = React.useContext(DashboardShell);
   return (
@@ -134,9 +131,6 @@ export function DashboardFooter({ donate = true }: { donate?: boolean }) {
               ? window.open('/stremio/configure', '_blank')
               : navigate({ to: '/stremio/configure' }),
         },
-        ...(donate
-          ? [{ label: 'Donate', icon: BiHeart, onClick: shell.donate }]
-          : []),
         { label: 'Sign out', icon: BiLogOutCircle, onClick: shell.signOut },
       ]}
     />
@@ -148,7 +142,6 @@ export function DashboardPageList() {
   const phone = useMediaQuery(PHONE_LAYOUT);
   const navigate = useNavigate();
   const { up } = useParentNav();
-  const { donate } = React.useContext(DashboardShell);
   React.useEffect(() => {
     if (!phone) void navigate({ to: '/dashboard', replace: true });
   }, [phone, navigate]);
@@ -158,15 +151,12 @@ export function DashboardPageList() {
       backLabel="Overview"
       onBack={() => up('/dashboard')}
       brand={<DashboardBrand />}
-      trailing={
-        <DonateButton icon={BiHeart} onClick={donate} className="-mr-2" />
-      }
     >
       <div className="flex">
         <DashboardSearch />
       </div>
       <DashboardNav variant="rows" />
-      <DashboardFooter donate={false} />
+      <DashboardFooter />
     </PhoneMenu>
   );
 }

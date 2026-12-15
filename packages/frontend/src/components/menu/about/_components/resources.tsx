@@ -2,7 +2,6 @@ import React from 'react';
 import {
   BookOpenIcon,
   InfoIcon,
-  HeartIcon,
   ScrollTextIcon,
   RocketIcon,
 } from 'lucide-react';
@@ -72,11 +71,9 @@ function ResourceRow({
 export function Resources({
   discordUrl,
   githubUrl,
-  onDonate,
 }: {
   discordUrl: string;
   githubUrl: string;
-  onDonate: () => void;
 }) {
   return (
     <GlowCard className="p-5">
@@ -113,13 +110,6 @@ export function Resources({
           icon={<FiGithub className="w-4 h-4" />}
           label="GitHub"
           hint="Source and issues"
-        />
-        <ResourceRow
-          onClick={onDonate}
-          icon={<HeartIcon className="w-4 h-4" />}
-          label="Donate"
-          hint="Support development"
-          emphasis
         />
       </div>
     </GlowCard>

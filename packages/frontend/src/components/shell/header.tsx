@@ -1,31 +1,6 @@
 import React from 'react';
-import type { IconType } from 'react-icons';
-import { BiChevronLeft, BiHeart, BiMenu, BiSearch } from 'react-icons/bi';
+import { BiChevronLeft, BiMenu, BiSearch } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
-
-export function DonateButton({
-  onClick,
-  icon: Icon = BiHeart,
-  className,
-}: {
-  onClick: () => void;
-  icon?: IconType;
-  className?: string;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label="Donate"
-      onClick={onClick}
-      className={cn(
-        'rounded-full p-2 text-[--muted] hover:text-red-300',
-        className
-      )}
-    >
-      <Icon className="h-5 w-5" />
-    </button>
-  );
-}
 
 export function SearchButton({
   label,

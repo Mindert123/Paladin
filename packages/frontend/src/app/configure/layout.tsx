@@ -13,7 +13,6 @@ import {
   BiFilterAlt,
   BiGridAlt,
   BiGroup,
-  BiHeart,
   BiHome,
   BiListOl,
   BiLogInCircle,
@@ -28,11 +27,9 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { Button } from '@aiostreams/ui/button';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
-import { DonationModal } from '@aiostreams/ui/shared/donation-modal';
 import { CommandPaletteButton } from '@/components/shared/command-palette/search-button';
 import { DraftRestoreBanner } from '@/components/shared/draft-restore-banner';
 import {
-  DonateButton,
   NavIconButton,
   SearchButton,
   ShellHeader,
@@ -81,7 +78,7 @@ const ICONS: Record<PageId, IconType> = {
   stats: BiBarChartAlt2,
 };
 
-function useConfigureQuickActions(onDonate: () => void) {
+function useConfigureQuickActions() {
   const { isSignedIn, openSignIn, openSignOut } = useConfigAuth();
   const { mode, setMode } = useMode();
 
@@ -102,17 +99,6 @@ function useConfigureQuickActions(onDonate: () => void) {
           onSelect: () => openSignIn(),
         },
     [isSignedIn, openSignIn, openSignOut]
-  );
-
-  useRegisterQuickAction(
-    {
-      id: 'donate',
-      label: 'Donate',
-      icon: <BiHeart />,
-      keywords: ['support', 'sponsor'],
-      onSelect: onDonate,
-    },
-    [onDonate]
   );
 
   useRegisterQuickAction(
@@ -194,13 +180,7 @@ function ConfigureBrand() {
   );
 }
 
-function Footer({
-  onDonate,
-  donate = true,
-}: {
-  onDonate: () => void;
-  donate?: boolean;
-}) {
+function Footer() {
   const navigate = useNavigate();
   const { isSignedIn, toggleSession } = useConfigAuth();
   return (
@@ -214,9 +194,6 @@ function Footer({
               ? window.open('/dashboard', '_blank')
               : navigate({ to: '/dashboard' }),
         },
-        ...(donate
-          ? [{ label: 'Donate', icon: BiHeart, onClick: onDonate }]
-          : []),
         {
           label: isSignedIn ? 'Sign out' : 'Sign in',
           icon: isSignedIn ? BiLogOutCircle : BiLogInCircle,
@@ -273,9 +250,8 @@ export function ConfigureLayout() {
   const { page, pageTab, listed, showPages, back, fadeIn } = useMenu();
   const { uuid, unsaved } = useUserData();
   const { open: openSearch } = useCommandPalette();
-  const donation = useDisclosure(false);
   const drawer = useDisclosure(false);
-  useConfigureQuickActions(donation.open);
+  useConfigureQuickActions();
   const wide = useMediaQuery(WIDE_LAYOUT);
   const phone = useMediaQuery(PHONE_LAYOUT);
   const changed = useChangedPages();
@@ -295,23 +271,13 @@ export function ConfigureLayout() {
     </div>
   );
 
-  const donate = (
-    <DonateButton onClick={donation.open} className={cn(phone && '-mr-2')} />
-  );
-
   if (phone && listed) {
     return (
-      <PhoneMenu
-        backLabel="Home"
-        onBack={back}
-        brand={<ConfigureBrand />}
-        trailing={donate}
-      >
+      <PhoneMenu backLabel="Home" onBack={back} brand={<ConfigureBrand />}>
         {search}
         <DraftRestoreBanner />
         <PageList current={null} variant="rows" changed={changed} />
-        <Footer onDonate={donation.open} donate={false} />
-        <DonationModal open={donation.isOpen} onOpenChange={donation.toggle} />
+        <Footer />
       </PhoneMenu>
     );
   }
@@ -331,7 +297,7 @@ export function ConfigureLayout() {
           }
           brand={<ConfigureBrand />}
           search={{ label: 'Search settings', onOpen: openSearch }}
-          footer={<Footer onDonate={donation.open} />}
+          footer={<Footer />}
         >
           <PageList current={page} variant="sidebar" changed={changed} />
         </ShellSidebar>
@@ -358,7 +324,6 @@ export function ConfigureLayout() {
               {phone && (
                 <SearchButton label="Search settings" onClick={openSearch} />
               )}
-              {!wide && donate}
               {!phone && <SaveButton />}
             </>
           }
@@ -401,7 +366,6 @@ export function ConfigureLayout() {
           <SaveButton className="w-full" />
         </div>
       )}
-      <DonationModal open={donation.isOpen} onOpenChange={donation.toggle} />
     </div>
   );
 }

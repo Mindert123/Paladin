@@ -1,5 +1,5 @@
 import React from 'react';
-import { PencilIcon, HeartIcon, LogInIcon, LogOutIcon } from 'lucide-react';
+import { PencilIcon, LogInIcon, LogOutIcon } from 'lucide-react';
 import { Button, IconButton } from '@aiostreams/ui/button';
 
 export function AboutHero({
@@ -10,7 +10,6 @@ export function AboutHero({
   channel,
   commit,
   onCustomize,
-  onDonate,
   isSignedIn,
   onToggleSession,
 }: {
@@ -21,7 +20,6 @@ export function AboutHero({
   channel: 'stable' | 'nightly' | 'dev';
   commit?: string;
   onCustomize: () => void;
-  onDonate: () => void;
   isSignedIn: boolean;
   onToggleSession: () => void;
 }) {
@@ -70,16 +68,6 @@ export function AboutHero({
         </p>
       </div>
       <div className="hidden lg:flex items-center gap-2 shrink-0">
-        <Button
-          intent="gray-outline"
-          size="sm"
-          rounded
-          leftIcon={<HeartIcon className="w-4 h-4" />}
-          onClick={onDonate}
-          className="shrink-0 border-red-300/30 text-red-200 hover:bg-red-500/10 hover:border-red-300/50 hover:text-red-100"
-        >
-          Donate
-        </Button>
         <Button
           intent="gray-outline"
           size="sm"
