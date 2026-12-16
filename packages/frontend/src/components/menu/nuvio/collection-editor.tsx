@@ -4,6 +4,7 @@ import type {
   NuvioCollection,
   NuvioFolder,
 } from '@aiostreams/core';
+import { useUserData } from '@/context/userData';
 import { Button } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
 import { Modal } from '@aiostreams/ui/modal';
@@ -94,7 +95,11 @@ function FolderTile({
     isDragging,
   } = useSortable({ id });
   const [hovered, setHovered] = React.useState(false);
-  const { coverImageUrl: cover, focusGifUrl } = nuvioFolderArt(folder);
+  const { homeLanguage } = useUserData().userData;
+  const { coverImageUrl: cover, focusGifUrl } = nuvioFolderArt(
+    folder,
+    homeLanguage
+  );
   return (
     <li
       ref={setNodeRef}

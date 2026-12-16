@@ -547,8 +547,8 @@ export function CatalogSettingsCard({
       {actions}
       {!entries.length ? (
         <p className="my-8 text-center text-sm text-[--muted]">
-          Nothing yet. Choose a ready-made layout, add a collection, or install
-          an addon with catalogs.
+          Nothing yet. Choose a ready-made layout, or add catalogs and
+          collections yourself.
         </p>
       ) : (
         <>

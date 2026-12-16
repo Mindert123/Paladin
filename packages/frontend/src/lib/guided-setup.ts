@@ -1,4 +1,9 @@
-import type { Option, StatusResponse, UserData } from '@aiostreams/core';
+import type {
+  CatalogModification,
+  Option,
+  StatusResponse,
+  UserData,
+} from '@aiostreams/core';
 import type { ServiceId } from '../../../core/src/utils/constants';
 import {
   HOME_ROWS_HASH,
@@ -7,9 +12,20 @@ import {
 } from '../../../core/src/utils/home-rows';
 import { LANGUAGES } from '../../../core/src/utils/language-list';
 import {
+  fromHomeEntries,
+  homeEntries,
+  isCollection,
+  nuvioCatalogs,
+} from '../../../core/src/utils/nuvio';
+import {
   catalogKey,
   presetOf as presetOfCatalog,
 } from '../components/menu/addons/_components/catalog-order';
+import {
+  onHome,
+  showOnHome,
+} from '../components/menu/addons/_components/sortable-catalog-item';
+import { withHomeLanguage } from './home-language';
 import {
   LAYOUTS,
   layoutCollections,
@@ -47,6 +63,8 @@ export interface Answers {
   /** A ready-made home screen, for Nuvio. Left as it is without one. */
   layout?: string;
   region: string;
+  /** Of the titles and names on the home screen. */
+  language: string;
   app: 'nuvio' | 'stremio';
 }
 
@@ -470,6 +488,7 @@ export function answersFrom(userData: UserData, settings: Settings): Answers {
         : { service: 'none', key: '' },
     region:
       userData.nuvioCollections?.find((c) => c.region)?.region ?? ownRegion(),
+    language: userData.homeLanguage ?? 'en',
     app: 'nuvio',
   };
 }
@@ -497,43 +516,24 @@ const freeId = (presets: Pick<Preset, 'instanceId'>[]): string => {
 };
 
 /**
- * A ready-made home screen: its collections, and the rows of titles between
- * them. `keep` leaves the collections and rows there were, above the new ones.
+ * The addon with rows of titles, set to `rows`, and those rows as catalogs.
+ * Nothing when this Paladin has no such addon.
  */
-export function withLayout(
-  prev: UserData,
-  layout: Layout,
-  region: string,
-  settings: Settings,
-  keep = false
-): UserData {
-  const nuvioCollections = [
-    ...(keep ? (prev.nuvioCollections ?? []) : []),
-    ...layoutCollections(layout, region),
-  ].slice(0, MAX_COLLECTIONS);
+function withRows(prev: UserData, rows: string[], settings: Settings) {
   const addon = presetOf(settings, HOME_ROWS_PRESET);
-  if (!addon) return { ...prev, nuvioCollections };
-
+  if (!addon) return undefined;
   const mine = prev.presets.find((p) => p.type === HOME_ROWS_PRESET);
   const instanceId = mine?.instanceId ?? freeId(prev.presets);
-  const before: string[] = mine?.enabled ? (mine.options.rows ?? []) : [];
-  const rows = [
-    ...new Set([...(keep ? before : []), ...layout.titles(region)]),
-  ];
   const home = {
     type: HOME_ROWS_PRESET,
     instanceId,
     enabled: true,
     options: { ...defaultOptions(addon), ...mine?.options, rows },
   } as Preset;
-  // These list the files in a debrid account by name, which is no home screen.
-  const files = new Set(
-    prev.presets.filter((p) => p.type === 'torrentio').map((p) => p.instanceId)
+  const known = new Map(
+    (prev.catalogModifications ?? []).map((m) => [catalogKey(m), m])
   );
-
-  const mods = prev.catalogModifications ?? [];
-  const known = new Map(mods.map((m) => [catalogKey(m), m]));
-  const listed = rows.flatMap((id) => {
+  const listed = rows.flatMap((id): CatalogModification[] => {
     const row = homeRow(id);
     if (!row) return [];
     const { name, type } = row;
@@ -549,27 +549,136 @@ export function withLayout(
       },
     ];
   });
-  const others = mods.filter((m) => {
-    const preset = presetOfCatalog(m.id);
-    return preset !== instanceId && !files.has(preset);
-  });
   return {
+    instanceId,
+    listed,
+    presets: mine
+      ? prev.presets.map((p) => (p === mine ? home : p))
+      : [...prev.presets, home],
+  };
+}
+
+/** The id in `HOME_ROWS` of a catalog that is one of those rows. */
+const rowOf = (m: CatalogModification) => m.id.slice(m.id.indexOf('.') + 1);
+
+/** The rows of titles someone has, by the ids of `HOME_ROWS`. */
+const rowsIn = (prev: UserData): string[] => {
+  const mine = prev.presets.find((p) => p.type === HOME_ROWS_PRESET);
+  return mine?.enabled ? (mine.options.rows ?? []) : [];
+};
+
+/**
+ * Puts catalogs on the home screen, above the other ones but below what is
+ * pinned: rows of titles by the ids of `HOME_ROWS`, and catalogs there are
+ * already by their key.
+ */
+export function withCatalogs(
+  prev: UserData,
+  rows: string[],
+  keys: string[],
+  settings: Settings
+): UserData {
+  const home = rows.length
+    ? withRows(prev, [...new Set([...rowsIn(prev), ...rows])], settings)
+    : undefined;
+  const asked = new Set(rows);
+  const fresh = new Map(
+    (home?.listed ?? [])
+      .filter((m) => asked.has(rowOf(m)))
+      .map((m) => [catalogKey(m), m])
+  );
+  const mods = prev.catalogModifications ?? [];
+  const picked = new Set(keys);
+  const added = [
+    ...fresh.values(),
+    ...mods.filter((m) => picked.has(catalogKey(m))),
+  ].map((m) => showOnHome({ ...m, enabled: true }));
+  const taken = new Set(added.map(catalogKey));
+  // Rows the addon had before it was turned off don't come back with it.
+  const stays = new Set(home?.listed.map(catalogKey));
+  const entries = homeEntries(prev).filter(
+    (e) =>
+      isCollection(e) ||
+      (!taken.has(catalogKey(e)) &&
+        (!home ||
+          presetOfCatalog(e.id) !== home.instanceId ||
+          stays.has(catalogKey(e))))
+  );
+  const next = {
+    ...prev,
+    presets: home?.presets ?? prev.presets,
+    mergedCatalogs: prev.mergedCatalogs?.map((m) =>
+      picked.has(catalogKey(m)) ? { ...m, enabled: true } : m
+    ),
+    catalogModifications: [
+      ...added,
+      ...entries.filter((e): e is CatalogModification => !isCollection(e)),
+    ],
+  };
+  const shown = new Set(nuvioCatalogs(next).filter(onHome).map(catalogKey));
+  const first = entries.findIndex((e) => !(isCollection(e) && e.pinToTop));
+  const at = first < 0 ? entries.length : first;
+  return withHomeLanguage(
+    {
+      ...next,
+      ...fromHomeEntries(
+        [...entries.slice(0, at), ...added, ...entries.slice(at)],
+        (c) => shown.has(catalogKey(c))
+      ),
+    },
+    prev.homeLanguage
+  );
+}
+
+/**
+ * A ready-made home screen: its collections, and the rows of titles between
+ * them. `keep` leaves the collections and rows there were, above the new ones.
+ */
+export function withLayout(
+  prev: UserData,
+  layout: Layout,
+  region: string,
+  settings: Settings,
+  { keep = false, language = prev.homeLanguage } = {}
+): UserData {
+  const nuvioCollections = [
+    ...(keep ? (prev.nuvioCollections ?? []) : []),
+    ...layoutCollections(layout, region),
+  ].slice(0, MAX_COLLECTIONS);
+  const titles = layout.titles(region);
+  const home = withRows(
+    prev,
+    [...new Set([...(keep ? rowsIn(prev) : []), ...titles])],
+    settings
+  );
+  if (!home) return withHomeLanguage({ ...prev, nuvioCollections }, language);
+  // A row of the layout that was turned off before is meant to show now.
+  const asked = new Set(titles);
+  const listed = home.listed.map((m) =>
+    asked.has(rowOf(m)) ? showOnHome({ ...m, enabled: true }) : m
+  );
+  // These list the files in a debrid account by name, which is no home screen.
+  const files = new Set(
+    prev.presets.filter((p) => p.type === 'torrentio').map((p) => p.instanceId)
+  );
+
+  const others = (prev.catalogModifications ?? []).filter((m) => {
+    const preset = presetOfCatalog(m.id);
+    return preset !== home.instanceId && !files.has(preset);
+  });
+  const next = {
     ...prev,
     nuvioCollections,
-    presets: [
-      ...prev.presets.map((p) =>
-        p === mine
-          ? home
-          : files.has(p.instanceId)
-            ? { ...p, options: { ...p.options, resources: ['stream'] } }
-            : p
-      ),
-      ...(mine ? [] : [home]),
-    ],
+    presets: home.presets.map((p) =>
+      files.has(p.instanceId)
+        ? { ...p, options: { ...p.options, resources: ['stream'] } }
+        : p
+    ),
     catalogModifications: keep
       ? [...others, ...listed]
       : [...listed, ...others],
   };
+  return withHomeLanguage(next, language);
 }
 
 /** Pins plain torrents below everything else, and excludes nothing. */
@@ -750,5 +859,7 @@ export function applyAnswers(
         }
       : {}),
   };
-  return layout ? withLayout(next, layout, a.region, settings) : next;
+  return layout
+    ? withLayout(next, layout, a.region, settings, { language: a.language })
+    : next;
 }

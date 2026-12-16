@@ -9,6 +9,8 @@ export interface HomeRow {
   source:
     | { from: 'popular' | 'new' | 'rated'; genre?: string }
     | { from: 'decade'; since: number }
+    /** A list of well-known titles, kept in `THEMED_TITLES` by the row's id. */
+    | { from: 'theme' }
     /** A streaming service, or anime, by the code its own source uses. */
     | { from: 'service' | 'anime'; code: string };
 }
@@ -53,10 +55,57 @@ const GENRES: [id: string, genre: string, word: string, types?: readonly HomeRow
   ['documentary', 'Documentary', 'Documentary'],
 ];
 
+/** Their titles are in `THEMED_TITLES`. */
+// prettier-ignore
+const THEMES: [id: string, name: string, types?: readonly HomeRow['type'][]][] = [
+  ['christmas', 'Christmas'],
+  ['christmas-family', 'Christmas with the kids'],
+  ['halloween', 'Halloween'],
+  ['halloween-family', 'Halloween with the kids'],
+  ['romcoms', 'Rom-coms'],
+  ['feelgood', 'Feel-good'],
+  ['oscars', 'Oscar winners'],
+  ['superheroes', 'Superheroes'],
+  ['heists', 'Heists'],
+  ['time-travel', 'Time travel'],
+  ['space', 'Space'],
+  ['zombies', 'Zombies'],
+  ['vampires', 'Vampires'],
+  ['spies', 'Spies'],
+  ['true-stories', 'True stories'],
+  ['twists', 'Plot twists'],
+  ['disasters', 'Disasters'],
+  ['monsters', 'Monsters'],
+  ['sports', 'Sports'],
+  ['musicals', 'Musicals'],
+  ['martial-arts', 'Martial arts'],
+  ['survival', 'Survival'],
+  ['dystopia', 'Dystopia'],
+  ['high-school', 'High school'],
+  ['courtroom', 'Courtroom'],
+  ['whodunits', 'Whodunits'],
+  ['gangsters', 'Gangsters'],
+  ['star-wars', 'Star Wars'],
+  ['marvel', 'Marvel Cinematic Universe'],
+  ['james-bond', 'James Bond'],
+  ['harry-potter', 'Harry Potter'],
+  ['middle-earth', 'Middle-earth'],
+  ['fast-furious', 'Fast & Furious'],
+  ['disney-classics', 'Disney classics'],
+  ['dutch', 'Dutch', TYPES],
+  ['sitcoms', 'Sitcoms', ['series']],
+  ['miniseries', 'Miniseries', ['series']],
+  ['british-crime', 'British crime', ['series']],
+  ['nordic-crime', 'Nordic crime', ['series']],
+];
+
 export const HOME_ROWS: HomeRow[] = [
   ...pair('popular', 'Popular', { from: 'popular' }),
   ...pair('new', 'New', { from: 'new' }),
   ...pair('rated', 'Highly rated', { from: 'rated' }),
+  ...THEMES.flatMap(([id, name, types = ['movie']]) =>
+    pair(id, name, { from: 'theme' }, types)
+  ),
   ...GENRES.flatMap(([id, genre, name, types]) => [
     ...pair(id, name, { from: 'popular', genre }, types),
     ...pair(

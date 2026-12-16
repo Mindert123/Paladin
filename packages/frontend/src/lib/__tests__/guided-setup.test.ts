@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { StatusResponse, UserData } from '@aiostreams/core';
 import { SERVICE_DETAILS } from '../../../../core/src/utils/constants';
 import { homeRow } from '../../../../core/src/utils/home-rows';
+import { homeEntries, isCollection } from '../../../../core/src/utils/nuvio';
 import { NUVIO_REGIONS } from '../../../../core/src/utils/nuvio-services';
 import {
   LAYOUTS,
@@ -13,6 +14,7 @@ import {
   applyAnswers,
   indexerOption,
   waysWithoutAccount,
+  withCatalogs,
   withLayout,
   type Answers,
 } from '../guided-setup';
@@ -296,11 +298,28 @@ describe('ready-made layouts', () => {
     expect(films.presets[0].options.resources).toEqual(['stream']);
     expect(types(films)).toEqual(['torrentio', 'custom', 'home-rows']);
 
+    const off = {
+      ...films,
+      catalogModifications: films.catalogModifications!.map((m) => ({
+        ...m,
+        enabled: false,
+      })),
+    };
+    const again = withLayout(off, pick('films'), 'NL', settings);
+    expect(again.catalogModifications!.map((m) => m.enabled)).toEqual([
+      ...pick('films')
+        .titles('NL')
+        .map(() => true),
+      false,
+    ]);
+
     const next = withLayout(films, pick('series'), 'NL', settings);
     expect(ids(next)).toEqual([...pick('series').titles('NL'), 'mine']);
     expect(types(next)).toEqual(types(films));
 
-    const both = withLayout(films, pick('kids'), 'NL', settings, true);
+    const both = withLayout(films, pick('kids'), 'NL', settings, {
+      keep: true,
+    });
     expect(ids(both)).toEqual([
       'mine',
       ...pick('films').titles('NL'),
@@ -336,5 +355,67 @@ describe('ready-made layouts', () => {
           for (const folder of folders)
             expect(folder.sources.length, folder.title).toBeGreaterThan(0);
         }
+  });
+});
+
+describe('adding catalogs', () => {
+  const start = {
+    presets: [
+      { type: 'custom', instanceId: '001', enabled: true, options: {} },
+    ],
+    catalogModifications: [
+      { id: '001xxxx.on', type: 'movie' },
+      { id: '001xxxx.off', type: 'movie', enabled: false },
+      { id: '001xxxx.hidden', type: 'movie', onlyOnDiscover: true },
+    ],
+    nuvioCollections: [
+      { id: 'top', title: 'Top', folders: [], pinToTop: true },
+      { id: 'mid', title: 'Mid', folders: [], before: '001xxxx.off-movie' },
+    ],
+  } as unknown as UserData;
+  const order = (data: UserData) =>
+    homeEntries(data).map((e) => (isCollection(e) ? e.id : e.id.split('.')[1]));
+
+  it('puts them below what is pinned, and on', () => {
+    const next = withCatalogs(
+      start,
+      ['new-movies', 'comedy-series'],
+      ['001xxxx.hidden-movie', '001xxxx.off-movie'],
+      settings
+    );
+    expect(order(next)).toEqual([
+      'top',
+      'new-movies',
+      'comedy-series',
+      'off',
+      'hidden',
+      'on',
+      'mid',
+    ]);
+    const [, , off, hidden] = next.catalogModifications!;
+    expect(off.enabled).toBe(true);
+    expect(hidden.onlyOnDiscover).toBe(false);
+    expect(next.presets[1]).toMatchObject({
+      type: 'home-rows',
+      enabled: true,
+      options: { rows: ['new-movies', 'comedy-series'] },
+    });
+    // The catalog below Mid went up, so it is above the next one, or last.
+    expect(next.nuvioCollections![1].before).toBeUndefined();
+  });
+
+  it('keeps the rows there are, without those of a turned-off addon', () => {
+    const one = withCatalogs(start, ['new-movies'], [], settings);
+    const two = withCatalogs(one, ['new-series'], [], settings);
+    expect(two.presets[1].options.rows).toEqual(['new-movies', 'new-series']);
+    expect(order(two).slice(0, 3)).toEqual(['top', 'new-series', 'new-movies']);
+
+    const off = {
+      ...one,
+      presets: one.presets.map((p) => ({ ...p, enabled: p.type === 'custom' })),
+    };
+    const again = withCatalogs(off, ['new-series'], [], settings);
+    expect(again.presets[1].options.rows).toEqual(['new-series']);
+    expect(order(again)).not.toContain('new-movies');
   });
 });

@@ -255,6 +255,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   excludeCinemaFilms: { label: 'Hide Films Without Sources', group: 'misc', type: 'scalar', page: 'home-layout', sectionId: 'catalogTitles', keywords: ['cinema', 'unreleased', 'available'] },
   mergedCatalogs: { label: 'Merged Catalogs', group: 'misc', type: 'scalar', page: 'home-layout', sectionId: 'catalogs' },
   nuvioCollections: { label: 'Home Layout', group: 'misc', type: 'scalar', page: 'home-layout', keywords: ['nuvio', 'collections', 'folders', 'home', 'covers'] },
+  homeLanguage: { label: 'Home Screen Language', group: 'misc', type: 'scalar', page: 'home-layout', sectionId: 'catalogTitles', keywords: ['language', 'translate', 'titles', 'names', 'layout'] },
   nuvioBadgePacks: { label: 'Nuvio Badge Packs', group: 'misc', type: 'scalar', page: 'badges', keywords: ['badges', 'logos', 'tags', 'quality'] },
   subtitleTranslation: { label: 'Subtitle Translation', group: 'misc', type: 'scalar', page: 'subtitles', keywords: ['subtitles', 'translate', 'ai', 'gemini', 'openai', 'languages'] },
   subtitleTranslationKey: { label: 'Subtitle Translation API Key', group: 'misc', type: 'scalar', page: 'subtitles', sectionId: 'subtitleTranslation', keywords: ['subtitles', 'translate', 'key'] },

@@ -143,7 +143,7 @@ function HomeLayoutPage() {
       <Group title="On your home screen">
         <HomeLayout />
       </Group>
-      <Group title="Films and posters">
+      <Group title="Titles and posters">
         <CatalogTitles />
         <PosterServices />
       </Group>

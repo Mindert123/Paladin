@@ -1275,6 +1275,11 @@ export const UserDataSchema = z.object({
   upstreamCatalogOrder: z.array(z.string()).optional(), // addon instance ids whose catalogs keep the addon's order within their positions
   mergedCatalogs: z.array(MergedCatalog).optional(),
   nuvioCollections: z.array(NuvioCollection).max(50).optional(),
+  /** What titles on the home screen are in, as TMDB has it. English when left out. */
+  homeLanguage: z
+    .string()
+    .regex(/^[a-z]{2}(-[A-Z]{2})?$/)
+    .optional(),
   nuvioBadgePacks: z.array(NuvioBadgePack).max(10).optional(),
   /** Subtitles translated by an AI service with OpenAI's API. */
   subtitleTranslation: z

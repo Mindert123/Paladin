@@ -15,10 +15,12 @@ const PAGE = 20;
 
 /**
  * Whether the rows of streaming services go through Paladin. Nuvio can ask TMDB
- * for them itself, but then no poster service gets to see them.
+ * for them itself, but then no poster service gets to see them, and they are in
+ * the language the app is set to.
  */
 export const servesServiceRows = (userData: UserData): boolean =>
-  hasPosterService(userData) && !!tmdbFor(userData);
+  (hasPosterService(userData) || !!userData.homeLanguage) &&
+  !!tmdbFor(userData);
 
 /** Every row of a streaming service on the home screen, as the manifest has it. */
 export function serviceRowCatalogs(userData: UserData): Manifest['catalogs'] {
@@ -87,6 +89,7 @@ export async function getServiceRow(
     mediaType === 'movie' ? 'primary_release_date' : 'first_air_date';
   const params = {
     sort_by: sortBy,
+    language: userData.homeLanguage,
     with_genres: filters.withGenres,
     [`${date}.gte`]: filters.releaseDateGte,
     [`${date}.lte`]: filters.releaseDateLte,

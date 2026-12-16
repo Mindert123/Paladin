@@ -11,6 +11,7 @@ import {
   LuFolders,
   LuTrash2,
 } from 'react-icons/lu';
+import { useUserData } from '@/context/userData';
 import { nuvioFolderArt } from '../../../../../core/src/utils/nuvio-services';
 import { Grip } from '../../shared/sortable-rows';
 
@@ -44,9 +45,10 @@ export function CollectionRow({
     transition,
     isDragging,
   } = useSortable({ id });
+  const { homeLanguage } = useUserData().userData;
   const { title, folders } = collection;
   const covers = folders.flatMap(
-    (folder) => nuvioFolderArt(folder).coverImageUrl ?? []
+    (folder) => nuvioFolderArt(folder, homeLanguage).coverImageUrl ?? []
   );
   const button = (
     label: string,

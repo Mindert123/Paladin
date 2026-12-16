@@ -9,6 +9,7 @@ import {
   makeRequest,
   type HomeRow,
 } from '../../utils/index.js';
+import { THEMED_TITLES } from './themed-titles.js';
 
 const logger = createLogger('home-rows');
 
@@ -53,6 +54,16 @@ const cinemeta = (type: string, list: string, genre?: string, page = 0) => {
   return `${appConfig.presets.cinemeta.url[0]}/catalog/${type}/${[list, extras.join('&')].filter(Boolean).join('/')}.json`;
 };
 
+/** A title by its IMDb id. One that can't be read is left out. */
+async function title(type: string, id: string): Promise<Title | undefined> {
+  const response = await makeRequest(
+    `${appConfig.presets.cinemeta.url[0]}/meta/${type}/${id}.json`,
+    { timeout: 15000, ignoreRecursion: true }
+  );
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return ((await response.json()) as { meta?: Title }).meta;
+}
+
 const pages = (count: number) => Array.from({ length: count }, (_, i) => i);
 const years = (from: number, count: number) =>
   Array.from({ length: count }, (_, i) => String(from + i));
@@ -61,8 +72,18 @@ const yearOf = (title: Title) => parseInt(String(title.releaseInfo), 10);
 const byPopularity = (a: Title, b: Title) =>
   (b.popularity ?? 0) - (a.popularity ?? 0);
 
-async function fetchTitles({ type, source }: HomeRow): Promise<Title[]> {
+async function fetchTitles({ id, type, source }: HomeRow): Promise<Title[]> {
   switch (source.from) {
+    case 'theme': {
+      const ids = THEMED_TITLES[id].trim().split(/\s+/);
+      const found = await Promise.allSettled(ids.map((i) => title(type, i)));
+      const known = found.flatMap((f) =>
+        f.status === 'fulfilled' ? (f.value ?? []) : []
+      );
+      // Half a list would stay for hours, so rather none and try again.
+      if (known.length < ids.length / 2) throw new Error('titles are missing');
+      return known;
+    }
     case 'popular':
       return all(pages(4).map((p) => cinemeta(type, 'top', source.genre, p)));
     case 'rated':
@@ -143,7 +164,12 @@ async function contents(row: HomeRow): Promise<MetaPreview[]> {
     pending = fetchTitles(row)
       .then(async (found) => {
         const metas = tidy(found, row.type);
-        if (metas.length) await cache.set(row.id, metas, 6 * HOURS);
+        if (metas.length)
+          await cache.set(
+            row.id,
+            metas,
+            (row.source.from === 'theme' ? 72 : 6) * HOURS
+          );
         return metas;
       })
       .finally(() => building.delete(row.id));

@@ -23,6 +23,7 @@ const count = (n: number, one: string) =>
 /** The folders on the user's own home screen, or what they could be. */
 function Covers({ folders }: { folders: NuvioFolder[] }) {
   const { setPage } = useMenu();
+  const { homeLanguage } = useUserData().userData;
   const own = folders.length > 0;
   return (
     <div className="space-y-3">
@@ -33,7 +34,7 @@ function Covers({ folders }: { folders: NuvioFolder[] }) {
         className="grid w-full grid-cols-3 gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-white/40 sm:gap-3"
       >
         {(own ? folders : EXAMPLE).slice(0, COVERS).map((folder, i) => {
-          const cover = nuvioFolderArt(folder).coverImageUrl;
+          const cover = nuvioFolderArt(folder, homeLanguage).coverImageUrl;
           return (
             <span
               key={`${folder.id}-${i}`}

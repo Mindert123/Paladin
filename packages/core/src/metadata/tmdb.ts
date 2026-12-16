@@ -959,6 +959,25 @@ export class TMDBMetadata {
     );
   }
 
+  /** A movie or show by its IMDb id, in a language TMDB has. */
+  public findByImdbId = async (
+    imdbId: string,
+    language: string
+  ): Promise<TMDBTitle | undefined> => {
+    const json = await this.getJson(`/find/${imdbId}`, {
+      external_source: 'imdb_id',
+      language,
+    });
+    const { movie_results, tv_results } = (json ?? {}) as Record<
+      string,
+      unknown
+    >;
+    return (
+      titlesOf({ results: movie_results ?? [] }, 'movie')[0] ??
+      titlesOf({ results: tv_results ?? [] }, 'tv')[0]
+    );
+  };
+
   /** The IMDb id of a movie or show, for meta addons that only take those. */
   public async getImdbId(
     mediaType: 'movie' | 'tv',

@@ -6,12 +6,27 @@ import {
   HOME_ROWS_HASH,
 } from '../../utils/index.js';
 import { HomeRows, tidy } from './index.js';
+import { THEMED_TITLES } from './themed-titles.js';
 
 describe('home rows', () => {
   it('have an id of their own, that fits in an address', () => {
     assert.equal(new Set(HOME_ROWS.map((r) => r.id)).size, HOME_ROWS.length);
     for (const { id } of HOME_ROWS) assert.match(id, /^[a-z0-9-]+$/);
     assert.equal(HOME_ROWS_HASH, getSimpleTextHash('').slice(0, 4));
+  });
+
+  it('around a theme have titles, each one once', () => {
+    const themed = HOME_ROWS.filter((r) => r.source.from === 'theme');
+    assert.deepEqual(
+      themed.map((r) => r.id).sort(),
+      Object.keys(THEMED_TITLES).sort()
+    );
+    for (const { id } of themed) {
+      const ids = THEMED_TITLES[id].trim().split(/\s+/);
+      for (const title of ids) assert.match(title, /^tt\d{7,8}$/, id);
+      assert.equal(new Set(ids).size, ids.length, id);
+      assert.ok(ids.length >= 8, id);
+    }
   });
 
   it('are listed in the order asked for, without unknown ones', () => {

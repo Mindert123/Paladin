@@ -4,6 +4,7 @@ import type {
   CatalogModification,
   NuvioCollection,
   NuvioFolder,
+  UserData,
 } from '@aiostreams/core';
 import { useInView } from 'motion/react';
 import { StaticTabs } from '@aiostreams/ui/tabs';
@@ -87,10 +88,11 @@ const HERO_HEIGHT = 0.55;
 
 /** Settings that change which titles or posters the saved configuration gives. */
 const SHOWS =
-  /^(presets|tmdb|catalogMod|mergedCat|excludeCinema)|poster|rpdb|aioratings/i;
+  /^(presets|tmdb|catalogMod|mergedCat|excludeCinema|homeLang)|poster|rpdb|aioratings/i;
 
 type HomeConfig = Parameters<typeof nuvioCatalogs>[0] &
-  Parameters<typeof homeEntries>[0];
+  Parameters<typeof homeEntries>[0] &
+  Pick<UserData, 'homeLanguage'>;
 
 interface Focus {
   title: string;
@@ -106,6 +108,8 @@ const DeviceContext = React.createContext<{
   /** A length in dp, as a share of the screen's width. */
   dp: (n: number) => string;
   focus: (focus: Focus) => void;
+  /** Of the covers. */
+  language?: string;
 }>({ device: 'tv', dp: String, focus: () => {} });
 
 const typeName = (type: string) =>
@@ -130,9 +134,10 @@ const focusOf = (meta: PreviewMeta): Focus => ({
 
 const focusOfFolder = (
   folder: NuvioFolder,
-  collection: NuvioCollection
+  collection: NuvioCollection,
+  language: string | undefined
 ): Focus => {
-  const art = nuvioFolderArt(folder);
+  const art = nuvioFolderArt(folder, language);
   return {
     // Hiding the title hides it here too.
     title: folder.hideTitle ? '' : folder.title,
@@ -607,9 +612,9 @@ function FolderTile({
   collection: NuvioCollection;
   onOpen: () => void;
 }) {
-  const { device, dp, focus } = React.useContext(DeviceContext);
+  const { device, dp, focus, language } = React.useContext(DeviceContext);
   const [focused, setFocused] = React.useState(false);
-  const art = nuvioFolderArt(folder);
+  const art = nuvioFolderArt(folder, language);
   const sizes = DEVICES[device];
   const tv = device === 'tv';
   // Nuvio's phone app plays the GIF in place of the cover; TV only on focus.
@@ -646,7 +651,7 @@ function FolderTile({
       onMouseMove={focusOnMove}
       onFocus={() => {
         setFocused(true);
-        focus(focusOfFolder(folder, collection));
+        focus(focusOfFolder(folder, collection, language));
       }}
       onBlur={() => setFocused(false)}
     >
@@ -945,7 +950,9 @@ export function NuvioPreview({
     folder: NuvioFolder;
   } | null>(null);
   const [focus, setFocus] = React.useState<Focus | null>(
-    focused ? focusOfFolder(focused.folder, focused.collection) : null
+    focused
+      ? focusOfFolder(focused.folder, focused.collection, home.homeLanguage)
+      : null
   );
   const screen = React.useRef<HTMLDivElement>(null);
   // Where the home screen starts, or continues after leaving a folder.
@@ -974,8 +981,9 @@ export function NuvioPreview({
       dp: (n: number) =>
         `max(${((n * 100) / width).toFixed(3)}cqw, ${device === 'tv' ? n * 0.75 : 0}px)`,
       focus: setFocus,
+      language: home.homeLanguage,
     }),
-    [device, width]
+    [device, width, home.homeLanguage]
   );
 
   const rowOf = (catalog: CatalogModification) => ({

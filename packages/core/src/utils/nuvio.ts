@@ -139,7 +139,7 @@ export function homeAnchors(
  * `serveRows` makes the addon answer for streaming services, instead of TMDB.
  */
 export function toNuvioJson(
-  userData: CatalogFields & Pick<UserData, 'nuvioCollections'>,
+  userData: CatalogFields & Pick<UserData, 'homeLanguage' | 'nuvioCollections'>,
   addonId: string,
   baseUrl: string,
   serveRows = false
@@ -190,7 +190,7 @@ export function toNuvioJson(
       id: folder.id,
       title: folder.title,
       coverEmoji: folder.coverEmoji,
-      ...nuvioFolderArt(folder, baseUrl),
+      ...nuvioFolderArt(folder, userData.homeLanguage, baseUrl),
       focusGifEnabled: folder.focusGifEnabled ?? true,
       heroVideoUrl: folder.heroVideoUrl,
       tileShape: folder.shape.toUpperCase(),

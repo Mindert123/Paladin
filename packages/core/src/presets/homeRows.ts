@@ -41,7 +41,7 @@ export class HomeRowsPreset extends Preset {
       USER_AGENT: appConfig.http.defaultUserAgent,
       SUPPORTED_SERVICES: [],
       DESCRIPTION:
-        'Rows for your home screen: popular, new and highly rated titles, genres, decades, streaming services and anime. No key needed.',
+        'Rows for your home screen: popular, new and highly rated titles, themes such as Christmas, genres, decades, streaming services and anime. No key needed.',
       OPTIONS: options,
       SUPPORTED_STREAM_TYPES: [],
       SUPPORTED_RESOURCES: supportedResources,

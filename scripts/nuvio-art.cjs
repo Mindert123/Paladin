@@ -3,7 +3,8 @@
 // Needs Edge or Chrome: BROWSER="C:/path/to/msedge.exe" node scripts/nuvio-art.cjs
 // To add a service: add it to C and MOVE below, and to NUVIO_SERVICES in core.
 // `node scripts/nuvio-art.cjs themes` draws the folders in THEMES instead, which
-// are NUVIO_THEMES in core and don't move.
+// are NUVIO_THEMES in core and don't move. `names` draws those in the languages of
+// home-names in core.
 const fs = require('fs'),
   os = require('os'),
   path = require('path');
@@ -217,14 +218,19 @@ const hero = (c, file) =>
     .webp({ quality: 92, smartSubsample: true })
     .toFile(file);
 
-async function themes() {
-  const ids = Object.keys(THEMES);
+/** Two pages with a tile for every theme: the covers, and only the names. */
+function shotThemes(ids, called = (name) => name) {
   const lu = need('react-icons/lu');
   const html = (bare) =>
     `<!doctype html><meta charset=utf-8><style>body{margin:0;width:3840px;display:grid;grid-template-columns:repeat(6,640px)}.c{position:relative;width:640px;height:360px;overflow:hidden;color:#fff}svg{position:absolute;right:-46px;top:-34px;opacity:.2}span{position:absolute;left:40px;bottom:34px;white-space:nowrap;font:700 62px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.025em}</style>${ids
       .map((id) => {
-        const [name, from, to, icon] = THEMES[id];
-        return `<div class="c"${bare ? '' : ` style="background:linear-gradient(150deg,${from},${to} 92%)"`}>${bare ? '' : S.renderToStaticMarkup(R.createElement(lu[icon], { size: 360, strokeWidth: 1.25 }))}<span${bare ? ` style="font-size:${Math.min(150, 1000 / name.length)}px"` : ''}>${name}</span></div>`;
+        const [english, from, to, icon] = THEMES[id];
+        const name = called(english);
+        const size = Math.min(
+          bare ? 150 : 62,
+          (bare ? 1000 : 1060) / name.length
+        );
+        return `<div class="c"${bare ? '' : ` style="background:linear-gradient(150deg,${from},${to} 92%)"`}>${bare ? '' : S.renderToStaticMarkup(R.createElement(lu[icon], { size: 360, strokeWidth: 1.25 }))}<span style="font-size:${size}px">${name}</span></div>`;
       })
       .join('')}`;
   for (const bare of [true, false]) {
@@ -235,20 +241,47 @@ async function themes() {
       '--default-background-color=00000000'
     );
   }
+}
+const cell = (file, i) => s(`${out}/${file}`).extract(at(i));
+const drawName = async (i, file) =>
+  s(await cell('true.png', i).png().toBuffer())
+    .trim()
+    .png({ compressionLevel: 9, palette: true })
+    .toFile(file);
+
+async function themes() {
+  const ids = Object.keys(THEMES);
+  shotThemes(ids);
   for (const [i, id] of ids.entries()) {
-    const cell = (file) => s(`${out}/${file}`).extract(at(i));
-    await cell('false.png')
+    await cell('false.png', i)
       .removeAlpha()
       .png({ compressionLevel: 9 })
       .toFile(`${target}${id}.png`);
-    await s(await cell('true.png').png().toBuffer())
-      .trim()
-      .png({ compressionLevel: 9, palette: true })
-      .toFile(`${target}${id}-logo.png`);
+    await drawName(i, `${target}${id}-logo.png`);
     await hero(THEMES[id][1], `${target}${id}-hero.webp`);
   }
   fs.rmSync(out, { recursive: true, force: true });
   console.log(`Drew ${ids.length} themes`);
+}
+
+/** The themes in every other language. Studios have the same name everywhere. */
+async function names() {
+  const { HOME_NAME_LANGUAGES, homeName } =
+    await import('../packages/core/src/utils/home-names.ts');
+  const ids = Object.keys(THEMES);
+  const named = ids.slice(0, ids.indexOf('pixar'));
+  for (const language of HOME_NAME_LANGUAGES) {
+    shotThemes(named, (name) => homeName(name, language));
+    for (const [i, id] of named.entries()) {
+      await cell('false.png', i)
+        .removeAlpha()
+        .webp({ quality: 88, smartSubsample: true })
+        .toFile(`${target}${id}.${language}.webp`);
+      await drawName(i, `${target}${id}-logo.${language}.png`);
+    }
+  }
+  fs.rmSync(out, { recursive: true, force: true });
+  console.log(`Drew ${named.length} themes in other languages`);
 }
 
 const at = (i) => ({
@@ -307,4 +340,4 @@ async function services() {
   console.log(`Drew ${keys.length} services`);
 }
 
-(process.argv[2] === 'themes' ? themes : services)();
+(({ themes, names })[process.argv[2]] ?? services)();

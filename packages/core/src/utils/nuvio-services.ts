@@ -203,15 +203,27 @@ export function nuvioServiceRegion(
   return !regions || regions.includes(region) ? region : regions[0];
 }
 
-/** The artwork of a folder: its own, or what `baseUrl` has for its service. */
-export function nuvioFolderArt(folder: NuvioFolder, baseUrl = '') {
+/**
+ * The artwork of a folder: its own, or what `baseUrl` has for its service. The
+ * name of a theme is on its cover, so that is drawn in every language.
+ */
+export function nuvioFolderArt(
+  folder: NuvioFolder,
+  language: string | undefined,
+  baseUrl = ''
+) {
   const theme = nuvioTheme(folder.service);
+  const base = language?.slice(0, 2);
+  // A studio is called the same everywhere.
+  const of =
+    base && base !== 'en' && theme && !theme.movie?.company ? `.${base}` : '';
   const made = (file: string) =>
     (theme ?? nuvioService(folder.service)) &&
     `${baseUrl}/assets/nuvio/${folder.service}${file}`;
   const label = !!folder.coverEmoji && !folder.coverImageUrl;
   const coverImageUrl =
-    folder.coverImageUrl ?? (label ? undefined : made('.png'));
+    folder.coverImageUrl ??
+    (label ? undefined : made(of ? `${of}.webp` : '.png'));
   return {
     coverImageUrl,
     focusGifUrl:
@@ -221,7 +233,7 @@ export function nuvioFolderArt(folder: NuvioFolder, baseUrl = '') {
           (folder.focusGifUrl ??
           (label || theme || folder.coverImageUrl ? undefined : made('.gif'))),
     heroBackdropUrl: folder.heroBackdropUrl ?? made('-hero.webp'),
-    titleLogoUrl: folder.titleLogoUrl ?? made('-logo.png'),
+    titleLogoUrl: folder.titleLogoUrl ?? made(`-logo${of}.png`),
   };
 }
 

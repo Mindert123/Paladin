@@ -62,7 +62,9 @@ export function NuvioInstall({ manifestUrl, variantSelector }: InstallProps) {
   const { setPage } = useMenu();
   const folders = (userData.nuvioCollections ?? []).flatMap((c) => c.folders);
   const covers = folders
-    .map((folder) => nuvioFolderArt(folder).coverImageUrl)
+    .map(
+      (folder) => nuvioFolderArt(folder, userData.homeLanguage).coverImageUrl
+    )
     .filter(Boolean)
     .slice(0, COVERS);
   const packs = userData.nuvioBadgePacks ?? [];

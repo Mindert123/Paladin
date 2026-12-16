@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.0 (2026-12-16)
+
+- **Add catalogs** on the Home Layout page: choose rows of titles from a list, or catalogs of your addons that are not
+  on your home screen yet.
+- **40 themed catalogs**, without a key: Christmas, Halloween, Oscar winners, superheroes, heists, time travel, true
+  stories, Star Wars, James Bond, Disney classics, sitcoms, miniseries and more.
+- **A language for your home screen**, next to the country in the ready-made layouts and on the Home Layout page. It
+  changes the names of rows, collections and folders, and the covers with a name on them, in English and ten other
+  languages. With a TMDB key, titles, descriptions and posters follow. Push your layout to Nuvio again afterwards.
+
 ## 1.6.0 (2026-12-16)
 
 - **Your poster service in folders of streaming services.** With a poster service and a TMDB key, Paladin lists those
@@ -23,8 +33,8 @@
   profile uses. The list is kept as it was before each change, so you can undo it.
 - **Ready-made home layouts** come with rows of titles that fit them, with your streaming services on top. The rows need
   no key or other addon. "Discover" is gone.
-- **Films you can't watch yet** are left out of your catalogs. New films are looked up, so one that is in cinemas but also
-  out at home stays. Turn it off on the Catalogs page.
+- **Films you can't watch yet** are left out of your catalogs. New films are looked up, so one that is in cinemas but
+  also out at home stays. Turn it off on the Catalogs page.
 - **Trailers** are left out of the streams of a film. Turn it off under Filters, Miscellaneous.
 - Torrentio no longer puts a TorBox row on the home screen of new setups.
 - Subtitles: says when no language is chosen, and which setting of Nuvio hides translations.
@@ -86,5 +96,5 @@ The first version of Paladin as a project of its own, based on AIOStreams 2.39.2
 - **Nuvio**: one page to install the addon, the layout and the badges. Sign in to your Nuvio account to push the addon,
   your home layout and the order of the rows to the profiles you pick, and again after you save a change.
 - **Settings**: the `AIOSTREAMS_` variables, such as `AIOSTREAMS_AUTH`, are now `PALADIN_`. The old names keep working.
-- Removed: the Jellyfin and Profiles pages (the Jellyfin server is off by default), the AIOStreams app, its documentation
-  site, update checks and community site, and the Seanime and Aniyomi extensions.
+- Removed: the Jellyfin and Profiles pages (the Jellyfin server is off by default), the AIOStreams app, its
+  documentation site, update checks and community site, and the Seanime and Aniyomi extensions.

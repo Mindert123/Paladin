@@ -12,6 +12,7 @@ import { createPosterService } from '../poster/index.js';
 import { getAddonName } from '../utils/general.js';
 import { shuffled } from '../utils/shuffle.js';
 import { withoutCinemaFilms } from './films-at-home.js';
+import { inHomeLanguage } from './localized-titles.js';
 import type {
   MetaPreview,
   MergedCatalog,
@@ -348,6 +349,9 @@ export async function applyCatalogModifications(
   } else if (applyReverse) {
     catalog = catalog.reverse();
   }
+
+  // Before the posters, as a poster service goes over those of a language.
+  catalog = await inHomeLanguage(ctx.userData, catalog);
 
   const applyPosterService = modification?.usePosterService === true;
   catalog = await applyPosterModifications(

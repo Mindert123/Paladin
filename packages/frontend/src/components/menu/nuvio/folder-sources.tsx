@@ -18,6 +18,8 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { LuGripVertical, LuSlidersHorizontal, LuX } from 'react-icons/lu';
+import { useUserData } from '@/context/userData';
+import { homeName } from '../../../../../core/src/utils/home-names';
 import { catalogKey } from '../addons/_components/catalog-order';
 import {
   ItemActions,
@@ -290,6 +292,7 @@ export function FolderSources({
   onChange: (sources: FolderSource[]) => void;
 }) {
   const { sources } = folder;
+  const { homeLanguage } = useUserData().userData;
   const rows = useSortableRows(sources, onChange);
   const genres = useGenres();
   const genresOf = (c: CatalogModification | undefined) =>
@@ -302,11 +305,17 @@ export function FolderSources({
     const listed = new Set(
       folder.sources.map((s) => ('service' in s ? s.title : ''))
     );
-    const ofService = (own: boolean) =>
-      NUVIO_SERVICES.filter((s) => (s.id === folder.service) === own)
-        .flatMap(nuvioServiceRows)
+    const addableOf = (all: NuvioServiceSource[]) =>
+      all
+        .map((row) => ({ ...row, title: homeName(row.title, homeLanguage) }))
         .filter((row) => !listed.has(row.title))
         .map((row): [string, FolderSource] => [row.title, row]);
+    const ofService = (own: boolean) =>
+      addableOf(
+        NUVIO_SERVICES.filter((s) => (s.id === folder.service) === own).flatMap(
+          nuvioServiceRows
+        )
+      );
     return new Map<string, FolderSource>([
       ...ofService(true),
       ...catalogs.map((c): [string, FolderSource] => [
@@ -315,12 +324,10 @@ export function FolderSources({
           .join(' · '),
         { id: c.id, type: c.type },
       ]),
-      ...NUVIO_THEMES.flatMap(nuvioThemeRows)
-        .filter((row) => !listed.has(row.title))
-        .map((row): [string, FolderSource] => [row.title, row]),
+      ...addableOf(NUVIO_THEMES.flatMap(nuvioThemeRows)),
       ...ofService(false),
     ]);
-  }, [folder.service, folder.sources, catalogs]);
+  }, [folder.service, folder.sources, catalogs, homeLanguage]);
 
   return (
     <section className="space-y-3">

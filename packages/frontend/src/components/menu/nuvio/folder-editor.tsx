@@ -1,5 +1,6 @@
 import React from 'react';
 import type { CatalogModification, NuvioFolder } from '@aiostreams/core';
+import { useUserData } from '@/context/userData';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { Popover } from '@aiostreams/ui/popover';
 import { Select } from '@aiostreams/ui/select';
@@ -170,7 +171,8 @@ function LiveHeader({
   count: number;
   onPreview: () => void;
 }) {
-  const art = nuvioFolderArt(folder);
+  const { homeLanguage } = useUserData().userData;
+  const art = nuvioFolderArt(folder, homeLanguage);
   const backdrop = art.heroBackdropUrl ?? art.coverImageUrl;
   const tile = art.focusGifUrl ?? art.coverImageUrl;
   return (

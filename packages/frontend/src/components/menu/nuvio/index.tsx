@@ -10,6 +10,7 @@ import { useMenu } from '@/context/menu';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { MAX_COLLECTIONS, withLayout } from '@/lib/guided-setup';
+import { withHomeLanguage } from '@/lib/home-language';
 import {
   CatalogSettingsCard,
   entryKey,
@@ -21,9 +22,10 @@ import {
 import { useCatalogList } from '../addons/_components/use-catalog-list';
 import { SettingsCard } from '../../shared/settings-card';
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
+import { AddCatalogs } from './add-catalogs';
 import { CollectionEditor } from './collection-editor';
 import { CollectionRow } from './collection-row';
-import { LayoutPicker } from './layout-picker';
+import { LanguageSelect, LayoutPicker } from './layout-picker';
 import { newId, ownRegion, type Layout } from './layouts';
 import { LayoutImport, LocalAddressAlert } from './nuvio-link';
 import { NuvioPreview } from './preview';
@@ -44,6 +46,7 @@ export function HomeLayout() {
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [previewing, setPreviewing] = React.useState(false);
   const [picking, setPicking] = React.useState(false);
+  const [adding, setAdding] = React.useState(false);
   const [picked, setPicked] = React.useState<Layout>();
 
   const write = (next: NuvioCollection[]) =>
@@ -63,6 +66,11 @@ export function HomeLayout() {
   const [region, setRegion] = React.useState(
     () => collections.find((c) => c.region)?.region ?? ownRegion()
   );
+  const [language, setLanguage] = React.useState('en');
+  const pick = () => {
+    setLanguage(userData.homeLanguage ?? 'en');
+    setPicking(true);
+  };
   const remove = (collection: NuvioCollection) => {
     write(collections.filter((c) => c.id !== collection.id));
     toast.success(`${collection.title} is removed`, {
@@ -75,9 +83,10 @@ export function HomeLayout() {
   };
   const apply = (layout: Layout, keep: boolean) => {
     if (!status) return;
-    const { nuvioCollections, presets, catalogModifications } = userData;
+    const { nuvioCollections, presets, catalogModifications, homeLanguage } =
+      userData;
     setUserData((prev) =>
-      withLayout(prev, layout, region, status.settings, keep)
+      withLayout(prev, layout, region, status.settings, { keep, language })
     );
     setOpenId(null);
     setPicking(false);
@@ -88,6 +97,7 @@ export function HomeLayout() {
           setUserData((prev) => ({
             ...prev,
             ...{ nuvioCollections, presets, catalogModifications },
+            homeLanguage,
           })),
       },
     });
@@ -123,13 +133,21 @@ export function HomeLayout() {
               size="sm"
               intent={collections.length ? 'gray-outline' : 'white'}
               leftIcon={<LuLayoutTemplate />}
-              onClick={() => setPicking(true)}
+              onClick={pick}
             >
               Ready-made layouts
             </Button>
             <Button
               size="sm"
               intent={collections.length ? 'white' : 'gray-outline'}
+              leftIcon={<FiPlus />}
+              onClick={() => setAdding(true)}
+            >
+              Add catalogs
+            </Button>
+            <Button
+              size="sm"
+              intent="gray-outline"
               leftIcon={<FiPlus />}
               disabled={collections.length >= MAX_COLLECTIONS}
               onClick={() =>
@@ -165,6 +183,9 @@ export function HomeLayout() {
           );
         }}
       />
+      {adding && (
+        <AddCatalogs region={region} onClose={() => setAdding(false)} />
+      )}
       <Modal
         open={picking}
         onOpenChange={setPicking}
@@ -198,6 +219,8 @@ export function HomeLayout() {
             region={region}
             onChange={setPicked}
             onRegion={setRegion}
+            language={language}
+            onLanguage={setLanguage}
           />
         </div>
       </Modal>
@@ -205,11 +228,17 @@ export function HomeLayout() {
   );
 }
 
-/** What is in the rows. */
+/** What the rows show, and in which language. */
 export function CatalogTitles() {
   const { userData, setUserData } = useUserData();
   return (
-    <SettingsCard id="catalogTitles" title="Films">
+    <SettingsCard id="catalogTitles" title="Titles">
+      <LanguageSelect
+        value={userData.homeLanguage}
+        onChange={(language) =>
+          setUserData((prev) => withHomeLanguage(prev, language))
+        }
+      />
       <Switch
         id="excludeCinemaFilms"
         side="right"

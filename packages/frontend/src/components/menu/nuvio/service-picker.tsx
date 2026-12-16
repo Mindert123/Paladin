@@ -9,6 +9,8 @@ import {
   nuvioServiceRegion,
   type NuvioService,
 } from '../../../../../core/src/utils/nuvio-services';
+import { useUserData } from '@/context/userData';
+import { folderIn } from '@/lib/home-language';
 import { serviceFolder } from './layouts';
 
 const regionName = (region: string) =>
@@ -29,6 +31,7 @@ export function ServicePicker({
   shape: NuvioFolder['shape'];
   onChange: (patch: Partial<NuvioCollection>) => void;
 }) {
+  const { homeLanguage } = useUserData().userData;
   const { folders } = collection;
   const region = collection.region ?? 'US';
   const here = (s: NuvioService) => nuvioServiceRegion(s, region) === region;
@@ -60,7 +63,10 @@ export function ServicePicker({
                   onChange({
                     folders: on
                       ? folders.filter((f) => f.service !== service.id)
-                      : [...folders, serviceFolder(service, shape)],
+                      : [
+                          ...folders,
+                          folderIn(serviceFolder(service, shape), homeLanguage),
+                        ],
                   })
                 }
                 className={cn(

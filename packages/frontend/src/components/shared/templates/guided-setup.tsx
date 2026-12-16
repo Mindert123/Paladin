@@ -387,12 +387,13 @@ export function GuidedSetup({
   const [previewing, setPreviewing] = useState(false);
   const layout = LAYOUTS.find((l) => l.id === saved?.layout);
   const region = saved?.region;
+  const language = saved?.language;
   const home = useMemo(
     () =>
       status && layout && region
-        ? withLayout(userData, layout, region, status.settings)
+        ? withLayout(userData, layout, region, status.settings, { language })
         : undefined,
-    [layout, region, status, userData]
+    [language, layout, region, status, userData]
   );
   if (!status) return null;
 
@@ -746,6 +747,8 @@ export function GuidedSetup({
             region={answers.region}
             onChange={({ id }) => set({ layout: id })}
             onRegion={(next) => set({ region: next })}
+            language={answers.language}
+            onLanguage={(next) => set({ language: next })}
           >
             <Pick
               group="home-layout"

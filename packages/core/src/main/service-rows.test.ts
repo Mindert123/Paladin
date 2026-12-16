@@ -79,10 +79,11 @@ describe('rows of streaming services', () => {
     ]);
   });
 
-  it('leaves them to Nuvio without a poster service', () => {
+  it('leaves them to Nuvio without a poster service or a language', () => {
     assert.equal(servesServiceRows(config), true);
     const plain = { ...config, posterService: 'none' } as UserData;
     assert.equal(servesServiceRows(plain), false);
     assert.deepEqual(serviceRowCatalogs(plain), []);
+    assert.equal(servesServiceRows({ ...plain, homeLanguage: 'nl' }), true);
   });
 });
