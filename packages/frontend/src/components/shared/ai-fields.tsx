@@ -19,11 +19,14 @@ export function AiFields({
   value: { baseUrl, model, key },
   onChange,
   language,
+  example = true,
 }: {
   value: AiAccount;
   onChange: (value: AiAccount) => void;
   /** To show an example in. */
   language?: string;
+  /** Shows translated lines after a check. */
+  example?: boolean;
 }) {
   const listId = useId();
   const service = aiService(baseUrl);
@@ -122,12 +125,13 @@ export function AiFields({
         label="API key"
         value={key}
         onValueChange={(key) => change({ key })}
-        verify={(apiKey) =>
-          verifyTranslation(
+        verify={async (apiKey) => {
+          const verdict = await verifyTranslation(
             { baseUrl, model, apiKey: apiKey || undefined },
             language
-          )
-        }
+          );
+          return verdict.ok && !example ? { ok: true } : verdict;
+        }}
         scope={`${baseUrl} ${model}`}
         optional={!service}
         disabled={!baseUrl.trim() || !model.trim()}

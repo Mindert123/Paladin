@@ -109,6 +109,8 @@ export const PasswordInput = React.forwardRef<
                   hasLeftAddon: !!leftAddon,
                   hasLeftIcon: !!leftIcon,
                 }),
+                // Keeps a long key clear of the eye.
+                'pe-12',
                 className
               )}
               disabled={basicFieldProps.disabled || basicFieldProps.readonly}

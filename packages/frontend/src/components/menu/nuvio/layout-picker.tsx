@@ -233,7 +233,7 @@ function Make({
         error={make.error?.message}
       />
       {asking && (!made || make.isError) && (
-        <AiFields value={ai} onChange={onAi} />
+        <AiFields value={ai} onChange={onAi} example={false} />
       )}
       <p className="text-sm text-[--muted]">
         It uses your own AI account, the same one that translates subtitles. It

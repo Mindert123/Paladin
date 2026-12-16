@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1 (2026-12-16)
+
+- Checking an AI key in the layout maker no longer shows the test for translated subtitles.
+- A long key no longer runs under the eye that shows it.
+
 ## 1.9.0 (2026-12-16)
 
 - **Make your own catalog**, under Add catalogs on the Home Layout page: from a public MDBList list, or by choosing
