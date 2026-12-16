@@ -1,8 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import type { CatalogModification, NuvioFolder } from '@aiostreams/core';
+import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { catalogKey } from '../addons/_components/catalog-order';
-import { nuvioService } from '../../../../../core/src/utils/nuvio-services';
+import {
+  nuvioService,
+  serviceRowId,
+} from '../../../../../core/src/utils/nuvio-services';
 
 export interface PreviewMeta {
   id: string;
@@ -45,7 +49,7 @@ function useSaved<T>(
   });
 }
 
-/** One row of titles: a catalog of this addon, or one Nuvio asks TMDB for. */
+/** One row of titles: a catalog of this addon, or a streaming service's. */
 export interface Source {
   title: string;
   /** Where the saved configuration answers for it. */
@@ -75,13 +79,9 @@ export function sourcesOf(
   const sources = folder.sources.flatMap((source): Source[] => {
     if ('service' in source) {
       if (!nuvioService(source.service)) return [];
-      const { title, ...query } = source;
-      const params = new URLSearchParams(
-        Object.entries({ ...query, region }).flatMap(([key, value]) =>
-          value ? [[key, String(value)]] : []
-        )
-      );
-      return [{ title, path: `nuvio/discover.json?${params}` }];
+      const type = source.type === 'movie' ? 'movie' : 'series';
+      const path = `catalog/${type}/${serviceRowId(source, region)}.json`;
+      return [{ title: source.title, path }];
     }
     const key = catalogKey(source);
     const catalog = catalogs.find((c) => catalogKey(c) === key);
@@ -93,6 +93,19 @@ export function sourcesOf(
 /** Width to height of a folder's tile. */
 export const ratioOf = (shape: NuvioFolder['shape']) =>
   shape === 'landscape' ? 16 / 9 : shape === 'square' ? 1 : 0.675;
+
+/** Whether there is a TMDB key, of this configuration or of the server. */
+export function useHasTmdb() {
+  const { userData } = useUserData();
+  const { status } = useStatus();
+  const server = status?.settings?.metadata?.tmdb;
+  return !!(
+    userData.tmdbApiKey ||
+    userData.tmdbAccessToken ||
+    server?.apiKey ||
+    server?.accessToken
+  );
+}
 
 /** Until the first save there is nothing to ask, so the preview shows blanks. */
 export function useMetas(source: Source | undefined) {

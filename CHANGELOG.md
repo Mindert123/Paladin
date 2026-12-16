@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.0 (2026-12-16)
+
+- **Your poster service in folders of streaming services.** With a poster service and a TMDB key, Paladin lists those
+  folders itself, instead of Nuvio asking TMDB. They then need Paladin to be online. Push your layout to Nuvio again, or
+  import it again, to use it. Without a poster service or a TMDB key nothing changes.
+
 ## 1.5.0 (2026-12-16)
 
 - **Home Layout and Catalogs are one page.** It lists everything on your home screen from top to bottom: collections and

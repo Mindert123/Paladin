@@ -23,7 +23,6 @@ import {
   MdSettings,
   MdVideoLibrary,
 } from 'react-icons/md';
-import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { fetchNuvioProfiles } from '@/lib/api';
 import { linkedAccountsQuery } from '@/lib/queries';
@@ -35,10 +34,12 @@ import {
   nuvioCatalogs,
 } from '../../../../../core/src/utils/nuvio';
 import { nuvioFolderArt } from '../../../../../core/src/utils/nuvio-services';
+import { hasPosterService } from '../../../../../core/src/utils/posters';
 import {
   catalogSource,
   ratioOf,
   sourcesOf,
+  useHasTmdb,
   useMetas,
   type PreviewMeta,
   type Source,
@@ -928,7 +929,6 @@ export function NuvioPreview({
   const home = config ?? userData;
   const collections = home.nuvioCollections ?? [];
   const catalogs = nuvioCatalogs(home);
-  const { status } = useStatus();
   const dialog = React.useRef<HTMLDialogElement>(null);
   React.useEffect(() => {
     dialog.current?.showModal();
@@ -997,19 +997,16 @@ export function NuvioPreview({
   const first = tv ? (watching[0] ?? top[0]?.[0]) : top[0]?.[0];
   const hero = (tv && focus) || (first ? focusOf(first) : null);
 
-  const tmdb = status?.settings?.metadata?.tmdb;
-  const noTmdb =
-    !userData.tmdbApiKey &&
-    !userData.tmdbAccessToken &&
-    !tmdb?.apiKey &&
-    !tmdb?.accessToken;
+  const hasTmdb = useHasTmdb();
   const note = !uuid
     ? 'Posters show once you have saved this configuration.'
-    : noTmdb &&
+    : !hasTmdb &&
         collections.some((c) =>
           c.folders.some((f) => f.sources.some((s) => 'service' in s))
         )
-      ? 'Streaming services show posters here once you add a TMDB key on the Services page. Nuvio doesn’t need one.'
+      ? hasPosterService(userData)
+        ? 'Add a TMDB key on the Services page to see streaming services here, and to use your poster service for them in Nuvio.'
+        : 'Streaming services show posters here once you add a TMDB key on the Services page. Nuvio doesn’t need one.'
       : changedFields.some((f) => SHOWS.test(f))
         ? 'Save to see the titles and posters of what you changed.'
         : 'Drawn smaller than on your TV, so more fits. Continue Watching shows example titles. The arrow keys work like a remote.';

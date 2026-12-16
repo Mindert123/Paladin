@@ -6,6 +6,7 @@ import { Select } from '@aiostreams/ui/select';
 import { KeyField, verifyWith } from '../../../shared/key-field';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { Switch } from '@aiostreams/ui/switch';
+import { useHasTmdb } from '../../nuvio/catalog-metas';
 import { nuvioCatalogs } from '../../../../../../core/src/utils/nuvio';
 import {
   hasPosterService,
@@ -21,6 +22,10 @@ export function PosterServices() {
   }, [has, setUserData]);
   const catalogs = nuvioCatalogs(userData);
   const using = catalogs.filter((c) => c.usePosterService).length;
+  const hasTmdb = useHasTmdb();
+  const withServices = userData.nuvioCollections?.some((c) =>
+    c.folders.some((f) => f.sources.some((s) => 'service' in s))
+  );
 
   return (
     <SettingsCard
@@ -249,6 +254,14 @@ export function PosterServices() {
             setUserData((prev) => ({ ...prev, customPosterUrl: v }));
           }}
         />
+      )}
+
+      {has && withServices && (
+        <p className="text-sm text-[--muted]">
+          {hasTmdb
+            ? 'Your folders of streaming services use it too. They load through Paladin, so they need it to be online. After a change here, put your layout in Nuvio again.'
+            : 'Add a TMDB key on the Services page to use it in your folders of streaming services too.'}
+        </p>
       )}
 
       {has && using < catalogs.length && (

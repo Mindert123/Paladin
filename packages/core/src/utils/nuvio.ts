@@ -4,7 +4,11 @@ import type {
   NuvioFolder,
   UserData,
 } from '../db/schemas.js';
-import { nuvioFolderArt, nuvioServiceQuery } from './nuvio-services.js';
+import {
+  nuvioFolderArt,
+  nuvioServiceQuery,
+  serviceRowId,
+} from './nuvio-services.js';
 
 type CatalogFields = Pick<
   UserData,
@@ -132,11 +136,13 @@ export function homeAnchors(
 /**
  * The collections in the JSON Nuvio imports. Sources the addon no longer lists
  * are left out, and so are the folders and collections that leaves empty.
+ * `serveRows` makes the addon answer for streaming services, instead of TMDB.
  */
 export function toNuvioJson(
   userData: CatalogFields & Pick<UserData, 'nuvioCollections'>,
   addonId: string,
-  baseUrl: string
+  baseUrl: string,
+  serveRows = false
 ) {
   const catalogs = new Map(
     nuvioCatalogs(userData).map((c) => [keyOf(c), c] as const)
@@ -147,6 +153,14 @@ export function toNuvioJson(
   ) => {
     if ('service' in source) {
       const query = nuvioServiceQuery(source, region);
+      if (query && serveRows) {
+        return {
+          provider: 'addon',
+          addonId,
+          type: source.type === 'movie' ? 'movie' : 'series',
+          catalogId: serviceRowId(source, region),
+        };
+      }
       // Nuvio asks TMDB for these itself, so they need no addon.
       return (
         query && {

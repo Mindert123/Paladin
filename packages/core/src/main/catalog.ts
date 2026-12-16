@@ -252,7 +252,10 @@ export function getCatalogExtras(
  * users can hold the same ones.
  */
 export async function applyPosterModifications<T extends MetaPreview>(
-  ctx: AIOStreamsContext,
+  ctx: Pick<
+    AIOStreamsContext,
+    'userData' | 'addons' | 'manifests' | 'manifestUrl'
+  >,
   items: T[],
   type: string,
   applyPosterService: boolean = true

@@ -241,6 +241,7 @@ const TitleListSchema = z.object({
       genre_ids: z.array(z.number()).optional(),
       popularity: z.number().optional(),
       vote_count: z.number().optional(),
+      vote_average: z.number().optional(),
     })
   ),
 });
@@ -258,6 +259,7 @@ export interface TMDBTitle {
   genreIds: number[];
   popularity: number;
   voteCount: number;
+  rating?: number;
 }
 
 function titlesOf(json: unknown, mediaType: 'movie' | 'tv'): TMDBTitle[] {
@@ -277,6 +279,7 @@ function titlesOf(json: unknown, mediaType: 'movie' | 'tv'): TMDBTitle[] {
         genreIds: r.genre_ids ?? [],
         popularity: r.popularity ?? 0,
         voteCount: r.vote_count ?? 0,
+        rating: r.vote_average || undefined,
       },
     ];
   });
@@ -537,8 +540,7 @@ export class TMDBMetadata {
     let releaseDate: string | undefined;
     let yearEnd: string | undefined;
     let seasons:
-      | Array<{ season_number: number; episode_count: number }>
-      | undefined;
+      Array<{ season_number: number; episode_count: number }> | undefined;
     let allTitles: MetadataTitle[] = [];
     let originalLanguage: string | undefined;
     let country: string | undefined;
@@ -941,7 +943,7 @@ export class TMDBMetadata {
     );
   }
 
-  /** The first page of a TMDB discover query. */
+  /** A page of a TMDB discover query, the first unless it asks for another. */
   public async discover(
     mediaType: 'movie' | 'tv',
     params: Record<string, string>

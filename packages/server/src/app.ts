@@ -195,7 +195,6 @@ stremioAuthRouter.use('/manifest.json', stremioManifestRateLimiter);
 stremioAuthRouter.use('/nuvio/collections.json', stremioManifestRateLimiter);
 stremioAuthRouter.use('/nuvio/layout.json', stremioManifestRateLimiter);
 stremioAuthRouter.use('/nuvio/badges', stremioManifestRateLimiter);
-stremioAuthRouter.use('/nuvio/discover.json', stremioCatalogRateLimiter);
 stremioAuthRouter.use('/stream', stremioStreamRateLimiter);
 stremioAuthRouter.use('/meta', stremioMetaRateLimiter);
 stremioAuthRouter.use('/catalog', stremioCatalogRateLimiter);

@@ -279,3 +279,16 @@ export function nuvioServiceQuery(source: NuvioServiceSource, region = 'US') {
     },
   };
 }
+
+/** What the catalog id of a row starts with, when Paladin itself lists it. */
+export const SERVICE_ROW = 'paladin.row.';
+
+/** An id with the whole row in it, so it works whatever is saved since. */
+export function serviceRowId(source: NuvioServiceSource, region?: string) {
+  const row = new URLSearchParams();
+  for (const [key, value] of Object.entries({ ...source, region }))
+    if (value) row.set(key, String(value));
+  row.sort();
+  const id = btoa(row.toString()).replace(/\+/g, '-').replace(/\//g, '_');
+  return SERVICE_ROW + id.replace(/=+$/, '');
+}

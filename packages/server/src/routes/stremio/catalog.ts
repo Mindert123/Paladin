@@ -3,6 +3,8 @@ import {
   AIOStreams,
   createLogger,
   ExtrasParser,
+  getServiceRow,
+  SERVICE_ROW,
   StremioTransformer,
 } from '@aiostreams/core';
 import { trackResource } from '../../middlewares/analytics.js';
@@ -40,6 +42,13 @@ router.get(
       const { type, id } = req.params;
       const extras = rawExtras(req);
       const parsedExtras = new ExtrasParser(extras);
+      // These need none of the addons, so they don't wait for them either.
+      if (id.startsWith(SERVICE_ROW)) {
+        res.status(200).json({
+          metas: await getServiceRow(req.userData, id, parsedExtras.skip),
+        });
+        return;
+      }
       // Stremio reads the Live TV guide (`date`) and the Calendar
       // (`calendarVideosIds`) from `metasDetailed`, not `metas`.
       const detailed =

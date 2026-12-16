@@ -4,6 +4,7 @@ import {
   APIError,
   config as appConfig,
   constants,
+  serviceRowCatalogs,
   UserData,
   userScopeIdSuffix,
 } from '@aiostreams/core';
@@ -33,8 +34,18 @@ const manifest = async (config?: UserData): Promise<Manifest> => {
 
     await aiostreams.initialise();
 
-    catalogs = aiostreams.getCatalogs();
+    const rows = serviceRowCatalogs(config);
+    catalogs = [...aiostreams.getCatalogs(), ...rows];
     resources = aiostreams.getResources();
+    if (
+      rows.length &&
+      !resources.some((r) => typeof r !== 'string' && r.name === 'catalog')
+    ) {
+      resources = [
+        ...resources,
+        { name: 'catalog', types: ['movie', 'series'] },
+      ];
+    }
     addonCatalogs = aiostreams.getAddonCatalogs();
     epgProvider = aiostreams.isEpgProvider();
     catchupDays = aiostreams.catchupDays();
