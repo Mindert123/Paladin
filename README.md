@@ -1,4 +1,8 @@
-# Paladin
+<p align="center">
+  <img src="packages/frontend/public/web-app-manifest-512x512.png" alt="Paladin logo" width="160">
+</p>
+
+<h1 align="center">Paladin</h1>
 
 Paladin brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and
 formatted your way. It is made with Nuvio and Stremio in mind:
