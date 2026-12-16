@@ -100,13 +100,17 @@
         }
       },
       {
-        "type": "opensubtitles",
+        "type": "opensubtitles-v3-plus",
         "instanceId": "053",
         "enabled": true,
         "options": {
-          "name": "OpenSubtitles v3",
+          "name": "OpenSubtitles V3 Pro",
           "timeout": 7000,
-          "resources": ["subtitles"]
+          "resources": ["subtitles"],
+          "language": ["en", "nl"],
+          "sources": "all",
+          "includeAiTranslated": true,
+          "movieHashPlusAutoAdjustment": false
         }
       }
     ],

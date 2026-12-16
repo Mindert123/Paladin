@@ -233,6 +233,14 @@ function sniffFormat(body: string): string | undefined {
   return undefined;
 }
 
+const ENTITIES: Record<string, string> = { lt: '<', gt: '>', amp: '&' };
+
+/** WebVTT escapes these characters, the other formats don't. */
+const unescapeVtt = (cue: Cue): Cue => ({
+  ...cue,
+  text: cue.text.replace(/&(lt|gt|amp);/g, (_, name) => ENTITIES[name]),
+});
+
 export function convertSubtitle(
   body: string,
   fromExt: string,
@@ -242,7 +250,13 @@ export function convertSubtitle(
   const isAss = from === 'ass' || from === 'ssa';
   const textual = from === 'srt' || from === 'vtt' || from === 'sub';
   const cuesOf = () =>
-    isAss ? parseAssCues(body) : textual ? parseCues(body) : [];
+    isAss
+      ? parseAssCues(body)
+      : from === 'vtt'
+        ? parseCues(body).map(unescapeVtt)
+        : textual
+          ? parseCues(body)
+          : [];
 
   if (to === 'json') {
     return {

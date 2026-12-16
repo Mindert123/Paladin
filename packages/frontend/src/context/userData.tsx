@@ -418,13 +418,17 @@ export const DefaultUserData: UserData = {
   })),
   presets: [
     {
-      type: 'opensubtitles',
+      type: 'opensubtitles-v3-plus',
       instanceId: '053',
       enabled: true,
       options: {
-        name: 'OpenSubtitles v3',
+        name: 'OpenSubtitles V3 Pro',
         timeout: 7000,
         resources: ['subtitles'],
+        language: ['en', 'nl'],
+        sources: 'all',
+        includeAiTranslated: true,
+        movieHashPlusAutoAdjustment: false,
       },
     },
   ],
@@ -647,8 +651,9 @@ function sameConfig(a: UserData, b: UserData): boolean {
 /** Whether a configuration holds more than what every new one starts with. */
 export function hasWork(data: UserData): boolean {
   return (
-    (data.presets ?? []).some((preset) => preset.type !== 'opensubtitles') ||
-    (data.services ?? []).some((service) => service.enabled)
+    (data.presets ?? []).some(
+      (preset) => preset.type !== DefaultUserData.presets[0].type
+    ) || (data.services ?? []).some((service) => service.enabled)
   );
 }
 
