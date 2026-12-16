@@ -755,11 +755,7 @@ export function GuidedSetup({
             />
           </LayoutPicker>
           {previewing && home && (
-            <NuvioPreview
-              collections={home.nuvioCollections ?? []}
-              catalogs={nuvioCatalogs(home)}
-              onClose={() => setPreviewing(false)}
-            />
+            <NuvioPreview config={home} onClose={() => setPreviewing(false)} />
           )}
         </>
       ),

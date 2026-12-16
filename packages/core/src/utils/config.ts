@@ -37,6 +37,7 @@ import {
 import { isOwner, migrateProfiles } from './profiles.js';
 import { renameLegacyServiceIds } from './service-ids.js';
 import { parseSyncedUrl } from './sync/index.js';
+import { withPosters } from './posters.js';
 import { ZodError } from 'zod';
 import {
   formatZodError as formatZodErrorImpl,
@@ -760,6 +761,7 @@ export function applyMigrations(config: any): UserData {
       delete mod.rpdb;
     }
   }
+  config.catalogModifications = withPosters(config).catalogModifications;
 
   // migrate alwaysPrecache to precacheCondition, then precacheCondition to precacheSelector
   if (config.precacheSelector === undefined && config.precacheNextEpisode) {

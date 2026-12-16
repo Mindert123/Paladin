@@ -1,4 +1,5 @@
 import React from 'react';
+import { withPosters } from '../../../core/src/utils/posters';
 import { UserData } from '@aiostreams/core';
 import {
   QUALITIES,
@@ -209,6 +210,7 @@ export function applyMigrations(config: any): UserData {
       delete mod.rpdb;
     }
   }
+  config.catalogModifications = withPosters(config).catalogModifications;
 
   // migrate alwaysPrecache to precacheCondition, then precacheCondition to precacheSelector
   if (config.precacheSelector === undefined && config.precacheNextEpisode) {

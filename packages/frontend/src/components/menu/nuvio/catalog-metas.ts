@@ -18,6 +18,9 @@ export interface PreviewMeta {
   runtime?: string;
 }
 
+/** What the preview read, which a save makes out of date. */
+export const PREVIEW_QUERY_ROOT = ['nuvio-preview'];
+
 /** Reads from the saved configuration, the way Nuvio does. */
 function useSaved<T>(
   path: string,
@@ -28,7 +31,7 @@ function useSaved<T>(
   const { uuid, encryptedPassword } = useUserData();
   const url = `/stremio/${uuid}/${encodeURIComponent(encryptedPassword ?? '')}/${path}`;
   return useQuery({
-    queryKey: ['nuvio-preview', url],
+    queryKey: [...PREVIEW_QUERY_ROOT, url],
     enabled: !!(uuid && encryptedPassword && enabled),
     staleTime,
     // A folder asks for all its rows at once, so a few in a row hit the limit.

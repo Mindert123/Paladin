@@ -27,7 +27,11 @@ import { useAddonsSections } from '@/components/menu/addons';
 import { useFilterSections } from '@/components/menu/filters';
 import { Badges } from '@/components/menu/badges';
 import { Subtitles } from '@/components/menu/subtitles';
-import { HomeLayout } from '@/components/menu/nuvio';
+import {
+  CatalogTitles,
+  HomeLayout,
+  HomeLayoutInstall,
+} from '@/components/menu/nuvio';
 import { NuvioInstall } from '@/components/menu/nuvio/install';
 import { SortingContent } from '@/components/menu/sorting';
 import { FormatterContent } from '@/components/menu/formatter';
@@ -133,13 +137,18 @@ function AddonsPage() {
   );
 }
 
-function CatalogsPage() {
-  const { catalogs } = useAddonsSections({ catalogsShown: true });
+function HomeLayoutPage() {
   return (
     <>
-      <Group title="Catalogs">{catalogs}</Group>
-      <Group title="Posters">
+      <Group title="On your home screen">
+        <HomeLayout />
+      </Group>
+      <Group title="Films and posters">
+        <CatalogTitles />
         <PosterServices />
+      </Group>
+      <Group title="Put it in Nuvio">
+        <HomeLayoutInstall />
       </Group>
     </>
   );
@@ -358,8 +367,7 @@ const PAGE_BODIES: Record<PageId, React.ComponentType> = {
   'addon-manager': AddonManager,
   services: ServicesPage,
   addons: AddonsPage,
-  catalogs: CatalogsPage,
-  'home-layout': HomeLayout,
+  'home-layout': HomeLayoutPage,
   badges: Badges,
   subtitles: Subtitles,
   filters: FiltersPage,

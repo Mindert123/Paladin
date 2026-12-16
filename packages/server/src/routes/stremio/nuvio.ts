@@ -3,6 +3,7 @@ import {
   APIError,
   appConfig,
   constants,
+  homeAnchors,
   NuvioBadgeLook,
   NuvioServiceSource,
   nuvioBadgeSvg,
@@ -65,6 +66,24 @@ router.get('/collections.json', (req: Request, res: Response) => {
     .status(200)
     .set('Cache-Control', 'no-store')
     .json(toNuvioJson(req.userData, addonIdOf(req.userData), baseUrlOf(req)));
+});
+
+/** The same with their places on the home screen, for a push to Nuvio. */
+router.get('/layout.json', (req: Request, res: Response) => {
+  if (!req.userData) {
+    throw new APIError(constants.ErrorCode.USER_INVALID_DETAILS);
+  }
+  res
+    .status(200)
+    .set('Cache-Control', 'no-store')
+    .json({
+      collections: toNuvioJson(
+        req.userData,
+        addonIdOf(req.userData),
+        baseUrlOf(req)
+      ),
+      anchors: homeAnchors(req.userData),
+    });
 });
 
 /**

@@ -1,5 +1,6 @@
 import type {
   CatalogModification,
+  NuvioCollection,
   NuvioFolder,
   UserData,
 } from '../db/schemas.js';
@@ -40,6 +41,92 @@ export function nuvioCatalogs(userData: CatalogFields): CatalogModification[] {
       // A catalog id starts with its preset's id plus a 4-character hash.
       !off.has(c.id.split('.')[0].slice(0, -4))
   );
+}
+
+/** Something on the home screen: a row of folders, or a catalog. */
+export type HomeEntry = NuvioCollection | CatalogModification;
+
+export const isCollection = (entry: HomeEntry): entry is NuvioCollection =>
+  'folders' in entry;
+
+const anchorOf = (c: { id: string; type: string }) => `${c.id}-${c.type}`;
+
+/** The home screen from top to bottom. */
+export function homeEntries(
+  userData: Pick<UserData, 'nuvioCollections' | 'catalogModifications'>
+): HomeEntry[] {
+  const collections = userData.nuvioCollections ?? [];
+  const catalogs = userData.catalogModifications ?? [];
+  const anchors = new Set(catalogs.map(anchorOf));
+  const loose = collections.filter((c) => !c.pinToTop);
+  return [
+    ...collections.filter((c) => c.pinToTop),
+    ...catalogs.flatMap((catalog) => [
+      ...loose.filter((c) => c.before === anchorOf(catalog)),
+      catalog,
+    ]),
+    ...loose.filter((c) => !c.before || !anchors.has(c.before)),
+  ];
+}
+
+/**
+ * Writes the home screen back. Collections above the first catalog are pinned,
+ * as that also keeps them above the rows of other addons.
+ */
+export function fromHomeEntries(
+  entries: readonly HomeEntry[],
+  onHome: (catalog: CatalogModification) => boolean
+): Pick<UserData, 'nuvioCollections' | 'catalogModifications'> {
+  const first = entries.findIndex((e) => !isCollection(e) && onHome(e));
+  const collections = entries.flatMap((entry, index) => {
+    if (!isCollection(entry)) return [];
+    const pinned =
+      first < 0
+        ? entries.some((e) => isCollection(e) && e.pinToTop)
+        : index < first;
+    const next = entries
+      .slice(index)
+      .find((e): e is CatalogModification => !isCollection(e));
+    const { pinToTop: _, before: __, ...collection } = entry;
+    return [
+      {
+        ...collection,
+        ...(pinned
+          ? { pinToTop: true }
+          : next
+            ? { before: anchorOf(next) }
+            : {}),
+      },
+    ];
+  });
+  return {
+    nuvioCollections: collections.length ? collections : undefined,
+    catalogModifications: entries.filter(
+      (e): e is CatalogModification => !isCollection(e)
+    ),
+  };
+}
+
+/** `type/id` of the listed catalog each collection sits above, by collection. */
+export function homeAnchors(
+  userData: CatalogFields & Pick<UserData, 'nuvioCollections'>
+): Record<string, string> {
+  const listed = new Map(nuvioCatalogs(userData).map((c) => [anchorOf(c), c]));
+  const anchors: Record<string, string> = {};
+  let next: string | undefined;
+  for (const entry of homeEntries(userData).reverse()) {
+    if (isCollection(entry)) {
+      if (next && !entry.pinToTop) anchors[entry.id] = next;
+    } else {
+      const catalog = listed.get(anchorOf(entry));
+      if (catalog)
+        next = keyOf({
+          id: catalog.id,
+          type: catalog.overrideType ?? catalog.type,
+        });
+    }
+  }
+  return anchors;
 }
 
 /**

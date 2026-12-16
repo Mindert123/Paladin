@@ -8,7 +8,6 @@ import {
 import { LANGUAGES } from '../../../core/src/utils/language-list';
 import {
   catalogKey,
-  hasPosterKey,
   presetOf as presetOfCatalog,
 } from '../components/menu/addons/_components/catalog-order';
 import {
@@ -544,7 +543,7 @@ export function withLayout(
         ...catalog,
         name,
         enabled: true,
-        usePosterService: hasPosterKey(prev),
+        usePosterService: true,
         hideable: true,
         addonName: home.options.name,
       },

@@ -1,12 +1,4 @@
-import React, {
-  useState,
-  useMemo,
-  useEffect,
-  useCallback,
-  useRef,
-} from 'react';
-import { useMutation } from '@tanstack/react-query';
-import { UserData } from '@aiostreams/core';
+import React, { useState, useMemo } from 'react';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { Button } from '@aiostreams/ui/button';
@@ -20,7 +12,6 @@ import { useMode } from '@/context/mode';
 import { useMenu } from '@/context/menu';
 import { MdOutlineDataset, MdSubtitles } from 'react-icons/md';
 import { RiFolderDownloadFill } from 'react-icons/ri';
-import { APIError, fetchCatalogs } from '@/lib/api';
 import { toast } from 'sonner';
 import { defaultOptions } from '@/lib/guided-setup';
 import * as constants from '../../../../../core/src/utils/constants';
@@ -29,171 +20,13 @@ import { AddonCard } from './_components/addon-card';
 import { AddonModal } from './_components/addon-modal';
 import { AddCustomAddonModal } from './_components/add-custom-addon';
 import { AddonFetchingBehaviorCard } from './_components/addon-fetching-behavior';
-import { CatalogSettingsCard } from './_components/catalog-settings';
-import {
-  addonOf,
-  catalogKey,
-  disabledPresets,
-  hasPosterKey,
-  presetOf,
-  withUpstreamOrder,
-} from './_components/catalog-order';
-import {
-  MergedCatalogEditor,
-  type MergeRequest,
-} from './_components/merged-catalogs';
 import { MyAddons } from './_components/my-addons';
 
-/** Changes whenever the catalogs the addons offer could. */
-function addonSetKey(presets: UserData['presets'] | undefined): string {
-  return JSON.stringify(
-    (presets ?? []).map((p) => [p.instanceId, p.enabled, p.options])
-  );
-}
-
-/** Fetches the catalogs when `catalogsShown`. */
-export function useAddonsSections({ catalogsShown = false } = {}) {
+export function useAddonsSections() {
   const { status } = useStatus();
   const { mode } = useMode();
   const { setPage } = useMenu();
   const { userData, setUserData } = useUserData();
-  const [newCatalogs, setNewCatalogs] = useState<ReadonlySet<string>>(
-    () => new Set()
-  );
-  const [upstreamKeys, setUpstreamKeys] = useState<string[]>([]);
-  const [mergeRequest, setMergeRequest] = useState<MergeRequest | null>(null);
-  const clearMergeRequest = useCallback(() => setMergeRequest(null), []);
-  const addonsKey = useMemo(
-    () => addonSetKey(userData.presets),
-    [userData.presets]
-  );
-  const currentAddons = useRef(addonsKey);
-  currentAddons.current = addonsKey;
-  const fetchedFor = useRef<string | null>(null);
-  const { mutate: fetchCatalogsData, isPending: catalogLoading } = useMutation({
-    mutationFn: (currentUserData: typeof userData) =>
-      fetchCatalogs(currentUserData),
-    onSuccess: (catalogs, currentUserData) => {
-      // Catalogs of other addons would drop every saved modification.
-      if (addonSetKey(currentUserData.presets) !== currentAddons.current)
-        return;
-      const keys = catalogs.map(catalogKey);
-      setUpstreamKeys(keys);
-      const saved = currentUserData.catalogModifications ?? [];
-      // A first fetch has nothing to compare against.
-      if (saved.length) {
-        const known = new Set(saved.map(catalogKey));
-        const added = keys.filter((key) => !known.has(key));
-        if (added.length)
-          setNewCatalogs((current) => new Set([...current, ...added]));
-      }
-      setUserData((prev) => {
-        const existingMods = prev.catalogModifications || [];
-        const existingIds = new Set(existingMods.map(catalogKey));
-        const startOff = new Set(prev.newCatalogsDisabled);
-        const keepOrder = new Set(prev.upstreamCatalogOrder);
-        const modifications = existingMods.map((eMod) => {
-          if (eMod.id.startsWith('aiostreams.merged.')) return eMod;
-          const nMod = catalogs.find(
-            (c) => c.id === eMod.id && c.type === eMod.type
-          );
-          // Unchanged rows keep their object, so they skip re-rendering.
-          if (
-            nMod &&
-            (nMod.addonName !== eMod.addonName ||
-              nMod.type !== eMod.type ||
-              nMod.hideable !== eMod.hideable ||
-              nMod.genreRequired !== eMod.genreRequired ||
-              nMod.searchable !== eMod.searchable)
-          ) {
-            return {
-              ...eMod,
-              addonName: nMod.addonName,
-              type: nMod.type,
-              hideable: nMod.hideable,
-              genreRequired: nMod.genreRequired,
-              searchable: nMod.searchable,
-            };
-          }
-          return eMod;
-        });
-        catalogs.forEach((catalog) => {
-          if (!existingIds.has(catalogKey(catalog))) {
-            const addon = addonOf(catalog.id);
-            const after = keepOrder.has(addon)
-              ? modifications.findLastIndex((m) => addonOf(m.id) === addon)
-              : -1;
-            modifications.splice(
-              after === -1 ? modifications.length : after + 1,
-              0,
-              {
-                id: catalog.id,
-                name: catalog.name,
-                type: catalog.type,
-                enabled: !startOff.has(catalog.id.split('.')[0]),
-                shuffle: false,
-                usePosterService: hasPosterKey(currentUserData),
-                hideable: catalog.hideable,
-                genreRequired: catalog.genreRequired,
-                searchable: catalog.searchable,
-                addonName: catalog.addonName,
-              }
-            );
-          }
-        });
-        const newCatalogIds = new Set(keys);
-        const mergedCatalogIds = new Set(
-          (prev.mergedCatalogs || []).map((mc) => mc.id)
-        );
-        // A turned-off addon lists no catalogs but keeps its settings.
-        const offPresets = disabledPresets(prev.presets);
-        const filteredMods = modifications.filter(
-          (mod) =>
-            (mod.id.startsWith('aiostreams.merged.') &&
-              mergedCatalogIds.has(mod.id)) ||
-            newCatalogIds.has(catalogKey(mod)) ||
-            offPresets.has(presetOf(mod.id))
-        );
-        return {
-          ...prev,
-          catalogModifications: withUpstreamOrder(
-            filteredMods,
-            keepOrder,
-            keys
-          ),
-        };
-      });
-    },
-    onError: (error) => {
-      fetchedFor.current = null;
-      console.error('Error fetching catalogs:', error);
-      if (error instanceof APIError) {
-        toast.error((error as APIError).message);
-      } else {
-        toast.error('Failed to fetch catalogs');
-      }
-    },
-  });
-
-  const refreshCatalogs = useCallback(
-    (hideToast = false) => {
-      fetchCatalogsData(userData, {
-        onSuccess: hideToast
-          ? undefined
-          : () => toast.success('Catalogs fetched successfully'),
-      });
-    },
-    [fetchCatalogsData, userData]
-  );
-
-  useEffect(() => {
-    if (!catalogsShown || !userData.presets?.length) return;
-    if (fetchedFor.current === addonsKey) return;
-    fetchedFor.current = addonsKey;
-    fetchCatalogsData(userData);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalogsShown, addonsKey]);
-
   const [search, setSearch] = useState('');
   // Filter states
   const [marketplaceCategoryFilter, setMarketplaceCategoryFilter] = useState<
@@ -382,33 +215,6 @@ export function useAddonsSections({ catalogsShown = false } = {}) {
         />
         {userData.presets.length > 0 && mode === 'pro' && (
           <AddonFetchingBehaviorCard />
-        )}
-      </div>
-    </>
-  );
-  const catalogs = (
-    <>
-      <div className="space-y-6">
-        {userData.presets.length === 0 ? (
-          <Card className="p-8 text-center">
-            <p className="text-[--muted]">
-              Install some addons first to configure catalogs.
-            </p>
-          </Card>
-        ) : (
-          <>
-            <MergedCatalogEditor
-              request={mergeRequest}
-              onRequestHandled={clearMergeRequest}
-            />
-            <CatalogSettingsCard
-              loading={catalogLoading}
-              fetchCatalogsData={refreshCatalogs}
-              newCatalogs={newCatalogs}
-              upstreamKeys={upstreamKeys}
-              onMerge={setMergeRequest}
-            />
-          </>
         )}
       </div>
     </>
@@ -626,7 +432,7 @@ export function useAddonsSections({ catalogsShown = false } = {}) {
       />
     </>
   );
-  return { installed, catalogs, marketplace, modals };
+  return { installed, marketplace, modals };
 }
 
 // Helper to generate a key based on an addons id and options

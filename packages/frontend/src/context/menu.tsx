@@ -45,6 +45,10 @@ const PAGE_TAB_KEYS: Partial<Record<PageId, string>> = {
   addons: 'view',
   'addon-manager': 'profile',
 };
+/** Pages that are part of another one now. */
+const MOVED_PAGES = new Map<string | null, PageId>([
+  ['catalogs', 'home-layout'],
+]);
 /** Old addresses' menus and tab keys. */
 const LEGACY_MENU_PAGES = new Map<string, PageId>([
   ['about', 'home'],
@@ -75,7 +79,8 @@ const homeless = (page: Nav['page']) => (page === 'home' ? null : page);
 
 function navOf(search: string, legacy = false): Nav {
   const params = new URLSearchParams(search);
-  const raw = params.get('page');
+  const asked = params.get('page');
+  const raw = MOVED_PAGES.get(asked) ?? asked;
   const menu = params.get('menu');
   const page = homeless(
     isPageId(raw) || raw === PAGE_LIST

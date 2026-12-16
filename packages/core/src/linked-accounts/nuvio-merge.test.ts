@@ -55,7 +55,7 @@ describe('push to nuvio', () => {
         [{ id: 'new' }, { id: 'a', title: 'New' }],
         ['a', 'gone']
       ),
-      [{ id: 'theirs' }, { id: 'a', title: 'New' }, { id: 'new' }]
+      [{ id: 'theirs' }, { id: 'new' }, { id: 'a', title: 'New' }]
     );
   });
 
@@ -91,6 +91,21 @@ describe('push to nuvio', () => {
 
     it('follow the preview, without rows that only search', () => {
       assert.deepEqual(names(mine), ['pinned', 'us.x', 'us.y', 'last']);
+    });
+
+    it('leave a collection above its catalog', () => {
+      const manifest = {
+        id: 'us',
+        catalogs: ['x', 'y'].map((id) => ({ type: 'movie', id })),
+      };
+      const placed = homeItems(
+        [{ id: 'last' }, { id: 'mid' }],
+        [{ manifest }, { manifest }],
+        { mid: 'movie/y', last: 'movie/gone' }
+      );
+      assert.deepEqual(names(placed), [
+        ...['us.x', 'mid', 'us.y', 'us.x', 'us.y', 'last'],
+      ]);
     });
 
     it('go on top the first time', () => {

@@ -151,13 +151,10 @@ function FolderTile({
 }
 
 export function CollectionEditor({
-  collections,
   collection,
   catalogs,
   onChange,
 }: {
-  /** All of them, for the preview. */
-  collections: NuvioCollection[];
   collection: NuvioCollection;
   catalogs: CatalogModification[];
   onChange: (patch: Partial<NuvioCollection>) => void;
@@ -197,13 +194,6 @@ export function CollectionEditor({
         options={VIEW_MODES}
         value={collection.viewMode}
         onChange={(viewMode) => onChange({ viewMode })}
-      />
-      <Switch
-        side="right"
-        label="Pin to the top"
-        help="Above every catalog row. Otherwise Nuvio puts a new collection below them, and you can move it there."
-        value={collection.pinToTop ?? false}
-        onValueChange={(pin) => onChange({ pinToTop: pin || undefined })}
       />
       <Switch
         side="right"
@@ -324,8 +314,6 @@ export function CollectionEditor({
       </Modal>
       {open && previewing && (
         <NuvioPreview
-          collections={collections}
-          catalogs={catalogs}
           focused={{ collection, folder: open }}
           onClose={() => setPreviewing(false)}
         />

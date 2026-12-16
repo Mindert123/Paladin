@@ -184,14 +184,18 @@ export const writeAddons = (
     p_addons: addons,
   });
 
-/** The collections a manifest's own configuration makes, as Nuvio takes them. */
-async function layoutOf(
-  manifest: ResolvedManifest
-): Promise<NuvioCollectionJson[]> {
-  const response = await requestJson(
-    manifest.fetchUrl.replace('/manifest.json', '/nuvio/collections.json')
+/**
+ * The collections a manifest's own configuration makes, as Nuvio takes them,
+ * and the catalogs they sit above.
+ */
+async function layoutOf(manifest: ResolvedManifest): Promise<{
+  collections: NuvioCollectionJson[];
+  anchors: Record<string, string>;
+}> {
+  const response = await requestJson<any>(
+    manifest.fetchUrl.replace('/manifest.json', '/nuvio/layout.json')
   );
-  if (response.status >= 400 || !Array.isArray(response.json)) {
+  if (response.status >= 400 || !Array.isArray(response.json?.collections)) {
     throw failed('Could not read your home layout.');
   }
   return response.json;
@@ -310,7 +314,8 @@ export const nuvioPlatform: LinkedAccountPlatform = {
 
     // Read first, so nothing is half done when this fails.
     // ponytail: with several variants linked, the first one's layout counts.
-    const mine = settings.layout ? await layoutOf(manifests[0]) : null;
+    const layout = settings.layout ? await layoutOf(manifests[0]) : null;
+    const mine = layout?.collections;
 
     let outcomes: PushOutcome[] = [];
     for (const id of new Set(profiles.map(addonsFrom))) {
@@ -326,11 +331,11 @@ export const nuvioPlatform: LinkedAccountPlatform = {
       outcomes = merged.outcomes;
     }
 
-    if (mine) {
+    if (layout && mine) {
       const pushed = settings.collectionIds ?? [];
       const own = new Set([...pushed, ...mine.map(({ id }) => id)]);
       const addonIds = new Set(manifests.map((m) => String(m.manifest.id)));
-      const items = homeItems(mine, manifests);
+      const items = homeItems(mine, manifests, layout.anchors);
 
       for (const { profile_index: p_profile_id } of profiles) {
         const [current] = rowsOf<{ collections_json?: unknown }>(
@@ -341,7 +346,16 @@ export const nuvioPlatform: LinkedAccountPlatform = {
         );
         // An empty layout has nothing to replace theirs with.
         const replace = !!replaceCollections && mine.length > 0;
-        const next = replace ? mine : mergeCollections(existing, mine, pushed);
+        // Keeping Nuvio's order is keeping that of its collections too.
+        const place = (c: NuvioCollectionJson) =>
+          existing.findIndex(({ id }) => id === c.id) >>> 0;
+        const ordered =
+          settings.order === 'paladin'
+            ? mine
+            : mine.toSorted((a, b) => place(a) - place(b));
+        const next = replace
+          ? mine
+          : mergeCollections(existing, ordered, pushed);
         if (next.length || existing.length) {
           await rpc('sync_push_collections', {
             p_profile_id,

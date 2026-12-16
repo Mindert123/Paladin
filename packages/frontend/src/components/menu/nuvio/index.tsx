@@ -1,78 +1,39 @@
 import React from 'react';
 import type { NuvioCollection } from '@aiostreams/core';
-import { Button, IconButton } from '@aiostreams/ui/button';
+import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
-import { TextInput } from '@aiostreams/ui/text-input';
-import { FiChevronDown, FiChevronUp, FiPlus } from 'react-icons/fi';
+import { Switch } from '@aiostreams/ui/switch';
+import { FiPlus } from 'react-icons/fi';
 import { LuLayoutTemplate, LuPlay } from 'react-icons/lu';
 import { toast } from 'sonner';
 import { useMenu } from '@/context/menu';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { MAX_COLLECTIONS, withLayout } from '@/lib/guided-setup';
-import { useAddonsSections } from '../addons';
-import { SettingsCard } from '../../shared/settings-card';
 import {
-  ItemActions,
-  SortableList,
-  SortableRow,
-  useSortableRows,
-} from '../../shared/sortable-rows';
+  CatalogSettingsCard,
+  entryKey,
+} from '../addons/_components/catalog-settings';
+import {
+  MergedCatalogEditor,
+  type MergeRequest,
+} from '../addons/_components/merged-catalogs';
+import { useCatalogList } from '../addons/_components/use-catalog-list';
+import { SettingsCard } from '../../shared/settings-card';
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
 import { CollectionEditor } from './collection-editor';
+import { CollectionRow } from './collection-row';
 import { LayoutPicker } from './layout-picker';
 import { newId, ownRegion, type Layout } from './layouts';
 import { LayoutImport, LocalAddressAlert } from './nuvio-link';
 import { NuvioPreview } from './preview';
 
-function RowHead({
-  name,
-  noun,
-  open,
-  onOpen,
-  onRename,
-  actions,
-}: {
-  name: string;
-  noun: string;
-  open: boolean;
-  onOpen: () => void;
-  onRename: (name: string) => void;
-  actions: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-      <div className="min-w-0 flex-[1_1_10rem]">
-        <TextInput
-          aria-label={`Name of the ${noun}`}
-          value={name}
-          maxLength={100}
-          error={name ? undefined : 'Enter a name'}
-          onValueChange={onRename}
-        />
-      </div>
-      <div className="flex shrink-0 gap-1">
-        {actions}
-        <IconButton
-          size="sm"
-          rounded
-          intent="gray-subtle"
-          icon={open ? <FiChevronUp /> : <FiChevronDown />}
-          aria-label={open ? `Close ${name}` : `Edit ${name}`}
-          aria-expanded={open}
-          onClick={onOpen}
-        />
-      </div>
-    </div>
-  );
-}
-
 export function HomeLayout() {
-  const { setPage } = useMenu();
   const { status } = useStatus();
   const { userData, setUserData } = useUserData();
-  // Keeps the catalog list current, as the Catalogs page does.
-  useAddonsSections({ catalogsShown: true });
+  const list = useCatalogList();
+  const [merging, setMerging] = React.useState<MergeRequest | null>(null);
+  const merged = React.useCallback(() => setMerging(null), []);
 
   const catalogs = React.useMemo(
     () => nuvioCatalogs(userData),
@@ -90,18 +51,28 @@ export function HomeLayout() {
       ...prev,
       nuvioCollections: next.length ? next : undefined,
     }));
-  const rows = useSortableRows(collections, write);
   const patch = (id: string, change: Partial<NuvioCollection>) =>
     write(collections.map((c) => (c.id === id ? { ...c, ...change } : c)));
 
   const add = (collection: Omit<NuvioCollection, 'id'>) => {
     const id = newId();
-    write([...collections, { id, ...collection }]);
+    // On top, where it is in sight.
+    write([{ id, ...collection }, ...collections]);
     setOpenId(id);
   };
   const [region, setRegion] = React.useState(
     () => collections.find((c) => c.region)?.region ?? ownRegion()
   );
+  const remove = (collection: NuvioCollection) => {
+    write(collections.filter((c) => c.id !== collection.id));
+    toast.success(`${collection.title} is removed`, {
+      action: {
+        label: 'Undo',
+        onClick: () =>
+          setUserData((prev) => ({ ...prev, nuvioCollections: collections })),
+      },
+    });
+  };
   const apply = (layout: Layout, keep: boolean) => {
     if (!status) return;
     const { nuvioCollections, presets, catalogModifications } = userData;
@@ -140,121 +111,134 @@ export function HomeLayout() {
         </Button>
       </div>
       {previewing && (
-        <NuvioPreview
-          collections={collections}
-          catalogs={catalogs}
-          onClose={() => setPreviewing(false)}
-        />
+        <NuvioPreview config={userData} onClose={() => setPreviewing(false)} />
       )}
-      <SettingsCard
-        id="nuvioCollections"
-        title="Collections"
-        description="A collection is a row of folders on the home screen. Each folder opens a streaming service or your own catalogs. Nuvio shows them; Stremio has no folders, and shows the rows of the Catalogs page."
-      >
-        {collections.length > 0 && (
-          <SortableList rows={rows}>
-            {collections.map((collection, index) => {
-              const open = collection.id === openId;
-              return (
-                <SortableRow key={rows.keyAt(index)} id={rows.keyAt(index)}>
-                  <div className="w-full min-w-0">
-                    <RowHead
-                      name={collection.title}
-                      noun="collection"
-                      open={open}
-                      onOpen={() => setOpenId(open ? null : collection.id)}
-                      onRename={(title) => patch(collection.id, { title })}
-                      actions={<ItemActions rows={rows} index={index} />}
-                    />
-                    {open && (
-                      <CollectionEditor
-                        collections={collections}
-                        collection={collection}
-                        catalogs={catalogs}
-                        onChange={(change) => patch(collection.id, change)}
-                      />
-                    )}
-                  </div>
-                </SortableRow>
-              );
-            })}
-          </SortableList>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            intent={collections.length ? 'gray-outline' : 'white'}
-            leftIcon={<LuLayoutTemplate />}
-            onClick={() => setPicking(true)}
-          >
-            Ready-made layouts
-          </Button>
-          <Button
-            size="sm"
-            intent={collections.length ? 'white' : 'gray-outline'}
-            leftIcon={<FiPlus />}
-            disabled={collections.length >= MAX_COLLECTIONS}
-            onClick={() =>
-              add({
-                title: 'New collection',
-                viewMode: 'FOLLOW_LAYOUT',
-                folders: [],
-              })
-            }
-          >
-            Add collection
-          </Button>
-        </div>
-        <Modal
-          open={picking}
-          onOpenChange={setPicking}
-          title="Ready-made layouts"
-          description="Collections, and rows of titles between them. You can change everything afterwards, here and on the Catalogs page."
-          contentClass="max-w-2xl"
-          footer={
-            <>
-              {' '}
-              {collections.length > 0 && (
-                <Button
-                  intent="gray-outline"
-                  disabled={!picked}
-                  onClick={() => picked && apply(picked, false)}
-                >
-                  Replace mine
-                </Button>
-              )}
-              <Button
-                intent="primary"
-                disabled={!picked}
-                onClick={() => picked && apply(picked, collections.length > 0)}
-              >
-                {collections.length ? 'Add below mine' : 'Use this layout'}
-              </Button>
-            </>
-          }
-        >
-          <div className="-mx-1 max-h-[60dvh] overflow-y-auto p-1">
-            <LayoutPicker
-              value={picked?.id}
-              region={region}
-              onChange={setPicked}
-              onRegion={setRegion}
-            />
+      <MergedCatalogEditor request={merging} onRequestHandled={merged} />
+      <CatalogSettingsCard
+        {...list}
+        onMerge={setMerging}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              intent={collections.length ? 'gray-outline' : 'white'}
+              leftIcon={<LuLayoutTemplate />}
+              onClick={() => setPicking(true)}
+            >
+              Ready-made layouts
+            </Button>
+            <Button
+              size="sm"
+              intent={collections.length ? 'white' : 'gray-outline'}
+              leftIcon={<FiPlus />}
+              disabled={collections.length >= MAX_COLLECTIONS}
+              onClick={() =>
+                add({
+                  title: 'New collection',
+                  viewMode: 'FOLLOW_LAYOUT',
+                  folders: [],
+                })
+              }
+            >
+              Add collection
+            </Button>
           </div>
-        </Modal>
-      </SettingsCard>
-      <SettingsCard
-        title="Put it in Nuvio"
-        description="Push it to your profiles from the Install page, or import it by hand."
-        action={
-          <Button size="sm" intent="white" onClick={() => setPage('nuvio')}>
-            Push to Nuvio
-          </Button>
+        }
+        renderCollection={(collection, onMove) => {
+          const open = collection.id === openId;
+          return (
+            <CollectionRow
+              id={entryKey(collection)}
+              collection={collection}
+              open={open}
+              onOpen={() => setOpenId(open ? null : collection.id)}
+              onRename={(title) => patch(collection.id, { title })}
+              onMove={onMove}
+              onRemove={() => remove(collection)}
+            >
+              <CollectionEditor
+                collection={collection}
+                catalogs={catalogs}
+                onChange={(change) => patch(collection.id, change)}
+              />
+            </CollectionRow>
+          );
+        }}
+      />
+      <Modal
+        open={picking}
+        onOpenChange={setPicking}
+        title="Ready-made layouts"
+        description="Collections, and rows of titles between them. You can change everything afterwards, on this page."
+        contentClass="max-w-2xl"
+        footer={
+          <>
+            {collections.length > 0 && (
+              <Button
+                intent="gray-outline"
+                disabled={!picked}
+                onClick={() => picked && apply(picked, false)}
+              >
+                Replace mine
+              </Button>
+            )}
+            <Button
+              intent="primary"
+              disabled={!picked}
+              onClick={() => picked && apply(picked, collections.length > 0)}
+            >
+              {collections.length ? 'Add below mine' : 'Use this layout'}
+            </Button>
+          </>
         }
       >
-        <LocalAddressAlert />
-        <LayoutImport ready={collections.length > 0} />
-      </SettingsCard>
+        <div className="-mx-1 max-h-[60dvh] overflow-y-auto p-1">
+          <LayoutPicker
+            value={picked?.id}
+            region={region}
+            onChange={setPicked}
+            onRegion={setRegion}
+          />
+        </div>
+      </Modal>
     </div>
+  );
+}
+
+/** What is in the rows. */
+export function CatalogTitles() {
+  const { userData, setUserData } = useUserData();
+  return (
+    <SettingsCard id="catalogTitles" title="Films">
+      <Switch
+        id="excludeCinemaFilms"
+        side="right"
+        label="Hide films you can't watch yet"
+        help="New films are looked up, and left out of your catalogs until there is a source for them other than a recording from the cinema. Films in cinemas that are also out at home stay. A catalog that is mostly films without a source, such as one with what is in cinemas, stays whole."
+        value={userData.excludeCinemaFilms ?? true}
+        onValueChange={(value) =>
+          setUserData((prev) => ({ ...prev, excludeCinemaFilms: value }))
+        }
+      />
+    </SettingsCard>
+  );
+}
+
+export function HomeLayoutInstall() {
+  const { setPage } = useMenu();
+  const { userData } = useUserData();
+  return (
+    <SettingsCard
+      title="Put it in Nuvio"
+      description="Push it to your profiles from the Install page, or import it by hand."
+      action={
+        <Button size="sm" intent="white" onClick={() => setPage('nuvio')}>
+          Push to Nuvio
+        </Button>
+      }
+    >
+      <LocalAddressAlert />
+      <LayoutImport ready={!!userData.nuvioCollections?.length} />
+    </SettingsCard>
   );
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0 (2026-12-16)
+
+- **Home Layout and Catalogs are one page.** It lists everything on your home screen from top to bottom: collections and
+  catalogs together, in any order you drag them to. A push to Nuvio keeps that order.
+- **The TV preview fills the window** and is drawn smaller, so you see far more of your home screen, with every catalog
+  that is on.
+- **Poster services** now cover catalogs you had before you set one up, in the preview and in your apps. The page says
+  when a service is not on for all of them.
+- The preview shows what you saved right away, instead of up to ten minutes later.
+
 ## 1.4.0 (2026-12-16)
 
 - **Addon manager**: a page with the addons of every profile on your Nuvio accounts. Add, turn off, rename, reorder,

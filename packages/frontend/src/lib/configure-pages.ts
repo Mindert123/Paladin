@@ -13,7 +13,7 @@ export const WIDE_PAGES: readonly PageId[] = [
   'setups',
   'addon-manager',
   'addons',
-  'catalogs',
+  'home-layout',
   'formatter',
   'stats',
   'badges',
@@ -41,14 +41,10 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
     title: 'Addons',
     description: 'The addons streams come from, and how they are fetched.',
   },
-  catalogs: {
-    title: 'Catalogs',
-    description: 'What you browse, and the posters it shows.',
-  },
   'home-layout': {
     title: 'Home Layout',
     description:
-      'Group your catalogs into folders on the home screen, and see how it looks.',
+      'Your catalogs and collections in the order you see them, and their posters.',
   },
   badges: {
     title: 'Badges',
@@ -107,7 +103,7 @@ export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
   { pages: ['setups', 'addon-manager'] },
   {
     label: 'Sources',
-    pages: ['services', 'addons', 'catalogs', 'home-layout'],
+    pages: ['services', 'addons', 'home-layout'],
   },
   {
     label: 'Streams',

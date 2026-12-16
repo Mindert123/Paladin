@@ -1,20 +1,26 @@
+import { useEffect } from 'react';
 import { useUserData } from '@/context/userData';
+import { Button } from '@aiostreams/ui/button';
 import { SettingsCard } from '../../../shared/settings-card';
 import { Select } from '@aiostreams/ui/select';
 import { KeyField, verifyWith } from '../../../shared/key-field';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { Switch } from '@aiostreams/ui/switch';
+import { nuvioCatalogs } from '../../../../../../core/src/utils/nuvio';
+import {
+  hasPosterService,
+  withPosters,
+} from '../../../../../../core/src/utils/posters';
 
 export function PosterServices() {
   const { userData, setUserData } = useUserData();
-  const credentials: Record<string, string | undefined> = {
-    rpdb: userData.rpdbApiKey,
-    'top-poster': userData.topPosterApiKey,
-    aioratings: userData.aioratingsApiKey,
-    openposterdb: userData.openposterdbApiKey,
-    custom: userData.customPosterUrl,
-  };
-  const hasPosterService = !!credentials[userData.posterService || 'rpdb'];
+  const has = hasPosterService(userData);
+  // A service set up just now is for the catalogs that were there before too.
+  useEffect(() => {
+    if (has) setUserData(withPosters);
+  }, [has, setUserData]);
+  const catalogs = nuvioCatalogs(userData);
+  const using = catalogs.filter((c) => c.usePosterService).length;
 
   return (
     <SettingsCard
@@ -245,6 +251,29 @@ export function PosterServices() {
         />
       )}
 
+      {has && using < catalogs.length && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-[--muted]">
+            On for {using} of your {catalogs.length} catalogs.
+          </p>
+          <Button
+            size="sm"
+            intent="gray-outline"
+            onClick={() =>
+              setUserData((prev) => ({
+                ...prev,
+                catalogModifications: prev.catalogModifications?.map((c) => ({
+                  ...c,
+                  usePosterService: true,
+                })),
+              }))
+            }
+          >
+            Use it for all
+          </Button>
+        </div>
+      )}
+
       <Switch
         label="Use Poster Service for Library/Continue Watching"
         side="right"
@@ -252,7 +281,7 @@ export function PosterServices() {
         onValueChange={(v) => {
           setUserData((prev) => ({ ...prev, usePosterServiceForMeta: v }));
         }}
-        disabled={!hasPosterService}
+        disabled={!has}
         help={
           <span>
             If enabled, Paladin will use the selected poster service to fetch
@@ -265,7 +294,7 @@ export function PosterServices() {
       <Switch
         label="Use Poster Redirect API"
         side="right"
-        disabled={!hasPosterService}
+        disabled={!has}
         help={
           <span>
             If enabled, poster URLs will first contact Paladin and then be

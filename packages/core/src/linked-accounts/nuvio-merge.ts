@@ -72,23 +72,28 @@ export function mergeAddons(
 }
 
 /**
- * The profile's collections with ours updated where they are and new ones at
- * the end. `pushed` are the ones we put there before: those no longer in the
- * layout go, and any others stay.
+ * The profile's collections with ours in our order, in the places they had, or
+ * at the end when they had none. `pushed` are the ones we put there before:
+ * those no longer in the layout go, and any others stay.
  */
 export function mergeCollections(
   existing: readonly NuvioCollectionJson[],
   mine: readonly NuvioCollectionJson[],
   pushed: readonly string[]
 ): NuvioCollectionJson[] {
-  const left = new Map(mine.map((collection) => [collection.id, collection]));
-  const kept = existing.flatMap((collection) => {
-    const update = left.get(collection.id);
-    left.delete(collection.id);
-    if (update) return [update];
-    return pushed.includes(collection.id) ? [] : [collection];
-  });
-  return [...kept, ...left.values()];
+  const own = new Set(mine.map(({ id }) => id));
+  const isOurs = ({ id }: NuvioCollectionJson) => own.has(id);
+  const kept = existing.filter((c) => isOurs(c) || !pushed.includes(c.id));
+  const queue = [...mine];
+  const last = kept.findLastIndex(isOurs);
+  return [
+    ...kept.flatMap((collection, index) =>
+      isOurs(collection)
+        ? queue.splice(0, index === last ? queue.length : 1)
+        : [collection]
+    ),
+    ...queue,
+  ];
 }
 
 const homeKey = (item: NuvioHomeItem) =>
@@ -118,23 +123,25 @@ export function mergeHomeOrder(
   return result.map((item, order) => ({ ...item, order }));
 }
 
-/** Our rows from top to bottom, as Paladin's own preview shows them. */
+/**
+ * Our rows from top to bottom, as Paladin's own preview shows them. `anchors`
+ * has the `type/id` of the catalog a collection sits above.
+ */
 export function homeItems(
   collections: readonly NuvioCollectionJson[],
-  manifests: readonly Pick<ResolvedManifest, 'manifest'>[]
+  manifests: readonly Pick<ResolvedManifest, 'manifest'>[],
+  anchors: Record<string, string> = {}
 ): NuvioHomeItem[] {
-  const shelves = (pinned: boolean) =>
-    collections
-      .filter((collection) => !!collection.pinToTop === pinned)
-      .map((collection) => ({
-        addon_id: '',
-        type: '',
-        catalog_id: '',
-        enabled: true,
-        custom_title: '',
-        is_collection: true,
-        collection_id: collection.id,
-      }));
+  const shelves = (shown: (collection: NuvioCollectionJson) => boolean) =>
+    collections.filter(shown).map((collection) => ({
+      addon_id: '',
+      type: '',
+      catalog_id: '',
+      enabled: true,
+      custom_title: '',
+      is_collection: true,
+      collection_id: collection.id,
+    }));
   const rows = manifests.flatMap(({ manifest }) =>
     ((manifest.catalogs ?? []) as any[])
       .filter(
@@ -153,5 +160,20 @@ export function homeItems(
         collection_id: '',
       }))
   );
-  return [...shelves(true), ...rows, ...shelves(false)];
+  const keyOf = (row: NuvioHomeItem) => `${row.type}/${row.catalog_id}`;
+  // Two variants can list the same catalog; a collection goes above the first.
+  const firsts = new Map([...rows].reverse().map((row) => [keyOf(row), row]));
+  return [
+    ...shelves((c) => !!c.pinToTop),
+    ...rows.flatMap((row) => [
+      ...shelves(
+        (c) =>
+          !c.pinToTop &&
+          anchors[c.id] === keyOf(row) &&
+          firsts.get(keyOf(row)) === row
+      ),
+      row,
+    ]),
+    ...shelves((c) => !c.pinToTop && !firsts.has(anchors[c.id])),
+  ];
 }

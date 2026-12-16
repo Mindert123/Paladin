@@ -166,6 +166,7 @@ const CatalogRow = memo(function CatalogRow({
           <p className="truncate text-xs text-[--muted]">
             {capitalise(catalog.overrideType ?? catalog.type)} ·{' '}
             {merged ? 'Merged catalog' : catalog.addonName}
+            {enabled && !onHome(catalog) && ' · Not on home'}
             {audienceSummary && ` · ${audienceSummary}`}
           </p>
         </div>

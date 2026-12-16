@@ -7,7 +7,11 @@ import React, {
   useDeferredValue,
   startTransition,
 } from 'react';
-import { CatalogModification, UserData } from '@aiostreams/core';
+import {
+  CatalogModification,
+  NuvioCollection,
+  UserData,
+} from '@aiostreams/core';
 import { useUserData } from '@/context/userData';
 import { usePageEntered } from '@/components/shared/page-wrapper';
 import { SettingsCard } from '../../../shared/settings-card';
@@ -56,6 +60,13 @@ import {
   withUpstreamOrder,
 } from './catalog-order';
 import type { MergeRequest } from './merged-catalogs';
+import {
+  fromHomeEntries,
+  homeEntries,
+  isCollection,
+  nuvioCatalogs,
+  type HomeEntry,
+} from '../../../../../../core/src/utils/nuvio';
 import { useStatus } from '@/context/status';
 import { useAudiences } from '@/hooks/variants';
 import type { Toggle } from '@/lib/audiences';
@@ -63,6 +74,10 @@ import {
   AudienceModal,
   type AudienceTarget,
 } from '../../../shared/audience-modal';
+
+/** What a row is known by while it is dragged. */
+export const entryKey = (entry: HomeEntry) =>
+  isCollection(entry) ? `collection/${entry.id}` : catalogKey(entry);
 
 const MODIFIERS = [restrictToVerticalAxis];
 const FIRST_ROWS = 30;
@@ -72,9 +87,9 @@ const ANY_TYPE = '\u0000any';
 type Status = 'all' | 'on' | 'off' | 'home' | 'discover' | 'new';
 
 const STATUS_OPTIONS: { value: Status; label: string }[] = [
-  { value: 'all', label: 'Any status' },
-  { value: 'on', label: 'On' },
-  { value: 'off', label: 'Off' },
+  { value: 'on', label: 'Turned on' },
+  { value: 'off', label: 'Turned off' },
+  { value: 'all', label: 'On and off' },
   { value: 'home', label: 'On home' },
   { value: 'discover', label: 'Not on home' },
   { value: 'new', label: 'New' },
@@ -100,13 +115,22 @@ function sourceKey(encoded: string): string {
   });
 }
 
+/** Everything on the home screen, from top to bottom. */
 export function CatalogSettingsCard({
+  actions,
+  renderCollection,
   loading,
   fetchCatalogsData,
   newCatalogs,
   upstreamKeys,
   onMerge,
 }: {
+  /** Above the list. */
+  actions: React.ReactNode;
+  renderCollection: (
+    collection: NuvioCollection,
+    onMove: (to: 'top' | 'bottom') => void
+  ) => React.ReactNode;
   onMerge: (request: MergeRequest) => void;
   loading: boolean;
   fetchCatalogsData: (hideToast?: boolean) => void | Promise<void>;
@@ -165,10 +189,19 @@ export function CatalogSettingsCard({
     [userData.catalogModifications, sourceCatalogsInMergedCatalogs, offPresets]
   );
 
+  const entries = useMemo(
+    () =>
+      homeEntries({
+        nuvioCollections: userData.nuvioCollections,
+        catalogModifications: userData.catalogModifications,
+      }),
+    [userData.nuvioCollections, userData.catalogModifications]
+  );
+
   const [search, setSearch] = useState('');
   const [addons, setAddons] = useState<string[]>([]);
   const [type, setType] = useState(ANY_TYPE);
-  const [status, setStatus] = useState<Status>('all');
+  const [status, setStatus] = useState<Status>('on');
 
   const addonOptions = useMemo(() => {
     const names = new Map<string, string>();
@@ -219,18 +252,34 @@ export function CatalogSettingsCard({
           return true;
       }
     };
-    return catalogs.filter(
-      (c) =>
-        (!addons.length || addons.includes(addonOf(c.id))) &&
-        (type === ANY_TYPE || (c.overrideType ?? c.type) === type) &&
-        matchesStatus(c) &&
-        (!query ||
-          [c.name, c.id, c.addonName].some((v) =>
-            v?.toLowerCase().includes(query)
-          ))
+    const listed = new Set(catalogs);
+    const plain =
+      !addons.length &&
+      type === ANY_TYPE &&
+      (status === 'on' || status === 'all' || status === 'home');
+    const matches = (c: CatalogModification) =>
+      listed.has(c) &&
+      (!addons.length || addons.includes(addonOf(c.id))) &&
+      (type === ANY_TYPE || (c.overrideType ?? c.type) === type) &&
+      matchesStatus(c) &&
+      (!query ||
+        [c.name, c.id, c.addonName].some((v) =>
+          v?.toLowerCase().includes(query)
+        ));
+    return entries.filter((entry) =>
+      isCollection(entry)
+        ? plain && entry.title.toLowerCase().includes(query)
+        : matches(entry)
     );
-  }, [catalogs, deferredSearch, addons, type, status, newCatalogs]);
-  const visibleKeys = useMemo(() => visible.map(catalogKey), [visible]);
+  }, [catalogs, entries, deferredSearch, addons, type, status, newCatalogs]);
+  const visibleCatalogs = useMemo(
+    () => visible.filter((e): e is CatalogModification => !isCollection(e)),
+    [visible]
+  );
+  const visibleKeys = useMemo(
+    () => visibleCatalogs.map(catalogKey),
+    [visibleCatalogs]
+  );
 
   // The first screenful mounts at once; the rest follows without blocking,
   // once the page has animated in.
@@ -244,7 +293,7 @@ export function CatalogSettingsCard({
     () => (rowLimit < visible.length ? visible.slice(0, rowLimit) : visible),
     [visible, rowLimit]
   );
-  const renderedKeys = useMemo(() => rendered.map(catalogKey), [rendered]);
+  const renderedKeys = useMemo(() => rendered.map(entryKey), [rendered]);
 
   const [selected, setSelected] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -290,18 +339,27 @@ export function CatalogSettingsCard({
   }, []);
 
   const selectedCount = visibleKeys.filter((k) => selected.has(k)).length;
-  const allSelected = visible.length > 0 && selectedCount === visible.length;
+  const allSelected =
+    visibleKeys.length > 0 && selectedCount === visibleKeys.length;
   const enabledCount = catalogs.filter((c) => c.enabled !== false).length;
 
   const reorder = useCallback(
-    (prev: UserData, mods: CatalogModification[]): UserData => ({
-      ...prev,
-      catalogModifications: withUpstreamOrder(
-        mods,
+    (prev: UserData, next: HomeEntry[]): UserData => {
+      const mods = withUpstreamOrder(
+        next.filter((e): e is CatalogModification => !isCollection(e)),
         new Set(prev.upstreamCatalogOrder),
         upstreamKeys
-      ),
-    }),
+      );
+      const shown = new Set(nuvioCatalogs(prev).filter(onHome).map(catalogKey));
+      let at = 0;
+      return {
+        ...prev,
+        ...fromHomeEntries(
+          next.map((e) => (isCollection(e) ? e : mods[at++])),
+          (c) => shown.has(catalogKey(c))
+        ),
+      };
+    },
     [upstreamKeys]
   );
 
@@ -317,23 +375,24 @@ export function CatalogSettingsCard({
     [setUserData]
   );
 
-  const moveCatalog = useCallback(
-    (id: string, type: string, to: 'top' | 'bottom') => {
+  const moveEntry = useCallback(
+    (key: string, to: 'top' | 'bottom') =>
       setUserData((prev) => {
-        if (!prev.catalogModifications) return prev;
-        const index = prev.catalogModifications.findIndex(
-          (c) => c.id === id && c.type === type
-        );
-        const last = prev.catalogModifications.length - 1;
-        if (index < 0 || index === (to === 'top' ? 0 : last)) return prev;
-        const newMods = [...prev.catalogModifications];
-        const [item] = newMods.splice(index, 1);
-        if (to === 'top') newMods.unshift(item);
-        else newMods.push(item);
-        return reorder(prev, newMods);
-      });
-    },
+        const all = homeEntries(prev);
+        const index = all.findIndex((e) => entryKey(e) === key);
+        return index < 0
+          ? prev
+          : reorder(
+              prev,
+              arrayMove(all, index, to === 'top' ? 0 : all.length - 1)
+            );
+      }),
     [setUserData, reorder]
+  );
+  const moveCatalog = useCallback(
+    (id: string, type: string, to: 'top' | 'bottom') =>
+      moveEntry(catalogKey({ id, type }), to),
+    [moveEntry]
   );
 
   const toggleCatalog = useCallback(
@@ -374,9 +433,9 @@ export function CatalogSettingsCard({
 
   const moveSelected = (to: 'top' | 'bottom') =>
     setUserData((prev) => {
-      const mods = prev.catalogModifications ?? [];
-      const picked = mods.filter((c) => selected.has(catalogKey(c)));
-      const rest = mods.filter((c) => !selected.has(catalogKey(c)));
+      const all = homeEntries(prev);
+      const picked = all.filter((e) => selected.has(entryKey(e)));
+      const rest = all.filter((e) => !selected.has(entryKey(e)));
       return reorder(
         prev,
         to === 'top' ? [...picked, ...rest] : [...rest, ...picked]
@@ -390,7 +449,7 @@ export function CatalogSettingsCard({
       else next.add(addon);
       const updated = { ...prev, [list]: next.size ? [...next] : undefined };
       return list === 'upstreamCatalogOrder'
-        ? reorder(updated, prev.catalogModifications ?? [])
+        ? reorder(updated, homeEntries(prev))
         : updated;
     });
 
@@ -438,22 +497,12 @@ export function CatalogSettingsCard({
     if (!over) return;
     if (active.id !== over.id) {
       setUserData((prev) => {
-        const oldIndex = prev.catalogModifications?.findIndex(
-          (c) => catalogKey(c) === active.id
-        );
-        const newIndex = prev.catalogModifications?.findIndex(
-          (c) => catalogKey(c) === over.id
-        );
-        if (
-          oldIndex === undefined ||
-          newIndex === undefined ||
-          !prev.catalogModifications
-        )
-          return prev;
-        return reorder(
-          prev,
-          arrayMove(prev.catalogModifications, oldIndex, newIndex)
-        );
+        const all = homeEntries(prev);
+        const from = all.findIndex((e) => entryKey(e) === active.id);
+        const to = all.findIndex((e) => entryKey(e) === over.id);
+        return from < 0 || to < 0
+          ? prev
+          : reorder(prev, arrayMove(all, from, to));
       });
     }
     setIsDragging(false);
@@ -462,7 +511,7 @@ export function CatalogSettingsCard({
   const { status: instanceStatus } = useStatus();
   const maxMergeSources =
     instanceStatus?.settings?.limits?.maxMergedCatalogSources ?? 10;
-  const mergeable = visible.filter(
+  const mergeable = visibleCatalogs.filter(
     (c) => !isMerged(c) && selected.has(catalogKey(c))
   );
   const editMerged = useCallback(
@@ -477,14 +526,16 @@ export function CatalogSettingsCard({
 
   return (
     <SettingsCard
-      title="Catalogs"
+      title="On your home screen"
       id="catalogs"
-      description="Rename, reorder, and toggle your catalogs, and apply modifications like RPDB posters and shuffling. Select several and use Actions to merge them into one. Adjusting catalogs may require a reinstall - if it does, a pop-up will tell you."
+      description="From top to bottom, as Nuvio shows it. Drag to change the order. Stremio shows the catalogs, but has no collections."
       action={
         <IconButton
           size="sm"
-          intent="warning-subtle"
+          intent="gray-subtle"
           icon={<MdRefresh />}
+          aria-label="Look for new catalogs"
+          title="Look for new catalogs"
           rounded
           onClick={() => {
             fetchCatalogsData();
@@ -493,20 +544,11 @@ export function CatalogSettingsCard({
         />
       }
     >
-      <Switch
-        id="excludeCinemaFilms"
-        side="right"
-        label="Hide films you can't watch yet"
-        help="New films are looked up, and left out of your catalogs until there is a source for them other than a recording from the cinema. Films in cinemas that are also out at home stay. A catalog that is mostly films without a source, such as one with what is in cinemas, stays whole."
-        value={userData.excludeCinemaFilms ?? true}
-        onValueChange={(value) =>
-          setUserData((prev) => ({ ...prev, excludeCinemaFilms: value }))
-        }
-      />
-      {!userData.catalogModifications?.length ? (
-        <p className="text-[--muted] text-base text-center my-8">
-          Your addons don't have any catalogs... or you haven't fetched them yet
-          :/
+      {actions}
+      {!entries.length ? (
+        <p className="my-8 text-center text-sm text-[--muted]">
+          Nothing yet. Choose a ready-made layout, add a collection, or install
+          an addon with catalogs.
         </p>
       ) : (
         <>
@@ -518,7 +560,7 @@ export function CatalogSettingsCard({
               <div className="col-span-2 lg:col-span-1">
                 <TextInput
                   leftIcon={<SearchIcon className="h-4 w-4" />}
-                  placeholder="Search catalogs"
+                  placeholder="Search your home screen"
                   value={search}
                   onValueChange={setSearch}
                 />
@@ -634,7 +676,7 @@ export function CatalogSettingsCard({
                     onSelect={() =>
                       setAudienceTarget({
                         title: `Who gets ${selectedCount} catalog${selectedCount === 1 ? '' : 's'}`,
-                        toggles: visible
+                        toggles: visibleCatalogs
                           .filter((c) => selected.has(catalogKey(c)))
                           .map(catalogToggle),
                       })
@@ -715,7 +757,7 @@ export function CatalogSettingsCard({
           </div>
           {visible.length === 0 ? (
             <p className="my-8 text-center text-sm text-[--muted]">
-              No catalogs match.
+              Nothing matches.
             </p>
           ) : (
             <DndContext
@@ -730,7 +772,15 @@ export function CatalogSettingsCard({
               >
                 <ul className="space-y-1.5">
                   {rendered.map((catalog) => {
-                    const key = catalogKey(catalog);
+                    const key = entryKey(catalog);
+                    if (isCollection(catalog))
+                      return (
+                        <React.Fragment key={key}>
+                          {renderCollection(catalog, (to) =>
+                            moveEntry(key, to)
+                          )}
+                        </React.Fragment>
+                      );
                     return (
                       <SortableCatalogItem
                         key={key}
@@ -750,6 +800,22 @@ export function CatalogSettingsCard({
                 </ul>
               </SortableContext>
             </DndContext>
+          )}
+          {status === 'on' && enabledCount < catalogs.length && (
+            <p className="text-sm text-[--muted]">
+              {catalogs.length - enabledCount} more{' '}
+              {catalogs.length - enabledCount === 1
+                ? 'catalog is'
+                : 'catalogs are'}{' '}
+              turned off.{' '}
+              <button
+                type="button"
+                className="text-[--brand] hover:underline"
+                onClick={() => setStatus('off')}
+              >
+                Show them
+              </button>
+            </p>
           )}
         </>
       )}

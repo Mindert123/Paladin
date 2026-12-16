@@ -659,6 +659,7 @@ const NuvioCollection = z.object({
   title: z.string().min(1).max(100),
   backdropImageUrl: imageUrl,
   pinToTop: z.boolean().optional(),
+  before: z.string().optional(), // the catalog (id-type) it sits above; without one it is at the bottom
   focusGlow: z.boolean().optional(), // defaults to true
   viewMode: z.enum(['TABBED_GRID', 'ROWS', 'FOLLOW_LAYOUT']),
   showAllTab: z.boolean().optional(), // defaults to true

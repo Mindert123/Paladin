@@ -1,6 +1,13 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { nuvioCatalogs, toNuvioJson } from './nuvio.js';
+import {
+  fromHomeEntries,
+  homeAnchors,
+  homeEntries,
+  nuvioCatalogs,
+  toNuvioJson,
+} from './nuvio.js';
+import { withPosters } from './posters.js';
 import {
   NUVIO_SERVICES,
   NUVIO_THEMES,
@@ -72,6 +79,73 @@ describe('nuvioCatalogs', () => {
         'aiostreams.merged.x',
       ]
     );
+  });
+});
+
+describe('the home screen', () => {
+  const collection = (id: string, extra = {}) =>
+    ({ id, title: id, viewMode: 'ROWS', folders: [], ...extra }) as const;
+  const home = {
+    ...config,
+    nuvioCollections: [
+      collection('bottom'),
+      collection('mid', { before: 'abc1234.disabled-movie' }),
+      collection('top', { pinToTop: true }),
+      collection('lost', { before: 'gone-movie' }),
+    ],
+  };
+  const ids = (entries: { id: string }[]) =>
+    entries.map((e) => e.id.replace('abc1234.', ''));
+
+  it('puts collections between the catalogs', () => {
+    const order = ids(homeEntries(home));
+    assert.equal(order[0], 'top');
+    assert.equal(order[order.indexOf('mid') + 1], 'disabled');
+    assert.deepEqual(order.slice(-2), ['bottom', 'lost']);
+  });
+
+  it('comes back the same, and pins what is above every catalog', () => {
+    const entries = homeEntries(home);
+    const again = fromHomeEntries(entries, () => true);
+    assert.deepEqual(ids(homeEntries(again)), ids(entries));
+    const [last] = entries.splice(entries.length - 1, 1);
+    const moved = fromHomeEntries([last, ...entries], () => true);
+    assert.deepEqual(
+      moved.nuvioCollections?.map((c) => [c.id, !!c.pinToTop]),
+      [
+        ['lost', true],
+        ['top', true],
+        ['mid', false],
+        ['bottom', false],
+      ]
+    );
+  });
+
+  it('anchors a push to the next catalog Nuvio gets', () => {
+    assert.deepEqual(homeAnchors(home), { mid: 'movie/abc1234.year' });
+  });
+});
+
+describe('withPosters', () => {
+  const on = (...states: (boolean | undefined)[]) => {
+    const { catalogModifications } = withPosters({
+      posterService: 'top-poster',
+      topPosterApiKey: 'key',
+      catalogModifications: states.map((usePosterService, i) => ({
+        id: `a.${i}`,
+        type: 'movie',
+        usePosterService,
+      })),
+    });
+    return catalogModifications?.map((c) => c.usePosterService);
+  };
+
+  it('reaches catalogs from before there was a service', () => {
+    assert.deepEqual(on(false, undefined), [true, true]);
+  });
+
+  it('leaves a choice alone', () => {
+    assert.deepEqual(on(false, true), [false, true]);
   });
 });
 

@@ -5,6 +5,7 @@ import type {
   NuvioCollection,
   NuvioFolder,
 } from '@aiostreams/core';
+import { useInView } from 'motion/react';
 import { StaticTabs } from '@aiostreams/ui/tabs';
 import { cn } from '@aiostreams/ui/core/styling';
 import {
@@ -27,6 +28,12 @@ import { useUserData } from '@/context/userData';
 import { fetchNuvioProfiles } from '@/lib/api';
 import { linkedAccountsQuery } from '@/lib/queries';
 import { onHome } from '../addons/_components/sortable-catalog-item';
+import { catalogKey } from '../addons/_components/catalog-order';
+import {
+  homeEntries,
+  isCollection,
+  nuvioCatalogs,
+} from '../../../../../core/src/utils/nuvio';
 import { nuvioFolderArt } from '../../../../../core/src/utils/nuvio-services';
 import {
   catalogSource,
@@ -42,12 +49,13 @@ type Device = 'tv' | 'mobile';
 
 /**
  * Sizes in dp, from the source of Nuvio's own apps with their default settings.
- * `sidebar` is how far it moves the TV's home screen over.
+ * `width` is how many of them fit across. A TV has 960, but up close that looks
+ * huge, so the preview fits more. `sidebar` is how far it moves the TV's home
+ * screen over.
  */
 const DEVICES = {
   tv: {
-    width: 960,
-    height: 540,
+    width: 1600,
     poster: 114.3,
     wide: 209.4,
     square: 171.5,
@@ -60,7 +68,6 @@ const DEVICES = {
   },
   mobile: {
     width: 390,
-    height: 780,
     poster: 126,
     wide: 206,
     square: 126,
@@ -73,11 +80,16 @@ const DEVICES = {
   },
 } as const;
 
-/** How much of the TV the rows take, under the hero. */
-const ROWS_HEIGHT = 281;
+/** How much of the TV's height the rows take, and the hero they overlap. */
+const ROWS_HEIGHT = 0.52;
+const HERO_HEIGHT = 0.55;
 
-/** Every catalog row loads its posters, so only the first ones are drawn. */
-const MAX_CATALOG_ROWS = 8;
+/** Settings that change which titles or posters the saved configuration gives. */
+const SHOWS =
+  /^(presets|tmdb|catalogMod|mergedCat|excludeCinema)|poster|rpdb|aioratings/i;
+
+type HomeConfig = Parameters<typeof nuvioCatalogs>[0] &
+  Parameters<typeof homeEntries>[0];
 
 interface Focus {
   title: string;
@@ -286,8 +298,13 @@ function Poster({
   const { poster, radius } = DEVICES[device];
   // Nuvio's TV home screen shows posters without their titles.
   const labels = fluid || device === 'mobile';
+  const tile = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (meta && tile.current === document.activeElement) focus(focusOf(meta));
+  }, [meta, focus]);
   return (
     <div
+      ref={tile}
       data-tile
       tabIndex={-1}
       className="group shrink-0 outline-none"
@@ -328,18 +345,24 @@ function Poster({
   );
 }
 
-const BLANKS = Array.from({ length: 9 }, () => undefined);
+const BLANKS = Array.from({ length: 14 }, () => undefined);
 
 function SourceShelf({ source }: { source: Source }) {
-  const { data, isSuccess } = useMetas(source);
+  // A row asks for its titles once it comes into sight.
+  const row = React.useRef<HTMLDivElement>(null);
+  const seen = useInView(row, { once: true });
+  const { data, isSuccess } = useMetas(seen ? source : undefined);
   // Nuvio leaves an empty row out too.
   if (isSuccess && !data.length) return null;
   return (
-    <Shelf title={source.title}>
-      {(data ?? BLANKS).map((meta, i) => (
-        <Poster key={meta?.id ?? i} meta={meta} />
-      ))}
-    </Shelf>
+    <div ref={row}>
+      <Shelf title={source.title}>
+        {(data ?? BLANKS).map((meta, i) => (
+          // By place, so a tile keeps the focus when its title arrives.
+          <Poster key={i} meta={meta} />
+        ))}
+      </Shelf>
+    </div>
   );
 }
 
@@ -351,6 +374,8 @@ const WATCHED = [
   { done: 0.85, left: '12m left' },
   { done: 0.48, left: '31m left' },
   { done: 0.15, left: '1h 38m left' },
+  { done: 0, left: 'Next Up' },
+  { done: 0.74, left: '25m left' },
 ];
 
 /** Nuvio's first row once someone has watched something. */
@@ -664,7 +689,7 @@ function SourceGrid({ source }: { source: Source }) {
   const { data } = useMetas(source);
   return (data ?? BLANKS).map((meta, i) => (
     // The All tab takes turns between its catalogs, so their firsts come first.
-    <Poster key={meta?.id ?? i} meta={meta} fluid order={i} />
+    <Poster key={i} meta={meta} fluid order={i} />
   ));
 }
 
@@ -743,7 +768,10 @@ function OpenFolder({
             style={{
               gap: dp(gap),
               padding: `${dp(3)} ${dp(inset)} ${dp(24)}`,
-              gridTemplateColumns: `repeat(${device === 'tv' ? 6 : 3}, minmax(0, 1fr))`,
+              gridTemplateColumns:
+                device === 'tv'
+                  ? `repeat(auto-fill, minmax(${dp(DEVICES.tv.poster)}, 1fr))`
+                  : 'repeat(3, minmax(0, 1fr))',
             }}
           >
             {shown.map((s) => (
@@ -769,7 +797,7 @@ function Hero({ focus }: { focus: Focus | null }) {
         'overflow-hidden',
         tv ? 'absolute inset-x-0 top-0' : 'relative'
       )}
-      style={{ height: dp(tv ? 297 : 554) }}
+      style={{ height: tv ? `${HERO_HEIGHT * 100}%` : dp(554) }}
     >
       <div
         className="absolute inset-y-0"
@@ -790,7 +818,8 @@ function Hero({ focus }: { focus: Focus | null }) {
           focus?.image && <img src={focus.image} alt="" className={media} />
         )}
         <div
-          className="absolute inset-0"
+          // A pixel over, or the picture's own edge shows beside it.
+          className="absolute -inset-px"
           style={{
             background: tv
               ? 'linear-gradient(to right, #0d0d0d, rgb(13 13 13 / 0.86) 10%, rgb(13 13 13 / 0.56) 21%, rgb(13 13 13 / 0.16) 34%, transparent 45%), linear-gradient(to top, #0d0d0d, rgb(13 13 13 / 0.65) 4.5%, rgb(13 13 13 / 0.25) 11%, transparent 18%)'
@@ -808,8 +837,8 @@ function Hero({ focus }: { focus: Focus | null }) {
             tv
               ? {
                   left: dp(DEVICES.tv.inset),
-                  width: dp(338),
-                  bottom: dp(297 - (540 - ROWS_HEIGHT - 16)),
+                  width: dp(460),
+                  bottom: `calc(${(1 - (1 - ROWS_HEIGHT) / HERO_HEIGHT) * 100}% + ${dp(16)})`,
                 }
               : { padding: `0 ${dp(24)}`, bottom: dp(16) }
           }
@@ -885,18 +914,20 @@ function Hero({ focus }: { focus: Focus | null }) {
  * over the whole window.
  */
 export function NuvioPreview({
-  collections,
-  catalogs,
+  config,
   focused,
   onClose,
 }: {
-  collections: NuvioCollection[];
-  catalogs: CatalogModification[];
+  /** Instead of the one being edited. */
+  config?: HomeConfig;
   /** The folder to start on. */
   focused?: { collection: NuvioCollection; folder: NuvioFolder };
   onClose: () => void;
 }) {
   const { userData, uuid, changedFields } = useUserData();
+  const home = config ?? userData;
+  const collections = home.nuvioCollections ?? [];
+  const catalogs = nuvioCatalogs(home);
   const { status } = useStatus();
   const dialog = React.useRef<HTMLDialogElement>(null);
   React.useEffect(() => {
@@ -934,22 +965,25 @@ export function NuvioPreview({
     );
     if (tile) goTo(tile, 'instant');
   }, [opened, device]);
-  const { width, height, inset } = DEVICES[device];
+  const { width, inset } = DEVICES[device];
   const tv = device === 'tv';
   const context = React.useMemo(
     () => ({
       device,
-      dp: (n: number) => `${((n * 100) / width).toFixed(3)}cqw`,
+      // In a small window the TV keeps its text readable, and fits less.
+      dp: (n: number) =>
+        `max(${((n * 100) / width).toFixed(3)}cqw, ${device === 'tv' ? n * 0.75 : 0}px)`,
       focus: setFocus,
     }),
     [device, width]
   );
 
-  const homeRows = catalogs.filter(onHome);
-  const drawn = homeRows.slice(0, MAX_CATALOG_ROWS).map((catalog) => ({
+  const rowOf = (catalog: CatalogModification) => ({
     ...catalogSource(catalog),
     title: `${catalog.name ?? catalog.id} - ${typeName(catalog.overrideType ?? catalog.type)}`,
-  }));
+  });
+  const homeRows = new Set(catalogs.filter(onHome));
+  const drawn = [...homeRows].slice(0, 2).map(rowOf);
   const profile = useProfile();
   // Paladin can't see what someone watched, so titles of their own stand in.
   const top = [useMetas(drawn[0]).data, useMetas(drawn[1]).data];
@@ -976,25 +1010,32 @@ export function NuvioPreview({
           c.folders.some((f) => f.sources.some((s) => 'service' in s))
         )
       ? 'Streaming services show posters here once you add a TMDB key on the Services page. Nuvio doesn’t need one.'
-      : changedFields.some((f) => f === 'presets' || f.startsWith('tmdb'))
-        ? 'Save to see posters from what you changed.'
-        : 'Drawn with Nuvio’s default settings. Continue Watching shows example titles. The arrow keys work like a remote.';
+      : changedFields.some((f) => SHOWS.test(f))
+        ? 'Save to see the titles and posters of what you changed.'
+        : 'Drawn smaller than on your TV, so more fits. Continue Watching shows example titles. The arrow keys work like a remote.';
 
-  const shelves = (pinned: boolean) =>
-    collections
-      .filter((c) => !!c.pinToTop === pinned && c.folders.length)
-      .map((collection) => (
-        <Shelf key={collection.id} title={collection.title}>
-          {collection.folders.map((folder) => (
+  const shelves = homeEntries(home).map((entry) => {
+    if (!isCollection(entry))
+      return (
+        homeRows.has(entry) && (
+          <SourceShelf key={catalogKey(entry)} source={rowOf(entry)} />
+        )
+      );
+    return (
+      entry.folders.length > 0 && (
+        <Shelf key={entry.id} title={entry.title}>
+          {entry.folders.map((folder) => (
             <FolderTile
               key={folder.id}
               folder={folder}
-              collection={collection}
-              onOpen={() => setOpened({ collection, folder })}
+              collection={entry}
+              onOpen={() => setOpened({ collection: entry, folder })}
             />
           ))}
         </Shelf>
-      ));
+      )
+    );
+  });
 
   return (
     <dialog
@@ -1025,7 +1066,10 @@ export function NuvioPreview({
             : screen.current.querySelector<HTMLElement>('[data-tile]');
         if (tile) goTo(tile);
       }}
-      className="!m-0 h-dvh max-h-none w-screen max-w-none flex-col bg-[#1b1c1f] p-0 text-white open:flex"
+      className={cn(
+        '!m-0 h-dvh max-h-none w-screen max-w-none flex-col p-0 text-white open:flex',
+        tv ? 'bg-[#0d0d0d]' : 'bg-[#1b1c1f]'
+      )}
     >
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4">
         <p className="line-clamp-2 min-w-0 text-xs text-white/60 sm:text-sm">
@@ -1064,15 +1108,12 @@ export function NuvioPreview({
         <div
           ref={screen}
           className={cn(
-            'relative overflow-clip border border-white/15 bg-[#0d0d0d] shadow-2xl [container-type:inline-size]',
-            tv ? 'rounded-xl' : 'rounded-[2rem]'
+            'relative overflow-clip bg-[#0d0d0d] [container-type:inline-size]',
+            // A TV fills the window; a phone is no larger than one is.
+            tv
+              ? 'h-full w-full'
+              : 'aspect-[1/2] w-[min(100vw,390px,(100dvh-6rem)/2)] rounded-[2rem] border border-white/15 shadow-2xl'
           )}
-          style={{
-            aspectRatio: `${width} / ${height}`,
-            // The whole device in view: a TV as large as fits, a phone no larger
-            // than one is.
-            width: `min(${tv ? '100vw - 2rem' : '100vw, 390px'}, calc((100dvh - ${tv ? 4.5 : 6}rem) * ${width / height}))`,
-          }}
         >
           <DeviceContext.Provider key={device} value={context}>
             {opened ? (
@@ -1105,7 +1146,7 @@ export function NuvioPreview({
                       tv && 'absolute inset-x-0 bottom-0 overflow-y-auto'
                     )}
                     style={{
-                      height: tv ? context.dp(ROWS_HEIGHT) : undefined,
+                      height: tv ? `${ROWS_HEIGHT * 100}%` : undefined,
                       paddingTop: tv ? undefined : context.dp(hero ? 12 : 48),
                       // Room to bring the last row up, and for the phone's bar.
                       paddingBottom: context.dp(tv ? 70 : 90),
@@ -1114,22 +1155,7 @@ export function NuvioPreview({
                     {uuid && drawn.length > 0 && (
                       <ContinueWatching metas={watching} />
                     )}
-                    {shelves(true)}
-                    {drawn.map((source) => (
-                      <SourceShelf key={source.path} source={source} />
-                    ))}
-                    {homeRows.length > drawn.length && (
-                      <p
-                        className="text-white/50"
-                        style={{
-                          fontSize: context.dp(13),
-                          padding: `0 ${context.dp(inset)} ${context.dp(20)}`,
-                        }}
-                      >
-                        {homeRows.length - drawn.length} more catalog rows
-                      </p>
-                    )}
-                    {shelves(false)}
+                    {shelves}
                   </div>
                 </div>
                 {tv ? (

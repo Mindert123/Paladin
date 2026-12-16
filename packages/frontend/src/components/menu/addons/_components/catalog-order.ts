@@ -32,10 +32,22 @@ export function withUpstreamOrder(
   return mods.map((mod) => queues.get(addonOf(mod.id))?.shift() ?? mod);
 }
 
-/** Whether a new catalog can start with posters from the chosen service. */
-export const hasPosterKey = (userData: UserData) =>
-  !!(
-    userData.rpdbApiKey ||
-    userData.topPosterApiKey ||
-    userData.aioratingsApiKey
-  );
+/**
+ * Collections above a catalog that is gone, with the next one that is still
+ * there instead.
+ */
+export function withAnchors(
+  collections: UserData['nuvioCollections'],
+  before: CatalogModification[],
+  after: CatalogModification[]
+): UserData['nuvioCollections'] {
+  const left = new Set(after.map(catalogKey));
+  const keys = before.map(catalogKey);
+  if (keys.every((key) => left.has(key))) return collections;
+  return collections?.map((c) => {
+    const index = c.before ? keys.indexOf(c.before) : -1;
+    return index < 0 || left.has(keys[index])
+      ? c
+      : { ...c, before: keys.slice(index).find((key) => left.has(key)) };
+  });
+}

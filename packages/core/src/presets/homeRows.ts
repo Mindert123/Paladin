@@ -19,7 +19,7 @@ export class HomeRowsPreset extends Preset {
         id: 'rows',
         name: 'Rows',
         description:
-          'Which rows to put on the home screen. Change their order on the Catalogs page.',
+          'Which rows to put on the home screen. Change their order on the Home Layout page.',
         type: 'multi-select',
         required: true,
         options: ROWS,

@@ -42,6 +42,7 @@ export * from './fieldMeta.js';
 export * from './user-scope.js';
 export * from './profiles.js';
 export * from './nuvio.js';
+export * from './posters.js';
 export * from './nuvio-services.js';
 export * from './home-rows.js';
 export * from './nuvio-badges.js';

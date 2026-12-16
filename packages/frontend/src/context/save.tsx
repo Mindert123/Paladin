@@ -1,4 +1,5 @@
 import React from 'react';
+import { PREVIEW_QUERY_ROOT } from '@/components/menu/nuvio/catalog-metas';
 import { UserData } from '@aiostreams/core';
 import { useUserData, DefaultUserData } from './userData';
 import { useStatus } from './status';
@@ -325,6 +326,7 @@ export function SaveProvider({ children }: { children: React.ReactNode }) {
       try {
         await updateUserConfig(uuid, userData, password);
         setBaseline(userData);
+        void queryClient.invalidateQueries({ queryKey: PREVIEW_QUERY_ROOT });
         if (!suppressSuccessToast) {
           toast.success('Configuration updated successfully');
         }
@@ -360,6 +362,7 @@ export function SaveProvider({ children }: { children: React.ReactNode }) {
       await updateUserConfig(uuid, config, password);
       setUserData(() => config);
       setBaseline(config);
+      void queryClient.invalidateQueries({ queryKey: PREVIEW_QUERY_ROOT });
       if (manifestUrl) {
         await fetchManifest(manifestUrl).then(setSavedManifest, () => {});
       }
