@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import {
   APIError,
@@ -6,17 +7,28 @@ import {
   createLogger,
   decryptString,
   encryptString,
+  getConfigAccessKey,
   isConfigUuid,
   MAX_PROFILES_PER_OWNER,
   normaliseAlias,
+  Permission,
   resolveConfigAlias,
+  sessionHasPermission,
   UserRepository,
   validateAlias,
   config as appConfig,
+  type UserData,
 } from '@aiostreams/core';
 import { z } from 'zod';
-import { userApiRateLimiter } from '../../middlewares/ratelimit.js';
-import { attachSession, requireSession } from '../../middlewares/auth.js';
+import {
+  userApiRateLimiter,
+  userCreateRateLimiter,
+} from '../../middlewares/ratelimit.js';
+import {
+  attachSession,
+  injectAccessKey,
+  requireSession,
+} from '../../middlewares/auth.js';
 import { createResponse } from '../../utils/responses.js';
 
 const router: Router = Router();
@@ -65,6 +77,33 @@ const saveBody = z.object({
   label: z.string().trim().min(1).max(64).optional(),
 });
 
+const newBody = z.object({
+  label: z.string().trim().min(1).max(64),
+  config: z.looseObject({}),
+});
+
+/** Whether one more fits, under this name. */
+async function assertRoom(
+  owner: string,
+  label: string,
+  uuid?: string
+): Promise<void> {
+  const existing = await ConfigProfileRepository.list(owner);
+  if (
+    !existing.some((p) => p.uuid === uuid) &&
+    existing.length >= MAX_PROFILES_PER_OWNER
+  ) {
+    throw new APIError(
+      constants.ErrorCode.FORBIDDEN,
+      undefined,
+      `You can save at most ${MAX_PROFILES_PER_OWNER} setups`
+    );
+  }
+  if (existing.some((p) => p.label === label && p.uuid !== uuid)) {
+    throw conflict(`You already have a setup named "${label}"`);
+  }
+}
+
 const updateBody = z.object({
   label: z.string().trim().min(1).max(64).optional(),
   alias: z.string().nullable().optional(),
@@ -72,7 +111,7 @@ const updateBody = z.object({
 
 router.get('/', async (req, res, next) => {
   try {
-    const profiles = await ConfigProfileRepository.list(req.user!.username);
+    const profiles = await ConfigProfileRepository.list(req.user!.owner);
     res.status(200).json(
       createResponse({
         success: true,
@@ -101,7 +140,7 @@ router.post('/', async (req, res, next) => {
     );
     return;
   }
-  const owner = req.user!.username;
+  const owner = req.user!.owner;
   const { password } = parsed.data;
 
   try {
@@ -118,21 +157,8 @@ router.post('/', async (req, res, next) => {
     // configuration you can already open.
     await UserRepository.verifyUser(uuid, password);
 
-    const existing = await ConfigProfileRepository.list(owner);
-    const alreadySaved = existing.some((p) => p.uuid === uuid);
-    if (!alreadySaved && existing.length >= MAX_PROFILES_PER_OWNER) {
-      throw new APIError(
-        constants.ErrorCode.FORBIDDEN,
-        undefined,
-        `You can save at most ${MAX_PROFILES_PER_OWNER} configurations`
-      );
-    }
-
     const label = parsed.data.label ?? uuid.slice(0, 8);
-    const clash = existing.find((p) => p.label === label && p.uuid !== uuid);
-    if (clash) {
-      throw conflict(`You already have a saved configuration named "${label}"`);
-    }
+    await assertRoom(owner, label, uuid);
 
     const { success, data: encryptedPassword } = encryptString(password);
     if (!success) {
@@ -144,12 +170,72 @@ router.post('/', async (req, res, next) => {
       encryptedPassword,
       label,
     });
-    logger.info({ owner, uuid }, 'saved a configuration to a session identity');
+    logger.info({ owner, uuid }, 'saved a configuration to an account');
     res.status(201).json(
       createResponse({
         success: true,
         detail: 'Configuration saved',
         data: { profile },
+      })
+    );
+  } catch (error) {
+    next(
+      error instanceof APIError
+        ? error
+        : new APIError(constants.ErrorCode.INTERNAL_SERVER_ERROR)
+    );
+  }
+});
+
+// A new configuration of the user's own. Nobody has to know its password: it is
+// only the key to the configuration, and is kept like any saved one.
+router.post('/new', userCreateRateLimiter, async (req, res, next) => {
+  const parsed = newBody.safeParse(req.body ?? {});
+  if (!parsed.success) {
+    next(
+      new APIError(
+        constants.ErrorCode.MISSING_REQUIRED_FIELDS,
+        undefined,
+        'label and config are required'
+      )
+    );
+    return;
+  }
+  const owner = req.user!.owner;
+  const { label, config } = parsed.data;
+  try {
+    if (
+      getConfigAccessKey() &&
+      !sessionHasPermission(req.user!, Permission.CreateConfig)
+    ) {
+      throw new APIError(
+        constants.ErrorCode.FORBIDDEN,
+        undefined,
+        'Your account is not allowed to create configurations'
+      );
+    }
+    await assertRoom(owner, label);
+    injectAccessKey(req, config);
+    const password = randomBytes(18).toString('base64url');
+    const { uuid, encryptedPassword } = await UserRepository.createUser(
+      config as unknown as UserData,
+      password
+    );
+    const profile = await ConfigProfileRepository.save(owner, {
+      uuid,
+      encryptedPassword,
+      label,
+    }).catch(async (error) => {
+      await UserRepository.deleteUser(uuid, password);
+      throw error;
+    });
+    await ConfigProfileRepository.markOpened(owner, profile.id);
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(201).json(
+      createResponse({
+        success: true,
+        detail: 'Setup created',
+        data: { profile, uuid, password, encryptedPassword },
       })
     );
   } catch (error) {
@@ -169,7 +255,7 @@ router.patch('/:id', async (req, res, next) => {
     );
     return;
   }
-  const owner = req.user!.username;
+  const owner = req.user!.owner;
   const { id } = req.params;
 
   try {
@@ -183,9 +269,7 @@ router.patch('/:id', async (req, res, next) => {
       if (
         await ConfigProfileRepository.labelTaken(owner, parsed.data.label, id)
       ) {
-        throw conflict(
-          `You already have a saved configuration named "${parsed.data.label}"`
-        );
+        throw conflict(`You already have a setup named "${parsed.data.label}"`);
       }
       fields.label = parsed.data.label;
     }
@@ -221,11 +305,31 @@ router.patch('/:id', async (req, res, next) => {
   }
 });
 
-// unlink; the configuration itself is left alone
+// unlink, and with `?config=true` delete the configuration itself as well
 router.delete('/:id', async (req, res, next) => {
   try {
+    if (req.query.config === 'true') {
+      const secret = await ConfigProfileRepository.openSecret(
+        req.user!.owner,
+        req.params.id
+      );
+      if (!secret) throw notFound();
+      const { success, data } = decryptString(secret.encryptedPassword);
+      if (!success) throw new APIError(constants.ErrorCode.ENCRYPTION_ERROR);
+      await UserRepository.deleteUser(secret.uuid, data);
+      // Its rows here go with it.
+      ConfigProfileRepository.forgetAliases();
+      res.status(200).json(
+        createResponse({
+          success: true,
+          detail: 'Setup deleted',
+          data: { deleted: true },
+        })
+      );
+      return;
+    }
     const removed = await ConfigProfileRepository.remove(
-      req.user!.username,
+      req.user!.owner,
       req.params.id
     );
     if (!removed) {
@@ -249,7 +353,7 @@ router.delete('/:id', async (req, res, next) => {
 
 // returns credentials, not the configuration: the SPA loads it via /user
 router.post('/:id/open', async (req, res, next) => {
-  const owner = req.user!.username;
+  const owner = req.user!.owner;
   const { id } = req.params;
 
   try {

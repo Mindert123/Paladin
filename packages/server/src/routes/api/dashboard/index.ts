@@ -1,5 +1,7 @@
+import { randomBytes } from 'node:crypto';
 import { Router } from 'express';
 import {
+  AccountRepository,
   createLogger,
   logRingBuffer,
   settingsStore,
@@ -817,6 +819,39 @@ router.delete('/users', async (req, res) => {
     'users batch deleted'
   );
   res.status(200).json(createResponse({ success: true, data: { deleted } }));
+});
+
+// =============================================================================
+// Accounts: people who signed up
+// =============================================================================
+
+const noAccount = createResponse({
+  success: false,
+  error: { code: 'NOT_FOUND', message: 'Account not found' },
+});
+
+router.get('/accounts', async (_req, res) => {
+  const accounts = await AccountRepository.list();
+  res.status(200).json(createResponse({ success: true, data: { accounts } }));
+});
+
+// A new password to pass on, for someone who forgot theirs. Shown once.
+router.post('/accounts/:id/password', async (req, res) => {
+  const password = randomBytes(9).toString('base64url');
+  const account = await AccountRepository.setPassword(req.params.id, password);
+  if (!account) return res.status(404).json(noAccount);
+  logger.warn({ account: account.id }, 'account password reset');
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(200).json(createResponse({ success: true, data: { password } }));
+});
+
+router.delete('/accounts/:id', async (req, res) => {
+  if (!(await AccountRepository.remove(req.params.id)))
+    return res.status(404).json(noAccount);
+  logger.warn({ account: req.params.id }, 'account deleted');
+  res
+    .status(200)
+    .json(createResponse({ success: true, data: { deleted: true } }));
 });
 
 // =============================================================================

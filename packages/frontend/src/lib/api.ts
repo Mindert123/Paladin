@@ -256,12 +256,37 @@ export interface SessionUser {
   username: string;
   isAdmin: boolean;
   permissions: string[];
-  source: 'password' | 'oidc';
+  /** An `account` is one someone made by signing up. */
+  source: 'password' | 'oidc' | 'account';
 }
 
-export async function login(username: string, password: string) {
+export async function login(
+  username: string,
+  password: string,
+  remember = true
+) {
   return api<SessionUser>('POST /auth/login', {
-    body: { username, password },
+    body: { username, password, remember },
+  });
+}
+
+export async function signUp(
+  username: string,
+  password: string,
+  remember: boolean
+) {
+  return api<SessionUser>('POST /auth/sign-up', {
+    body: { username, password, remember },
+  });
+}
+
+export async function changeAccountPassword(
+  current: string,
+  password: string,
+  remember: boolean
+) {
+  return api<SessionUser>('POST /auth/password', {
+    body: { current, password, remember },
   });
 }
 
@@ -496,6 +521,21 @@ export async function saveConfigProfile(
   return api<{ profile: ConfigProfile }>('POST /profiles', {
     body: { uuid, password, label },
   });
+}
+
+/** A new configuration in the account, under a password nobody has to know. */
+export async function createSetup(label: string, config: UserData) {
+  return api<{
+    profile: ConfigProfile;
+    uuid: string;
+    password: string;
+    encryptedPassword: string;
+  }>('POST /profiles/new', { body: { label, config } });
+}
+
+/** Deletes the configuration itself too, unlike `deleteConfigProfile`. */
+export async function deleteSetup(id: string) {
+  return api<{ deleted: boolean }>(`DELETE /profiles/${id}?config=true`);
 }
 
 export async function updateConfigProfile(

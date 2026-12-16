@@ -101,8 +101,8 @@ export function WelcomeStep({
       {onSignIn && (
         <Choice
           icon={<KeyRoundIcon className="w-5 h-5" />}
-          title="I already have a configuration"
-          description="Load an existing setup with its user ID and password."
+          title="I was here before"
+          description="Sign in with your username, or with a user ID and password."
           onClick={onSignIn}
         />
       )}

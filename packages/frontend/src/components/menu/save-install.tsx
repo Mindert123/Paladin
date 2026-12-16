@@ -8,6 +8,7 @@ import {
   changePassword,
   createConfigSession,
   CreateUserResponse,
+  openConfigProfile,
 } from '@/lib/api';
 import { Alert } from '@aiostreams/ui/alert';
 import { SettingsCard, SettingsRows } from '../shared/settings-card';
@@ -49,6 +50,7 @@ import { useSave } from '@/context/save';
 import { LinkOfferModal, linkOfferDismissed } from './link-offer-modal';
 import { VariantPills } from '@/components/shared/variant-pills';
 import { useSession } from '@/context/session';
+import { useSetups } from '@/context/setups';
 import { useQuery } from '@tanstack/react-query';
 import { configProfilesQuery, linkedAccountsQuery } from '@/lib/queries';
 
@@ -144,10 +146,26 @@ function CreateConfigCard({
 }: {
   onCreated: (login: { uuid: string; password: string }) => void;
 }) {
+  const { user } = useSession();
+  const { status } = useStatus();
   return (
     <SettingsCard
-      title="Create your login"
-      description="Choose a password. You get a user ID, and with both you can change your setup later, from any device."
+      {...(user
+        ? {
+            title: 'Save this setup',
+            description: 'It goes with the others in your account.',
+          }
+        : status?.settings.signUp
+          ? {
+              title: 'Create your account',
+              description:
+                'Sign in with it on any device to change your setup later, or to make another one.',
+            }
+          : {
+              title: 'Create your login',
+              description:
+                'Choose a password. You get a user ID, and with both you can change your setup later, from any device.',
+            })}
     >
       <CreateConfigForm onCreated={onCreated}>
         {(busy) => (
@@ -258,6 +276,8 @@ interface SaveConfigCardProps {
   onSave: (e: React.FormEvent<HTMLFormElement>) => void;
   saveLoading: boolean;
   onOpenPreferences: () => void;
+  /** Its name in the account, when it is in one. */
+  name?: string;
 }
 
 function SaveConfigCard({
@@ -266,14 +286,19 @@ function SaveConfigCard({
   onSave,
   saveLoading,
   onOpenPreferences,
+  name,
 }: SaveConfigCardProps) {
   return (
     <SettingsCard
       id="saveConfiguration"
-      title="Save Configuration"
-      description="Save your configuration to your account by clicking Save below."
+      title="Save"
+      description={
+        name
+          ? `This is “${name}”, one of the setups in your account.`
+          : 'Keeps the changes you made.'
+      }
     >
-      <div className="flex items-start gap-1">
+      {!name && (
         <Alert
           intent="info"
           isClosable={false}
@@ -294,11 +319,10 @@ function SaveConfigCard({
               </p>
             </div>
           }
-          className="flex-1"
         />
-      </div>
+      )}
       <form onSubmit={onSave}>
-        <div className="flex items-center justify-between gap-4 mt-4">
+        <div className="flex items-center justify-between gap-4">
           <Button type="submit" intent="white" loading={saveLoading} rounded>
             Save
           </Button>
@@ -626,7 +650,7 @@ function DangerZoneCard({
         {hasUser && (
           <>
             <Button intent="alert" rounded onClick={onChangePasswordOpen}>
-              Change Password
+              Change this setup’s password
             </Button>
             <Button intent="alert" rounded onClick={onDeleteUserOpen}>
               Delete Configuration
@@ -695,8 +719,11 @@ export function useSaveInstall({ offerStremio = true } = {}) {
     ...configProfilesQuery,
     enabled: Boolean(sessionUser),
   });
-  const profileAlias =
-    profileData?.profiles.find((p) => p.uuid === uuid)?.alias ?? null;
+  const profile = profileData?.profiles.find((p) => p.uuid === uuid);
+  const profileAlias = profile?.alias ?? null;
+  // The account keeps its password, so it is never asked for.
+  const ownSetup = profile && !profile.needsRelink ? profile : undefined;
+  const { remove: removeSetup } = useSetups();
   const baseUrl = status?.settings?.baseUrl || window.location.origin;
   const searchApiDisabled = status?.settings?.searchApiDisabled ?? false;
   const nabApiDisabled = status?.settings?.nabApiDisabled ?? false;
@@ -763,11 +790,15 @@ export function useSaveInstall({ offerStremio = true } = {}) {
     },
   });
   const handleCreated = (login: { uuid: string; password: string }) => {
-    toast.success('Your login is ready', {
-      description:
-        'Keep your user ID and password somewhere safe: neither can be recovered. Copy the user ID from the Configuration page.',
-      duration: 10_000,
-    });
+    if (sessionUser || status?.settings.signUp) {
+      toast.success('Your setup is saved');
+    } else {
+      toast.success('Your login is ready', {
+        description:
+          'Keep your user ID and password somewhere safe: neither can be recovered. Copy the user ID from the Configuration page.',
+        duration: 10_000,
+      });
+    }
     if (offerStremio && !linkOfferDismissed()) setLinkOfferFor(login);
   };
 
@@ -917,6 +948,12 @@ export function useSaveInstall({ offerStremio = true } = {}) {
         return;
       }
 
+      if (ownSetup) {
+        await removeSetup(ownSetup);
+        toast.success('Setup deleted');
+        setPage('setups');
+        return;
+      }
       await deleteUserConfig(uuid, confirmDeletionPassword);
 
       // Only clear data after successful deletion
@@ -969,7 +1006,9 @@ export function useSaveInstall({ offerStremio = true } = {}) {
     try {
       const result = await changePassword(
         uuid,
-        changePasswordData.currentPassword,
+        ownSetup
+          ? (await openConfigProfile(ownSetup.id)).password
+          : changePasswordData.currentPassword,
         changePasswordData.newPassword
       );
 
@@ -1038,6 +1077,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
         }}
         saveLoading={saveLoading}
         onOpenPreferences={preferencesModal.open}
+        name={ownSetup?.label}
       />
     ),
     backup: (
@@ -1052,7 +1092,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
       <DangerZoneCard
         hasUser={!!uuid}
         onChangePasswordOpen={changePasswordModal.open}
-        onDeleteUserOpen={deleteUserModal.open}
+        onDeleteUserOpen={ownSetup ? confirmDelete.open : deleteUserModal.open}
         onResetOpen={confirmResetProps.open}
       />
     ),
@@ -1071,7 +1111,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
               });
             }
           }}
-          title="Change Password"
+          title="Change this setup’s password"
           description={
             <Alert
               intent="warning"
@@ -1092,21 +1132,23 @@ export function useSaveInstall({ offerStremio = true } = {}) {
               tabIndex={-1}
               className="sr-only"
             />
-            <PasswordInput
-              id="change-current-password"
-              label="Current Password"
-              name="current-password"
-              autoComplete="current-password"
-              value={changePasswordData.currentPassword}
-              required
-              placeholder="Enter your current password"
-              onValueChange={(value) =>
-                setChangePasswordData((prev) => ({
-                  ...prev,
-                  currentPassword: value,
-                }))
-              }
-            />
+            {!ownSetup && (
+              <PasswordInput
+                id="change-current-password"
+                label="Current Password"
+                name="current-password"
+                autoComplete="current-password"
+                value={changePasswordData.currentPassword}
+                required
+                placeholder="Enter your current password"
+                onValueChange={(value) =>
+                  setChangePasswordData((prev) => ({
+                    ...prev,
+                    currentPassword: value,
+                  }))
+                }
+              />
+            )}
             <PasswordInput
               id="change-new-password"
               label="New Password"

@@ -16,6 +16,7 @@ import {
   RegexAccess,
   FeatureControl,
   isOidcAvailable,
+  signUpOpen,
   libraryLimit,
 } from '@aiostreams/core';
 import { createResponse } from '../../utils/responses.js';
@@ -61,6 +62,7 @@ const statusInfo = async (): Promise<StatusResponse> => {
           : undefined,
       alternateDesign: appConfig.branding.alternateDesign,
       protected: appConfig.api.authRequired,
+      signUp: signUpOpen(),
       jellyfin: {
         enabled: appConfig.jellyfin.enabled === true,
         maxVersions: appConfig.jellyfin.maxVersions,

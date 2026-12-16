@@ -10,6 +10,7 @@ export type { PageId };
 /** Pages with grid-sized editors take the full width. */
 export const WIDE_PAGES: readonly PageId[] = [
   'home',
+  'setups',
   'addons',
   'catalogs',
   'formatter',
@@ -21,6 +22,10 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
   home: {
     title: 'Home',
     description: 'Get started.',
+  },
+  setups: {
+    title: 'My setups',
+    description: 'One for every person, language or TV.',
   },
   services: {
     title: 'Services',
@@ -94,6 +99,7 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
 
 export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
   { pages: ['home'] },
+  { pages: ['setups'] },
   {
     label: 'Sources',
     pages: ['services', 'addons', 'catalogs', 'home-layout'],

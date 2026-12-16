@@ -1,6 +1,7 @@
 import React from 'react';
 import type { NuvioBadgePack } from '@aiostreams/core';
 import { toast } from 'sonner';
+import { CopyIcon } from 'lucide-react';
 import { Alert } from '@aiostreams/ui/alert';
 import { Button } from '@aiostreams/ui/button';
 import { TextInput } from '@aiostreams/ui/text-input';
@@ -14,6 +15,44 @@ export const copy = (text: string, what: string) =>
     onSuccess: () => toast.success(`${what} copied`),
     onError: () => toast.error(`Could not copy the ${what.toLowerCase()}`),
   });
+
+/** A link to take along, with the button that copies it. */
+export function LinkRow({
+  label,
+  help,
+  value,
+  disabled,
+}: {
+  label: string;
+  help?: string;
+  value: string;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium text-gray-200">{label}</p>
+      <div className="flex items-center gap-2">
+        <TextInput
+          aria-label={label}
+          readOnly
+          value={value}
+          className="flex-1 bg-black/20 font-mono text-sm"
+          onClick={(e) => e.currentTarget.select()}
+        />
+        <Button
+          intent="white"
+          className="shrink-0 px-3"
+          aria-label={`Copy: ${label}`}
+          disabled={disabled}
+          onClick={() => void copy(value, 'Link')}
+        >
+          <CopyIcon className="h-4 w-4" />
+        </Button>
+      </div>
+      {help && <p className="text-sm text-[--muted]">{help}</p>}
+    </div>
+  );
+}
 
 /** Where Nuvio reaches this server. */
 export const useBaseUrl = () =>
@@ -79,32 +118,21 @@ export function NuvioLink({
           description="You have unsaved changes. The link gives Nuvio what you last saved."
         />
       )}
-      <TextInput
+      <LinkRow
         label="Import link"
         help="Keep it to yourself: it opens your addon, like your install link."
         value={url}
-        readOnly
-        onFocus={(e) => e.currentTarget.select()}
+        disabled={!ready}
       />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          intent="white"
-          disabled={!ready}
-          onClick={() => void copy(url, 'Link')}
-        >
-          Copy link
-        </Button>
-        <Button
-          size="sm"
-          intent="gray-outline"
-          disabled={!ready}
-          onClick={() => void copyJson()}
-        >
-          Copy JSON
-        </Button>
-      </div>
       {children}
+      <Button
+        size="sm"
+        intent="gray-outline"
+        disabled={!ready}
+        onClick={() => void copyJson()}
+      >
+        Copy as JSON
+      </Button>
     </div>
   );
 }

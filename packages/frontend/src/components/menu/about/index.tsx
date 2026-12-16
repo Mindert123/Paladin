@@ -8,6 +8,7 @@ import { useStatus } from '@/context/status';
 import { hasWork, useUserData } from '@/context/userData';
 import { useMenu } from '@/context/menu';
 import { useMode } from '@/context/mode';
+import { useSession } from '@/context/session';
 import { useConfigAuth } from '@/context/config-auth';
 import {
   useTemplateLoader,
@@ -59,6 +60,7 @@ export function AboutContent() {
   const hasOpenedUpdateModalRef = React.useRef(false);
 
   const { openSignIn } = useConfigAuth();
+  const { user } = useSession();
   const addonName =
     userData.addonName || status?.settings?.addonName || 'Paladin';
   const addonDescription =
@@ -76,7 +78,7 @@ export function AboutContent() {
   // A first-time visitor lands straight in the setup flow rather than being
   // asked to classify themselves before they have seen anything.
   React.useEffect(() => {
-    if (isFirstTime && !uuid) {
+    if (isFirstTime && !uuid && !user) {
       setStartAtWelcome(true);
       templatesModal.open();
       setIsFirstTime(false);
@@ -358,7 +360,7 @@ export function AboutContent() {
         initialExpandedTemplateId={featuredTemplateToOpen?.metadata.id}
         startAtWelcome={startAtWelcome}
         onStartFresh={() => setPage('services')}
-        onSignIn={() => openSignIn()}
+        onSignIn={user ? undefined : () => openSignIn()}
       />
 
       <UpdatesModal

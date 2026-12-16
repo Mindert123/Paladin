@@ -2132,6 +2132,7 @@ const StatusResponseSchema = z.object({
       .optional(),
     alternateDesign: z.boolean(),
     protected: z.boolean(),
+    signUp: z.boolean(),
     community: z.object({
       url: z.string().nullable(),
     }),

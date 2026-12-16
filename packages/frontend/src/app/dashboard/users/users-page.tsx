@@ -2,6 +2,7 @@ import React from 'react';
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BiTrash, BiSearch, BiInfoCircle } from 'react-icons/bi';
+import { Accounts } from './accounts';
 import { DashboardPage } from '@/app/dashboard/dashboard-page';
 import { Card } from '@aiostreams/ui/card';
 import { Button, IconButton } from '@aiostreams/ui/button';
@@ -158,6 +159,7 @@ export function UsersPage() {
       className="space-y-4"
       description={d && `${d.total} configurations`}
     >
+      <Accounts />
       <div className="flex flex-col page-sm:flex-row gap-3 page-sm:items-center">
         <TextInput
           leftIcon={<BiSearch />}

@@ -24,6 +24,7 @@ import {
   BiSave,
   BiSearch,
   BiSlider,
+  BiUserCircle,
 } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
 import { Button } from '@aiostreams/ui/button';
@@ -67,6 +68,7 @@ import { PageToc, useToc } from './page-toc';
 
 const ICONS: Record<PageId, IconType> = {
   home: BiHome,
+  setups: BiUserCircle,
   services: BiCloud,
   addons: BiExtension,
   catalogs: BiCollection,
@@ -165,7 +167,9 @@ function ConfigureBrand() {
       title={userData.addonName || status?.settings?.addonName || 'Paladin'}
       subtitle={
         !uuid
-          ? 'Not created yet'
+          ? user
+            ? 'No setup open'
+            : 'Not created yet'
           : saved?.label || saved?.alias || `${uuid.slice(0, 8)}…`
       }
     />
@@ -175,21 +179,45 @@ function ConfigureBrand() {
 function useFooterItems() {
   const navigate = useNavigate();
   const { isSignedIn, toggleSession } = useConfigAuth();
+  const { user } = useSession();
   return [
-    {
-      label: 'Dashboard',
-      icon: BiGridAlt,
-      onClick: (e: React.MouseEvent) =>
-        e.ctrlKey || e.metaKey
-          ? window.open('/dashboard', '_blank')
-          : navigate({ to: '/dashboard' }),
-    },
+    // Someone who signed up can't get in there.
+    ...(user?.source === 'account'
+      ? []
+      : [
+          {
+            label: 'Dashboard',
+            icon: BiGridAlt,
+            onClick: (e: React.MouseEvent) =>
+              e.ctrlKey || e.metaKey
+                ? window.open('/dashboard', '_blank')
+                : navigate({ to: '/dashboard' }),
+          },
+        ]),
     {
       label: isSignedIn ? 'Sign out' : 'Sign in',
       icon: isSignedIn ? BiLogOutCircle : BiLogInCircle,
       onClick: toggleSession,
     },
   ];
+}
+
+/** Someone who signs in without a setup open starts at their setups. */
+function useStartAtSetups() {
+  const { user } = useSession();
+  const { restoring } = useConfigAuth();
+  const { uuid } = useUserData();
+  const { page, setPage } = useMenu();
+  const arrived = React.useRef(false);
+  React.useEffect(() => {
+    if (!user) {
+      arrived.current = false;
+      return;
+    }
+    if (restoring || arrived.current) return;
+    arrived.current = true;
+    if (!uuid && page === 'home') setPage('setups');
+  }, [user, restoring, uuid, page, setPage]);
 }
 
 function SaveButton({ className }: { className?: string }) {
@@ -216,6 +244,7 @@ export function ConfigureLayout() {
   const { isSignedIn, openSignIn } = useConfigAuth();
   const { open: openSearch } = useCommandPalette();
   useConfigureQuickActions();
+  useStartAtSetups();
   const wide = useMediaQuery(WIDE_LAYOUT);
   const phone = useMediaQuery(PHONE_LAYOUT);
   const groups = useNavGroups();
@@ -225,6 +254,8 @@ export function ConfigureLayout() {
   const toc = useToc(body, `${page}:${pageTab}:${listed}`);
   const contents = toc.length > 1;
   const home = page === 'home';
+  // Among the setups with none open, there is nothing to create or save.
+  const blank = page === 'setups' && !uuid;
   const split = wide && !WIDE_PAGES.includes(page);
 
   if (phone && listed) {
@@ -287,7 +318,7 @@ export function ConfigureLayout() {
               {footer.map((item) => (
                 <BarButton key={item.label} {...item} />
               ))}
-              <SaveButton className="ml-2" />
+              {!blank && <SaveButton className="ml-2" />}
             </>
           }
         />
@@ -328,7 +359,7 @@ export function ConfigureLayout() {
           </div>
         </div>
       </div>
-      {phone && (uuid ? unsaved : true) && (
+      {phone && !blank && (uuid ? unsaved : true) && (
         <div
           data-slide-above
           className="fixed inset-x-0 bottom-0 z-30 border-t border-[--border] bg-[--background] px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"

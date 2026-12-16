@@ -30,6 +30,8 @@ services:
       # Only people who sign in can make a setup. More users: separate them with commas.
       PALADIN_AUTH: user:password
       PALADIN_AUTH_REQUIRED: 'true'
+      # Lets everyone who can open the address make an account of their own.
+      # PALADIN_SIGN_UP: 'on'
     volumes:
       - ./data:/app/data
 ```

@@ -40,7 +40,6 @@ import {
   linkedAccountsQuery,
   LINKED_ACCOUNTS_QUERY_ROOT,
 } from '@/lib/queries';
-import { SettingsCard } from '../../shared/settings-card';
 import { relativeTime } from '../linked-accounts';
 import { LocalAddressAlert, useBaseUrl } from './nuvio-link';
 
@@ -359,7 +358,7 @@ function SignIn({
   };
 
   return (
-    <form className="max-w-md space-y-4" onSubmit={(e) => void signIn(e)}>
+    <form className="space-y-4" onSubmit={(e) => void signIn(e)}>
       <PlatformCredentialFields
         platform={platform}
         value={state}
@@ -367,8 +366,8 @@ function SignIn({
       />
       <Button
         type="submit"
-        size="sm"
         intent="white"
+        className="w-full"
         loading={busy}
         disabled={!platformCredentialsComplete(platform, state)}
       >
@@ -386,6 +385,7 @@ export function NuvioPush({ manifestUrl }: { manifestUrl: string }) {
   const { data } = useQuery(linkedAccountsQuery(credentials));
   const accounts = data?.filter((account) => account.platform === 'nuvio');
   const [pushing, setPushing] = React.useState<LinkedAccount | null>(null);
+  const [signingIn, setSigningIn] = React.useState(false);
   const [leaving, setLeaving] = React.useState<LinkedAccount | null>(null);
   const reload = () =>
     queryClient.invalidateQueries({ queryKey: LINKED_ACCOUNTS_QUERY_ROOT });
@@ -407,7 +407,7 @@ export function NuvioPush({ manifestUrl }: { manifestUrl: string }) {
   });
 
   const status = (account: LinkedAccount) => {
-    if (account.lastStatus === 'expired') return 'Sign in again below';
+    if (account.lastStatus === 'expired') return 'Sign in again';
     if (account.lastStatus === 'error')
       return account.lastError ?? 'The last push failed';
     return account.lastSyncedAt
@@ -416,11 +416,7 @@ export function NuvioPush({ manifestUrl }: { manifestUrl: string }) {
   };
 
   return (
-    <SettingsCard
-      id="nuvio-push"
-      title="Push to Nuvio"
-      description="Sign in, pick your profiles, and Paladin puts the addon and your home layout on them."
-    >
+    <>
       {!accounts ? (
         <LoadingSpinner />
       ) : (
@@ -460,17 +456,32 @@ export function NuvioPush({ manifestUrl }: { manifestUrl: string }) {
             </div>
           ))}
           {accounts.every((account) => account.lastStatus === 'expired') && (
-            <SignIn
-              credentials={credentials}
-              manifestUrl={manifestUrl}
-              onSignedIn={(account) => {
-                setPushing(account);
-                void reload();
-              }}
-            />
+            <Button
+              intent="white"
+              className="w-full shadow-md"
+              onClick={() => setSigningIn(true)}
+            >
+              Sign in to Nuvio
+            </Button>
           )}
         </>
       )}
+      <Modal
+        open={signingIn}
+        onOpenChange={setSigningIn}
+        title="Sign in to Nuvio"
+        description="After this you pick your profiles."
+      >
+        <SignIn
+          credentials={credentials}
+          manifestUrl={manifestUrl}
+          onSignedIn={(account) => {
+            setSigningIn(false);
+            setPushing(account);
+            void reload();
+          }}
+        />
+      </Modal>
       {pushing && (
         <NuvioPushDialog
           account={pushing}
@@ -480,6 +491,6 @@ export function NuvioPush({ manifestUrl }: { manifestUrl: string }) {
         />
       )}
       <ConfirmationDialog {...disconnect} />
-    </SettingsCard>
+    </>
   );
 }

@@ -1,4 +1,11 @@
 export { initDb, getDb, closeDb } from './db.js';
+export {
+  AccountRepository,
+  accountOwner,
+  resolveSession,
+  signUpOpen,
+  type AccountListItem,
+} from './repositories/accounts.js';
 export { UserRepository } from './repositories/users.js';
 export {
   AdminUsersRepository,

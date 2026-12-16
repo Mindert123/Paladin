@@ -12,6 +12,7 @@ export type FieldGroup =
 
 export const PAGE_IDS = [
   'home',
+  'setups',
   'services',
   'addons',
   'catalogs',

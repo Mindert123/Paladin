@@ -8,7 +8,10 @@ import { TextInput } from '@aiostreams/ui/text-input';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
+import { useSession } from '@/context/session';
+import { freeName, useSetups } from '@/context/setups';
 import { createConfigSession, createUserConfig } from '@/lib/api';
+import { AccountForm, passwordProblem } from './account-form';
 
 const MIN_PASSWORD = 6;
 
@@ -25,20 +28,84 @@ function offerToRemember(id: string, password: string) {
     .catch(() => {});
 }
 
-/** Makes a login for the configuration as it is now, and signs in. */
-export function CreateConfigForm({
-  id,
-  onCreated,
-  onBusy,
-  children,
-}: {
+type CreateConfigFormProps = {
   /** For a submit button elsewhere. */
   id?: string;
   onCreated?: (login: { uuid: string; password: string }) => void;
   onBusy?: (busy: boolean) => void;
   /** The submit button, when it is in the form. */
   children?: (busy: boolean) => React.ReactNode;
-}) {
+};
+
+/** Saves the configuration as it is now for the first time. */
+export function CreateConfigForm(props: CreateConfigFormProps) {
+  const { user } = useSession();
+  const { status } = useStatus();
+  const { userData } = useUserData();
+  const { create } = useSetups();
+  if (user) return <NameForm {...props} />;
+  if (!status?.settings.signUp) return <PasswordForm {...props} />;
+  return (
+    <AccountForm
+      id={props.id}
+      isNew
+      before={async () => {
+        props.onCreated?.(await create('My setup', userData));
+      }}
+      onBusy={props.onBusy}
+    >
+      {props.children}
+    </AccountForm>
+  );
+}
+
+/** For someone with an account, who only has to name it. */
+function NameForm({ id, onCreated, onBusy, children }: CreateConfigFormProps) {
+  const { userData } = useUserData();
+  const { setups, create } = useSetups();
+  const [name, setName] = useState<string | null>(null);
+  const [busy, setBusyState] = useState(false);
+  const setBusy = (value: boolean) => {
+    setBusyState(value);
+    onBusy?.(value);
+  };
+  const free = freeName('My setup', setups?.map((s) => s.label) ?? []);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      onCreated?.(await create((name ?? free).trim(), userData));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save it');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form id={id} onSubmit={submit} className="space-y-4">
+      <TextInput
+        label="Name"
+        required
+        maxLength={64}
+        value={name ?? free}
+        onValueChange={setName}
+        help="Only you see this. You can change it later."
+      />
+      {children?.(busy)}
+    </form>
+  );
+}
+
+/** Makes a login for this configuration alone, where nobody can sign up. */
+function PasswordForm({
+  id,
+  onCreated,
+  onBusy,
+  children,
+}: CreateConfigFormProps) {
   const { userData, setBaseline, setUuid, setPassword, setEncryptedPassword } =
     useUserData();
   const { status } = useStatus();
@@ -55,12 +122,9 @@ export function CreateConfigForm({
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    if (password.length < MIN_PASSWORD || password !== again) {
-      toast.error(
-        password === again
-          ? `Use at least ${MIN_PASSWORD} characters`
-          : 'The passwords are not the same'
-      );
+    const problem = passwordProblem(password, again, MIN_PASSWORD);
+    if (problem) {
+      toast.error(problem);
       return;
     }
     setBusy(true);
@@ -127,9 +191,13 @@ export function CreateConfigForm({
 }
 
 /** What someone has to keep to get back in. */
-export function LoginDetails() {
-  const { uuid, password } = useUserData();
-  if (!uuid) return null;
+export function LoginDetails({
+  uuid,
+  password,
+}: {
+  uuid: string;
+  password: string | null;
+}) {
   const copy = (text: string, what: string) =>
     copyToClipboard(text, {
       onSuccess: () => toast.success(`${what} copied`),

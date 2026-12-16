@@ -3,7 +3,8 @@ import {
   APIError,
   constants,
   config as appConfig,
-  verifySession,
+  resolveSession,
+  sessionTtl,
   issueSession,
   getConfigAccessKey,
   sessionHasPermission,
@@ -32,18 +33,22 @@ export function readCookie(req: Request, name: string): string | undefined {
 export function setSessionCookie(
   req: Request,
   res: Response,
-  user: { username: string; permissions?: Permission[]; source?: SessionSource }
+  user: {
+    username: string;
+    permissions?: Permission[];
+    source?: SessionSource;
+    account?: { id: string; stamp: string };
+  },
+  remember = true
 ): void {
-  const token = issueSession(user.username, {
-    permissions: user.permissions,
-    source: user.source,
-  });
+  const token = issueSession(user.username, user);
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: req.secure,
     sameSite: 'strict',
     path: '/',
-    maxAge: appConfig.api.sessionTtlSeconds * 1000,
+    // No maxAge means the browser drops it on close.
+    ...(remember ? { maxAge: sessionTtl(!!user.account) * 1000 } : {}),
   });
 }
 
@@ -163,12 +168,14 @@ export function clearOidcStateCookie(res: Response): void {
  * Reads the session cookie if present and attaches req.user. Never rejects —
  * downstream middleware decides whether a session is required.
  */
-export function attachSession(
+export async function attachSession(
   req: Request,
   _res: Response,
   next: NextFunction
-): void {
-  const session = verifySession(readCookie(req, SESSION_COOKIE));
+): Promise<void> {
+  const session = await resolveSession(readCookie(req, SESSION_COOKIE)).catch(
+    () => null
+  );
   if (session) {
     req.user = session;
   }
@@ -198,17 +205,12 @@ export function injectAccessKey(
  * Requires a valid session. For HTML navigations, redirects to
  * /login?next=<original>. For API/XHR requests, responds 401.
  */
-export function requireSession(
+export async function requireSession(
   req: Request,
   res: Response,
   next: NextFunction
-): void {
-  if (!req.user) {
-    const session = verifySession(readCookie(req, SESSION_COOKIE));
-    if (session) {
-      req.user = session;
-    }
-  }
+): Promise<void> {
+  if (!req.user) await attachSession(req, res, () => {});
   if (req.user) {
     next();
     return;
@@ -228,7 +230,7 @@ export function requireSession(
  */
 export function requirePermission(permission: Permission) {
   return function (req: Request, res: Response, next: NextFunction): void {
-    requireSession(req, res, (err?: unknown) => {
+    void requireSession(req, res, (err?: unknown) => {
       if (err) {
         next(err);
         return;
@@ -266,5 +268,5 @@ export function requireSessionIfAuthRequired(
     next();
     return;
   }
-  requireSession(req, res, next);
+  void requireSession(req, res, next);
 }

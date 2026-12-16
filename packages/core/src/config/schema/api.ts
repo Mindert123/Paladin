@@ -71,6 +71,16 @@ export const apiSchema = {
     requiresRestart: false,
     secret: false,
   },
+  signUp: {
+    schema: z.enum(['auto', 'on', 'off']),
+    default: 'auto',
+    label: 'Let people sign up',
+    description:
+      '**on** lets everyone who can open this address make an account with their own setups; **off** lets nobody. **auto** is on, unless authentication is required for the config page.',
+    env: 'PALADIN_SIGN_UP',
+    requiresRestart: false,
+    secret: false,
+  },
   configAccessKey: {
     schema: nullableString,
     default: null,

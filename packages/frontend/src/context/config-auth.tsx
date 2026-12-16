@@ -7,6 +7,7 @@ import {
   useConfirmationDialog,
 } from '@aiostreams/ui/shared/confirmation-dialog';
 import { useUserData } from '@/context/userData';
+import { useSession } from '@/context/session';
 import { useStatus } from '@/context/status';
 import {
   endAllConfigSessions,
@@ -18,6 +19,8 @@ import { clearDrafts } from '@/lib/drafts';
 
 type ConfigAuthContextType = {
   isSignedIn: boolean;
+  /** The configuration from last time is still on its way. */
+  restoring: boolean;
   /** Opens the sign in modal, optionally prefilled with a uuid. */
   openSignIn: (initialUuid?: string) => void;
   /** Opens the sign out confirmation. */
@@ -31,8 +34,8 @@ const ConfigAuthContext = React.createContext<ConfigAuthContextType | null>(
 );
 
 /**
- * The uuid + password sign in for a saved config. Not the AIOStreams account
- * session, which `useSession` owns.
+ * Who is at this page: someone in their account, with a configuration open, or
+ * both. `useSession` owns the account's side of it.
  */
 export function useConfigAuth(): ConfigAuthContextType {
   const ctx = React.useContext(ConfigAuthContext);
@@ -73,7 +76,9 @@ export function ConfigAuthProvider({
     () => sessionsEnabled && hasConfigSessionCookie()
   );
 
-  const isSignedIn = Boolean(uuid);
+  const { user, signOut: leaveAccount } = useSession();
+  const isSignedIn = Boolean(uuid || user);
+  const needsSignIn = status?.settings.protected === true;
 
   const signOut = React.useCallback(
     (everywhere: boolean) => {
@@ -88,8 +93,24 @@ export function ConfigAuthProvider({
       void revoke.catch(() => {
         /* the local state is already cleared; the row expires on its own */
       });
+      if (!user) return;
+      void leaveAccount()
+        .catch(() => toast.error('Could not sign you out. Try again.'))
+        .then(() => {
+          // Nothing to do here without a sign in.
+          if (needsSignIn) window.location.assign('/login');
+        });
     },
-    [uuid, setUserData, setUuid, setPassword, setEncryptedPassword]
+    [
+      uuid,
+      user,
+      needsSignIn,
+      leaveAccount,
+      setUserData,
+      setUuid,
+      setPassword,
+      setEncryptedPassword,
+    ]
   );
 
   const confirmSignOut = useConfirmationDialog({
@@ -99,7 +120,7 @@ export function ConfigAuthProvider({
   });
 
   const openSignIn = React.useCallback((uuidHint?: string) => {
-    if (uuidHint) setInitialUuid(uuidHint);
+    setInitialUuid(uuidHint);
     setSignInOpen(true);
   }, []);
 
@@ -144,11 +165,12 @@ export function ConfigAuthProvider({
   const value = React.useMemo<ConfigAuthContextType>(
     () => ({
       isSignedIn,
+      restoring,
       openSignIn,
       openSignOut,
       toggleSession: () => (isSignedIn ? openSignOut() : openSignIn()),
     }),
-    [isSignedIn, openSignIn, openSignOut]
+    [isSignedIn, restoring, openSignIn, openSignOut]
   );
 
   return (
@@ -158,7 +180,6 @@ export function ConfigAuthProvider({
         open={signInOpen}
         onSuccess={() => {
           setSignInOpen(false);
-          toast.success('Signed in successfully');
         }}
         onOpenChange={(v) => {
           if (!v) setSignInOpen(false);
@@ -170,10 +191,10 @@ export function ConfigAuthProvider({
         description={
           <div className="space-y-4">
             <p>Are you sure you want to sign out?</p>
-            {sessionsEnabled && (
+            {sessionsEnabled && uuid && (
               <div className="flex justify-center">
                 <Checkbox
-                  label="Sign out on all devices"
+                  label="Close this setup on all devices"
                   value={signOutEverywhere}
                   onValueChange={(v) => setSignOutEverywhere(v === true)}
                 />

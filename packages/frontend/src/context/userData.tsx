@@ -649,6 +649,10 @@ function sameConfig(a: UserData, b: UserData): boolean {
 }
 
 /** Whether a configuration holds more than what every new one starts with. */
+/** What a new configuration starts as on this instance. */
+export const freshConfig = (status: Status): UserData =>
+  applyStatusSettings(DefaultUserData, status, true);
+
 export function hasWork(data: UserData): boolean {
   return (
     (data.presets ?? []).some(
@@ -735,7 +739,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
     // The baseline takes the same overlay, or defaults read as unsaved edits.
     // A configuration can load before status does.
-    const anonBaseline = applyStatusSettings(DefaultUserData, status, true);
+    const anonBaseline = freshConfig(status);
     const overlay = (data: UserData) =>
       data === DefaultUserData
         ? anonBaseline

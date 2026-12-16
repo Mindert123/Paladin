@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { sessionQuery } from '@/lib/queries';
 import { useStatus } from '@/context/status';
+import { AccountForm } from '@/components/shared/account-form';
 
 /**
  * Sanitises a `?next=` redirect target. Only same-origin absolute paths are
@@ -79,6 +80,7 @@ export function LoginPage() {
   const { status } = useStatus();
   const [username, setUsername] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const [joining, setJoining] = React.useState(false);
 
   const params = new URLSearchParams(window.location.search);
 
@@ -123,7 +125,12 @@ export function LoginPage() {
     onSuccess: (user) => {
       qc.setQueryData(sessionQuery.queryKey, user);
       const params = new URLSearchParams(window.location.search);
-      window.location.href = safeNext(params.get('next'));
+      const next = safeNext(params.get('next'));
+      // The dashboard is the owner's.
+      window.location.href =
+        !user.isAdmin && next.startsWith('/dashboard')
+          ? '/stremio/configure'
+          : next;
     },
     onError: (err) => {
       if (err instanceof APIError && err.is('UNAUTHORIZED')) {
@@ -151,15 +158,24 @@ export function LoginPage() {
             alt="Paladin"
             className="max-h-[60px] object-contain"
           />
-          <h1 className="text-xl font-semibold">Sign in</h1>
+          <h1 className="text-xl font-semibold">
+            {joining ? 'Create an account' : 'Sign in'}
+          </h1>
           <p className="text-sm text-[--muted] text-center">
-            Log in to access this Paladin instance.
+            {joining
+              ? 'All your setups behind one username and password.'
+              : 'Sign in to open Paladin.'}
           </p>
-          {localLoginEnabled && (
-            <p className="text-xs text-[--muted] text-center">
-              Use a username and password from your instance's{' '}
-              <code className="text-[--foreground]">PALADIN_AUTH</code>{' '}
-              environment variable
+          {status?.settings.signUp && (
+            <p className="text-sm text-[--muted] text-center">
+              {joining ? 'Have one already?' : 'New here?'}{' '}
+              <button
+                type="button"
+                className="text-[--brand] hover:underline"
+                onClick={() => setJoining(!joining)}
+              >
+                {joining ? 'Sign in instead' : 'Create an account'}
+              </button>
             </p>
           )}
         </div>
@@ -183,7 +199,19 @@ export function LoginPage() {
             )}
           </div>
         )}
-        {localLoginEnabled && (
+        {localLoginEnabled && joining && (
+          <AccountForm
+            isNew
+            onDone={() => window.location.assign('/stremio/configure')}
+          >
+            {(busy) => (
+              <Button type="submit" intent="primary" loading={busy}>
+                Create account
+              </Button>
+            )}
+          </AccountForm>
+        )}
+        {localLoginEnabled && !joining && (
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <TextInput
               label="Username"

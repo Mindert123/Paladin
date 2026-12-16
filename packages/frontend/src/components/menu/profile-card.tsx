@@ -5,6 +5,8 @@ import { Button } from '@aiostreams/ui/button';
 import { PasswordInput } from '@aiostreams/ui/password-input';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { SettingsCard } from '@/components/shared/settings-card';
+import { LoginDetails } from '@/components/shared/create-config';
+import { useMenu } from '@/context/menu';
 import { useSession } from '@/context/session';
 import { useUserData } from '@/context/userData';
 import { configProfilesQuery } from '@/lib/queries';
@@ -12,12 +14,14 @@ import {
   saveConfigProfile,
   updateConfigProfile,
   deleteConfigProfile,
+  openConfigProfile,
 } from '@/lib/api';
 
 /** Saving is explicit because it puts the config password on the server. */
 export function ProfileCard() {
   const { user: sessionUser } = useSession();
   const { uuid, password } = useUserData();
+  const { setPage } = useMenu();
   const queryClient = useQueryClient();
 
   const { data } = useQuery({
@@ -30,26 +34,45 @@ export function ProfileCard() {
   const [alias, setAlias] = React.useState('');
   const [typed, setTyped] = React.useState('');
   const [busy, setBusy] = React.useState(false);
+  const [login, setLogin] = React.useState<{
+    uuid: string;
+    password: string;
+  } | null>(null);
 
   React.useEffect(() => {
     setLabel(profile?.label ?? '');
     setAlias(profile?.alias ?? '');
   }, [profile?.id, profile?.label, profile?.alias]);
+  React.useEffect(() => setLogin(null), [uuid]);
 
-  if (!sessionUser || !uuid) {
-    return null;
+  if (!uuid) return null;
+  if (!sessionUser) {
+    return (
+      <SettingsCard
+        title="Your account"
+        description="Keep this setup in an account with a username, next to others you make."
+      >
+        <Button
+          intent="gray-outline"
+          size="sm"
+          onClick={() => setPage('setups')}
+        >
+          Sign in or create one
+        </Button>
+      </SettingsCard>
+    );
   }
   // A restored sign-in does not hold the password, so saving asks for it again.
   const savePassword = password || typed;
 
-  const run = async (action: () => Promise<unknown>, success: string) => {
+  const run = async (action: () => Promise<unknown>, success?: string) => {
     setBusy(true);
     try {
       await action();
       await queryClient.invalidateQueries({
         queryKey: configProfilesQuery.queryKey,
       });
-      toast.success(success);
+      if (success) toast.success(success);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Something went wrong');
     } finally {
@@ -59,11 +82,11 @@ export function ProfileCard() {
 
   return (
     <SettingsCard
-      title="Saved configuration"
+      title={profile ? 'In your account' : 'Your account'}
       description={
         profile
-          ? `Saved to ${sessionUser.username}. Pick it from Load Configuration to reopen it without the password.`
-          : `Save this configuration to ${sessionUser.username} so you can reopen it without the password.`
+          ? 'Open it from My setups, without its own password.'
+          : `Add this setup to ${sessionUser.username}, so you find it under My setups.`
       }
     >
       {!profile ? (
@@ -101,7 +124,7 @@ export function ProfileCard() {
               )
             }
           >
-            Save to your account
+            Add to my setups
           </Button>
         </div>
       ) : (
@@ -164,20 +187,44 @@ export function ProfileCard() {
             </p>
           </div>
 
-          <Button
-            intent="alert-subtle"
-            rounded
-            size="sm"
-            loading={busy}
-            onClick={() =>
-              run(
-                () => deleteConfigProfile(profile.id),
-                'Removed from your account. The configuration itself is untouched.'
-              )
-            }
-          >
-            Remove from your account
-          </Button>
+          {login && <LoginDetails {...login} />}
+          {!login && !profile.needsRelink ? (
+            <Button
+              intent="gray-subtle"
+              rounded
+              size="sm"
+              loading={busy}
+              onClick={() =>
+                run(async () => setLogin(await openConfigProfile(profile.id)))
+              }
+            >
+              Show its user ID and password
+            </Button>
+          ) : (
+            // Only next to its login: outside the account that is the way in.
+            <>
+              {login && (
+                <p className="text-sm text-[--muted]">
+                  Outside your account, these two are the only way to open this
+                  setup. Keep them before you remove it.
+                </p>
+              )}
+              <Button
+                intent="alert-subtle"
+                rounded
+                size="sm"
+                loading={busy}
+                onClick={() =>
+                  run(
+                    () => deleteConfigProfile(profile.id),
+                    'Removed from your account. The setup itself still works.'
+                  )
+                }
+              >
+                Remove from your account
+              </Button>
+            </>
+          )}
         </div>
       )}
     </SettingsCard>

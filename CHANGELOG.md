@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0 (2026-12-16)
+
+- **Accounts**: sign in with a username and password you choose. The guided setup starts with making one.
+- **My setups**: a page with every setup in your account, for example one per language, person or TV. Open, rename,
+  copy, import or delete them; each has its own install links.
+- User IDs with a password and all install links keep working, and you can add such a setup to your account.
+- **Nuvio page**: redesigned, with one card to sign in to Nuvio or copy the link, and pictures of your home layout and
+  badges.
+- **For the owner**: the dashboard lists the accounts, and can give someone a new password or delete them. On a server
+  with `PALADIN_AUTH_REQUIRED`, new accounts are off until you turn on "Let people sign up" (`PALADIN_SIGN_UP`).
+- Signing out, from any page, also closes the setup left open in that browser.
+
 ## 1.2.0 (2026-12-16)
 
 - **Login first**: the guided setup starts with choosing a password and shows your user ID and password to keep. Finish

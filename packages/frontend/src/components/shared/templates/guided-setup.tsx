@@ -41,6 +41,7 @@ import {
   LoginDetails,
 } from '@/components/shared/create-config';
 import { useSave } from '@/context/save';
+import { useSession } from '@/context/session';
 import { AiFields } from '@/components/shared/ai-fields';
 import { KeyField, verifyWith } from '../key-field';
 import { LayoutPicker } from '../../menu/nuvio/layout-picker';
@@ -374,10 +375,12 @@ export function GuidedSetup({
   onDone: (app: Answers['app']) => void;
 }) {
   const { status } = useStatus();
-  const { userData, setUserData, uuid } = useUserData();
+  const { userData, setUserData, uuid, password } = useUserData();
+  const { user } = useSession();
   const { saveFirst, loading: saving } = useSave();
   // Stays in the list once the login exists.
   const [isNew] = useState(!uuid);
+  const [named] = useState(!!user);
   const [creating, setCreating] = useState(false);
   const [step, setStep] = useState<StepId>(isNew ? 'login' : 'ways');
   const [previewing, setPreviewing] = useState(false);
@@ -417,7 +420,9 @@ export function GuidedSetup({
         userData.presets.some((p) => p.type === 'newznab' && p.enabled)));
 
   const steps: { id: StepId; label: string }[] = [
-    ...(isNew ? [{ id: 'login' as const, label: 'Your login' }] : []),
+    ...(isNew
+      ? [{ id: 'login' as const, label: named ? 'Name' : 'Your account' }]
+      : []),
     { id: 'ways', label: 'How you stream' },
     { id: 'accounts', label: 'Accounts' },
     ...(inputs.length > 0 ? [{ id: 'keys' as const, label: 'Keys' }] : []),
@@ -492,19 +497,49 @@ export function GuidedSetup({
       blocked?: string;
     }
   > = {
-    login: uuid
+    login: !uuid
       ? {
-          title: 'Save these two',
-          description:
-            'With your user ID and password you can change your setup later, from any device. Neither can be recovered, so keep them in a password manager or a note.',
-          body: () => <LoginDetails />,
+          ...(user
+            ? {
+                title: 'What is this setup for?',
+                description:
+                  'Such as a language, a person or a TV, so you can tell your setups apart.',
+              }
+            : settings.signUp
+              ? {
+                  title: 'First, create your account',
+                  description:
+                    'Sign in with it on any device to change your setup later, or to make another one. Keep the password in a password manager or a note: nobody can look it up for you.',
+                }
+              : {
+                  title: 'First, choose a password',
+                  description:
+                    'You get a user ID with it. Together they are your login, to change your setup later.',
+                }),
+          body: () => (
+            <CreateConfigForm
+              id={LOGIN_FORM}
+              onBusy={setCreating}
+              // With an account there is nothing more to write down.
+              onCreated={() => {
+                if (user || settings.signUp) setStep('ways');
+              }}
+            />
+          ),
         }
-      : {
-          title: 'First, choose a password',
-          description:
-            'You get a user ID with it. Together they are your login, to change your setup later.',
-          body: () => <CreateConfigForm id={LOGIN_FORM} onBusy={setCreating} />,
-        },
+      : user
+        ? {
+            title: `You are signed in as ${user.username}`,
+            description:
+              'Your setup is in your account. Sign in on any device to change it.',
+            body: () => null,
+          }
+        : {
+            title: 'Save these two',
+            description:
+              'With your user ID and password you can change your setup later, from any device. Neither can be recovered, so keep them in a password manager or a note.',
+            body: () => <LoginDetails uuid={uuid} password={password} />,
+          },
     ways: {
       title: 'How do you want to stream?',
       description:

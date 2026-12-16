@@ -12,15 +12,20 @@ const AUTH_REQUIRED_SETTING = 'api.authRequired';
 
 /**
  * Where a session's permissions come from: `password` re-resolves them from the
- * environment on every request, `oidc` carries the set resolved at login.
+ * environment on every request, `oidc` carries the set resolved at login, and
+ * an `account`, which anyone may make, can only create configurations.
  */
-export type SessionSource = 'password' | 'oidc';
+export type SessionSource = 'password' | 'oidc' | 'account';
 
 export interface SessionUser {
   username: string;
   isAdmin: boolean;
   permissions: Permission[];
   source: SessionSource;
+  /** Who saved configurations belong to. */
+  owner: string;
+  /** Checked against the database by `resolveSession`. */
+  account?: { id: string; stamp: string };
 }
 
 interface SessionPayload {
@@ -31,6 +36,11 @@ interface SessionPayload {
   p?: Permission[];
   /** Absent means a password session. */
   s?: 'oidc';
+  /**
+   * An account, next to `s: 'oidc'` so that a version without accounts reads
+   * the permissions above instead of granting an unknown name all of them.
+   */
+  ac?: { id: string; stamp: string };
 }
 
 export function constantTimeEquals(a: string, b: string): boolean {
@@ -272,21 +282,37 @@ export function decodeSignedPayload<T>(token: string | undefined): T | null {
   }
 }
 
+export const ACCOUNT_PERMISSIONS: Permission[] = [Permission.CreateConfig];
+
+/** An account can be ended from the server, so it may stay signed in longer. */
+export const sessionTtl = (account: boolean): number =>
+  account
+    ? appConfig.api.configSessionTtlSeconds
+    : appConfig.api.sessionTtlSeconds;
+
 /**
  * Issue a stateless, HMAC-signed session token (JWT-like) for a username.
  */
 export function issueSession(
   username: string,
-  options?: { permissions?: Permission[]; source?: SessionSource }
+  options?: {
+    permissions?: Permission[];
+    source?: SessionSource;
+    account?: { id: string; stamp: string };
+  }
 ): string {
-  const ttl = appConfig.api.sessionTtlSeconds;
-  const isOidc = options?.source === 'oidc';
-  const permissions = options?.permissions ?? [];
+  const { account } = options ?? {};
+  const ttl = sessionTtl(!!account);
+  const isOidc = options?.source === 'oidc' || !!account;
+  const permissions = account
+    ? ACCOUNT_PERMISSIONS
+    : (options?.permissions ?? []);
   const payload: SessionPayload = {
     u: username,
     a: isOidc ? permissions.includes(Permission.Admin) : isAdminUser(username),
     exp: Math.floor(Date.now() / 1000) + ttl,
     ...(isOidc ? { p: permissions, s: 'oidc' as const } : {}),
+    ...(account ? { ac: { id: account.id, stamp: account.stamp } } : {}),
   };
   return encodeSignedPayload(payload);
 }
@@ -296,7 +322,7 @@ export function issueSession(
  * failure (bad signature, malformed, expired).
  *
  * Tokens without `s` take the password path, which keeps already-issued
- * cookies valid.
+ * cookies valid. Use `resolveSession` for a request: an account may be gone.
  */
 export function verifySession(token: string | undefined): SessionUser | null {
   const payload = decodeSignedPayload<SessionPayload>(token);
@@ -307,6 +333,17 @@ export function verifySession(token: string | undefined): SessionUser | null {
     payload.exp < Math.floor(Date.now() / 1000)
   ) {
     return null;
+  }
+
+  if (payload.ac) {
+    return {
+      username: payload.u,
+      isAdmin: false,
+      permissions: [...ACCOUNT_PERMISSIONS],
+      source: 'account',
+      owner: `account:${payload.ac.id}`,
+      account: payload.ac,
+    };
   }
 
   if (payload.s === 'oidc') {
@@ -326,6 +363,7 @@ export function verifySession(token: string | undefined): SessionUser | null {
       isAdmin: permissions.includes(Permission.Admin),
       permissions,
       source: 'oidc',
+      owner: payload.u,
     };
   }
 
@@ -335,6 +373,7 @@ export function verifySession(token: string | undefined): SessionUser | null {
     isAdmin: permissions.includes(Permission.Admin),
     permissions,
     source: 'password',
+    owner: payload.u,
   };
 }
 

@@ -71,7 +71,7 @@ export class ConfigProfileRepository {
     at: number;
   } | null = null;
 
-  private static invalidateAliases(): void {
+  static forgetAliases(): void {
     this.aliases = null;
   }
 
@@ -139,7 +139,7 @@ export class ConfigProfileRepository {
             broken_at = NULL,
             updated_at = EXCLUDED.updated_at`
     );
-    this.invalidateAliases();
+    this.forgetAliases();
     const row = await db.maybeOne<ConfigProfileDbRow>(
       sql`SELECT ${raw(COLUMNS)} FROM config_profiles
            WHERE owner = ${owner} AND uuid = ${input.uuid}`
@@ -168,7 +168,7 @@ export class ConfigProfileRepository {
     if ((res.rowCount ?? 0) === 0) {
       return null;
     }
-    this.invalidateAliases();
+    this.forgetAliases();
     return this.get(owner, id);
   }
 
@@ -179,7 +179,7 @@ export class ConfigProfileRepository {
     );
     const removed = (res.rowCount ?? 0) > 0;
     if (removed) {
-      this.invalidateAliases();
+      this.forgetAliases();
     }
     return removed;
   }
@@ -254,7 +254,7 @@ export class ConfigProfileRepository {
                  updated_at = ${Date.now()}
            WHERE uuid = ${uuid}`
     );
-    this.invalidateAliases();
+    this.forgetAliases();
     return res.rowCount ?? 0;
   }
 }

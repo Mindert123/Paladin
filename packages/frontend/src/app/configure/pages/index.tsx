@@ -2,6 +2,7 @@ import React from 'react';
 import { Button } from '@aiostreams/ui/button';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMenu } from '@/context/menu';
+import { Setups } from '@/components/menu/setups';
 import { useMode } from '@/context/mode';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
@@ -352,6 +353,7 @@ function AdvancedPage() {
 
 const PAGE_BODIES: Record<PageId, React.ComponentType> = {
   home: AboutContent,
+  setups: Setups,
   services: ServicesPage,
   addons: AddonsPage,
   catalogs: CatalogsPage,

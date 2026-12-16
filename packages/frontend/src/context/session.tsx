@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { logout as apiLogout, SessionUser } from '@/lib/api';
-import { sessionQuery } from '@/lib/queries';
+import { configProfilesQuery, sessionQuery } from '@/lib/queries';
 
 export type { SessionUser };
 
@@ -16,7 +16,8 @@ export function useSession() {
   const { mutateAsync: signOutMutate } = useMutation({
     mutationFn: apiLogout,
     onSettled: () => {
-      qc.removeQueries({ queryKey: sessionQuery.queryKey });
+      qc.setQueryData(sessionQuery.queryKey, null as never);
+      qc.removeQueries({ queryKey: configProfilesQuery.queryKey });
     },
   });
 
@@ -24,10 +25,20 @@ export function useSession() {
     await signOutMutate();
   }, [signOutMutate]);
 
+  /** After a sign in, so the page knows who is there. */
+  const enter = useCallback(
+    (entered: SessionUser) => {
+      qc.removeQueries({ queryKey: configProfilesQuery.queryKey });
+      qc.setQueryData(sessionQuery.queryKey, entered);
+    },
+    [qc]
+  );
+
   return {
     user: user ?? null,
     loading,
     refresh,
+    enter,
     signOut,
   };
 }
