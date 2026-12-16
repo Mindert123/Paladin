@@ -9,7 +9,7 @@ import {
   NUVIO_SERVICES,
   nuvioFolderArt,
 } from '../../../../../../core/src/utils/nuvio-services';
-import { serviceFolder } from '../../nuvio/service-picker';
+import { serviceFolder } from '../../nuvio/layouts';
 
 const COVERS = 9;
 

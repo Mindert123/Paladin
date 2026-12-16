@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 (2026-12-16)
+
+- **Ready-made home layouts**: nine home screens to start from, such as Film lover, Friday night and Kids' corner, with
+  covers for genres, decades and studios. They are on the Home Layout page and in the guided setup.
+- **Verify**: a button next to the keys of TMDB, TVDB, the poster services, the AI service and Real-Debrid, TorBox,
+  AllDebrid, Premiumize and Debrid-Link shows whether the key works.
+- **Guided setup**: also asks about posters with ratings, your home layout, and subtitles translated with AI.
+- **Preview**: looks like Nuvio when you are signed in, at a size that fits the screen.
+- Rows in a folder can stop at a year, for example for films from before 2000.
+
 ## 1.0.0 (2026-12-16)
 
 The first version of Paladin as a project of its own, based on AIOStreams 2.39.2.

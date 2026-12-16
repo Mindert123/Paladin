@@ -1,7 +1,7 @@
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { SettingsCard } from '../../../shared/settings-card';
-import { PasswordInput } from '@aiostreams/ui/password-input';
+import { KeyField, verifyWith } from '../../../shared/key-field';
 
 const INSTANCE_DEFAULT_PLACEHOLDER =
   'Provided by this instance (enter your own to override)';
@@ -22,9 +22,9 @@ export function MetadataServices() {
         description={`Optionally provide your TMDB API Key and Read Access Token here. Paladin only needs one of them for title matching and its recommended and precaching to be able to
            determine when to move to the next season. Some addons in the marketplace will require one or the other too.`}
       >
-        <PasswordInput
-          autoComplete="new-password"
+        <KeyField
           label="TMDB Read Access Token"
+          verify={verifyWith('tmdbAccessToken')}
           help={
             <>
               <p>
@@ -53,9 +53,9 @@ export function MetadataServices() {
             setUserData((prev) => ({ ...prev, tmdbAccessToken: value }));
           }}
         />
-        <PasswordInput
-          autoComplete="new-password"
+        <KeyField
           label="TMDB API Key"
+          verify={verifyWith('tmdbApiKey')}
           help={
             <span>
               You can get it from your{' '}
@@ -88,9 +88,9 @@ export function MetadataServices() {
         title="TVDB"
         description="Provide your TVDB API key to also fetch metadata from TVDB."
       >
-        <PasswordInput
-          autoComplete="new-password"
+        <KeyField
           label="TVDB API Key"
+          verify={verifyWith('tvdbApiKey')}
           value={userData.tvdbApiKey}
           placeholder={
             tvdbApiKeyProvided

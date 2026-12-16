@@ -607,7 +607,7 @@ const imageUrl = z
   .max(2048)
   .optional();
 
-/** A row of a streaming service's titles, which Nuvio gets from TMDB. */
+/** A row Nuvio gets from TMDB: of a streaming service, or `any` for all titles. */
 export const NuvioServiceSource = z.object({
   service: z.string().min(1).max(32),
   title: z.string().min(1).max(100),
@@ -616,13 +616,19 @@ export const NuvioServiceSource = z.object({
   genre: z.number().int().positive().optional(), // TMDB's id
   minRating: z.number().min(1).max(9).optional(),
   since: z.number().int().min(1900).max(2100).optional(), // year of release
+  until: z.number().int().min(1900).max(2100).optional(), // the last year it counts
+  language: z
+    .string()
+    .regex(/^[a-z]{2}$/)
+    .optional(), // the one it was made in
+  company: z.number().int().positive().optional(), // TMDB's id of a studio
   originals: z.boolean().optional(), // only what the service made itself
 });
 
 const NuvioFolder = z.object({
   id: z.string().min(1).max(64),
   title: z.string().min(1).max(100),
-  service: z.string().max(32).optional(), // a streaming service, whose artwork fills what is left empty below
+  service: z.string().max(32).optional(), // a streaming service or theme, whose artwork fills what is left empty below
   shape: z.enum(['poster', 'landscape', 'square']),
   coverImageUrl: imageUrl,
   coverEmoji: z.string().max(16).optional(), // shown when there is no cover image

@@ -7,31 +7,17 @@ import {
   NUVIO_SERVICES,
   nuvioServiceCover,
   nuvioServiceRegion,
-  nuvioServiceRows,
   type NuvioService,
 } from '../../../../../core/src/utils/nuvio-services';
-
-/** A service's folder has its service's id, so importing again updates it. */
-export const serviceFolder = (
-  service: NuvioService,
-  shape: NuvioFolder['shape']
-): NuvioFolder => ({
-  id: service.id,
-  title: service.name,
-  shape,
-  service: service.id,
-  hideTitle: true, // the cover has the name on it
-  sources: nuvioServiceRows(service),
-});
-
-/** The browser's country, where it is one the services are known for. */
-export const ownRegion = () =>
-  navigator.languages
-    .map((l) => l.split('-')[1]?.toUpperCase())
-    .find((r) => r && NUVIO_REGIONS.includes(r)) ?? 'US';
+import { serviceFolder } from './layouts';
 
 const regionName = (region: string) =>
   new Intl.DisplayNames(['en'], { type: 'region' }).of(region) ?? region;
+
+export const REGION_OPTIONS = NUVIO_REGIONS.map((r) => ({
+  value: r,
+  label: regionName(r),
+}));
 
 /** Services to switch on and off, those of the chosen country first. */
 export function ServicePicker({
@@ -55,7 +41,7 @@ export function ServicePicker({
       <Select
         label="Country"
         help="Services show what they have in this country. One that isn’t available there shows its own country’s titles."
-        options={NUVIO_REGIONS.map((r) => ({ value: r, label: regionName(r) }))}
+        options={REGION_OPTIONS}
         value={region}
         onValueChange={(next) => next && onChange({ region: next })}
       />

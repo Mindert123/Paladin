@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { StatusResponse, UserData } from '@aiostreams/core';
 import { SERVICE_DETAILS } from '../../../../core/src/utils/constants';
+import { NUVIO_REGIONS } from '../../../../core/src/utils/nuvio-services';
+import {
+  LAYOUTS,
+  layoutCollections,
+} from '../../components/menu/nuvio/layouts';
 import {
   addonsFor,
   answersFrom,
@@ -48,7 +53,18 @@ const settings = {
       'opensubtitles-v3-plus',
       [],
       [],
-      [{ id: 'language', type: 'multi-select' }]
+      [
+        {
+          id: 'language',
+          type: 'multi-select',
+          options: [
+            { value: 'nl', label: 'Dutch' },
+            { value: 'pt-br', label: 'Portuguese (BR)' },
+            { value: 'af', label: 'Afrikaans' },
+            { value: 'en', label: 'English' },
+          ],
+        },
+      ]
     ),
   ],
 } as unknown as StatusResponse['settings'];
@@ -177,5 +193,86 @@ describe('guided setup', () => {
         false
       )
     ).toEqual(after);
+  });
+
+  it('translates subtitles from English, and forgets it was added', () => {
+    const ai = { on: true, baseUrl: 'https://ai', model: 'm', key: ' k ' };
+    const made = applyAnswers(
+      empty,
+      answers({ subtitles: ['nl', 'pt-br', 'af'], ai }),
+      settings,
+      true
+    );
+    expect(made.subtitleTranslation).toMatchObject({
+      enabled: true,
+      languages: ['Dutch', 'Portuguese (Brazil)'],
+    });
+    expect(made.subtitleTranslationKey).toBe('k');
+    expect(made.presets[0].options.language).toEqual([
+      ...['nl', 'pt-br', 'af', 'en'],
+    ]);
+    const again = answersFrom(made, settings);
+    expect(again.subtitles).toEqual(['nl', 'pt-br', 'af']);
+
+    const off = applyAnswers(
+      made,
+      { ...again, ai: { ...again.ai, on: false } },
+      settings,
+      false
+    );
+    expect(off.subtitleTranslation?.enabled).toBe(false);
+    expect(off.presets[0].options.language).not.toContain('en');
+  });
+
+  it('keeps the poster service and home layout it was not asked to change', () => {
+    const own = {
+      ...empty,
+      posterService: 'custom',
+      customPosterUrl: 'https://p/{id}',
+      nuvioCollections: [{ id: 'mine', title: 'Mine', folders: [] }],
+    } as unknown as UserData;
+    const start = answersFrom(own, settings);
+    const same = applyAnswers(own, start, settings, false);
+    expect(same.posterService).toBe('custom');
+    expect(same.customPosterUrl).toBe('https://p/{id}');
+    expect(same.nuvioCollections?.[0].id).toBe('mine');
+
+    const changed = applyAnswers(
+      own,
+      {
+        ...start,
+        poster: { service: 'rpdb', key: 'abc' },
+        layout: 'films',
+      },
+      settings,
+      false
+    );
+    expect(changed).toMatchObject({ posterService: 'rpdb', rpdbApiKey: 'abc' });
+    expect(changed.nuvioCollections?.[0].title).toBe('Films');
+
+    const stremio = applyAnswers(
+      own,
+      { ...start, layout: 'films', app: 'stremio' },
+      settings,
+      false
+    );
+    expect(stremio.nuvioCollections?.[0].id).toBe('mine');
+  });
+});
+
+describe('ready-made layouts', () => {
+  it('can all be saved, in every country', () => {
+    for (const layout of LAYOUTS)
+      for (const region of NUVIO_REGIONS)
+        for (const { title, folders } of layoutCollections(layout, region)) {
+          const where = `${layout.name}, ${title}, ${region}`;
+          expect(folders.length, where).toBeGreaterThan(0);
+          expect(folders.length, where).toBeLessThanOrEqual(100);
+          expect(new Set(folders.map((f) => f.id)).size, where).toBe(
+            folders.length
+          );
+          for (const folder of folders)
+            expect(folder.sources.length, folder.title).toBeGreaterThan(0);
+        }
   });
 });

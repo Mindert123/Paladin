@@ -1009,6 +1009,12 @@ export function NuvioPreview({
       }}
       // The arrow keys are the remote.
       onKeyDown={(e) => {
+        // A window below this one keeps Escape from becoming a cancel.
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          if (opened) setOpened(null);
+          else dialog.current?.close();
+        }
         if (!screen.current || !/^Arrow(Up|Down|Left|Right)$/.test(e.key))
           return;
         e.preventDefault();
@@ -1105,7 +1111,9 @@ export function NuvioPreview({
                       paddingBottom: context.dp(tv ? 70 : 90),
                     }}
                   >
-                    <ContinueWatching metas={watching} />
+                    {uuid && drawn.length > 0 && (
+                      <ContinueWatching metas={watching} />
+                    )}
                     {shelves(true)}
                     {drawn.map((source) => (
                       <SourceShelf key={source.path} source={source} />

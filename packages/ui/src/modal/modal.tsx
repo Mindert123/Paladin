@@ -153,7 +153,11 @@ export function Modal(props: ModalProps) {
               className={cn(ModalAnatomy.content(), contentClass)}
               onOpenAutoFocus={onOpenAutoFocus}
               onCloseAutoFocus={onCloseAutoFocus}
-              onEscapeKeyDown={onEscapeKeyDown}
+              onEscapeKeyDown={(e) => {
+                // A native dialog on top of this one handles it.
+                if (document.querySelector('dialog[open]')) e.preventDefault();
+                else onEscapeKeyDown?.(e);
+              }}
               onPointerDownCapture={onPointerDownCapture}
               onInteractOutside={(e) => {
                 if (keepsModalOpen(e.target)) {

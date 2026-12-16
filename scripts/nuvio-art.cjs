@@ -2,6 +2,8 @@
 // an animated cover, a backdrop and a title logo each, all our own designs.
 // Needs Edge or Chrome: BROWSER="C:/path/to/msedge.exe" node scripts/nuvio-art.cjs
 // To add a service: add it to C and MOVE below, and to NUVIO_SERVICES in core.
+// `node scripts/nuvio-art.cjs themes` draws the folders in THEMES instead, which
+// are NUVIO_THEMES in core and don't move.
 const fs = require('fs'),
   os = require('os'),
   path = require('path');
@@ -101,6 +103,47 @@ const MOVE = {
   crave: 'rays',
   stan: 'tilt',
 };
+// id: [name, from, to, icon]
+const THEMES = {
+  popular: ['Popular now', '#b4441a', '#2a0d05', 'LuFlame'],
+  new: ['Just out', '#17745f', '#03201a', 'LuCalendarPlus'],
+  top: ['Highest rated', '#a67c1e', '#241903', 'LuStar'],
+  action: ['Action', '#a3261c', '#240605', 'LuBomb'],
+  comedy: ['Comedy', '#c08a12', '#2a1d02', 'LuLaugh'],
+  drama: ['Drama', '#6b3552', '#1a0a13', 'LuDrama'],
+  crime: ['Crime', '#3c4a57', '#0a0e12', 'LuFingerprint'],
+  mystery: ['Mystery', '#3b3f7d', '#0c0d20', 'LuSearch'],
+  scifi: ['Sci-fi', '#1c5f8a', '#041521', 'LuOrbit'],
+  documentary: ['Documentary', '#4d6b2f', '#10180a', 'LuGlobe'],
+  thriller: ['Thriller', '#5c3a2a', '#150c08', 'LuEye'],
+  horror: ['Horror', '#5a1420', '#120307', 'LuGhost'],
+  romance: ['Romance', '#a83a5c', '#260a13', 'LuHeart'],
+  western: ['Western', '#a0622a', '#231306', 'LuSun'],
+  family: ['Family', '#2f7f86', '#081f21', 'LuSofa'],
+  animation: ['Animation', '#b3541e', '#271004', 'LuPencil'],
+  kids: ['For little ones', '#2d7bb5', '#08202f', 'LuBlocks'],
+  anime: ['Anime', '#a8324a', '#26090f', 'LuSwords'],
+  kdrama: ['K-drama', '#33508f', '#0b1223', 'LuTv'],
+  'korean-film': ['Korean film', '#276b6b', '#061a1a', 'LuClapperboard'],
+  classics: ['Before 1970', '#5a5a5a', '#131313', 'LuProjector'],
+  '70s': ['The 70s', '#a55a1c', '#251204', 'LuDisc3'],
+  '80s': ['The 80s', '#8a2f74', '#1f0819', 'LuCassetteTape'],
+  '90s': ['The 90s', '#1f6f73', '#05191a', 'LuVideotape'],
+  '2000s': ['The 2000s', '#3f6296', '#0b1424', 'LuDisc'],
+  pixar: ['Pixar', '#2b6cb0', '#08182a', 'LuToyBrick'],
+  'disney-animation': [
+    'Disney Animation',
+    '#34408f',
+    '#0b0e22',
+    'LuWandSparkles',
+  ],
+  ghibli: ['Studio Ghibli', '#3f7a55', '#0b1b12', 'LuTrees'],
+  dreamworks: ['DreamWorks', '#2c5c94', '#081526', 'LuFish'],
+  illumination: ['Illumination', '#a98312', '#261d02', 'LuLightbulb'],
+  a24: ['A24', '#3a3a3a', '#0a0a0a', 'LuAperture'],
+  marvel: ['Marvel Studios', '#a01f24', '#230507', 'LuZap'],
+  blumhouse: ['Blumhouse', '#4a3030', '#0f0808', 'LuDoorOpen'],
+};
 const letters = (t) =>
   [...t].map((ch) => `<i>${ch === ' ' ? '&nbsp;' : ch}</i>`).join('');
 const keys = Object.keys(C);
@@ -165,15 +208,62 @@ const shot = (url, file, ...flags) =>
     { stdio: 'ignore' }
   );
 const page = require('url').pathToFileURL(out).href;
-shot(`${page}/logos.html`, 'logos.png', '--default-background-color=00000000');
-for (let f = 0; f < N; f++) shot(`${page}/anim.html?p=${f / N}`, `f${f}.png`);
+const hero = (c, file) =>
+  s(
+    Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><defs><radialGradient id="g" cx=".68" cy="-.05" r=".85"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".55" stop-color="${c}" stop-opacity=".16"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="720" fill="#0b0c0f"/><rect width="1280" height="720" fill="url(#g)"/></svg>`
+    )
+  )
+    .webp({ quality: 92, smartSubsample: true })
+    .toFile(file);
+
+async function themes() {
+  const ids = Object.keys(THEMES);
+  const lu = need('react-icons/lu');
+  const html = (bare) =>
+    `<!doctype html><meta charset=utf-8><style>body{margin:0;width:3840px;display:grid;grid-template-columns:repeat(6,640px)}.c{position:relative;width:640px;height:360px;overflow:hidden;color:#fff}svg{position:absolute;right:-46px;top:-34px;opacity:.2}span{position:absolute;left:40px;bottom:34px;white-space:nowrap;font:700 62px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.025em}</style>${ids
+      .map((id) => {
+        const [name, from, to, icon] = THEMES[id];
+        return `<div class="c"${bare ? '' : ` style="background:linear-gradient(150deg,${from},${to} 92%)"`}>${bare ? '' : S.renderToStaticMarkup(R.createElement(lu[icon], { size: 360, strokeWidth: 1.25 }))}<span${bare ? ` style="font-size:${Math.min(150, 1000 / name.length)}px"` : ''}>${name}</span></div>`;
+      })
+      .join('')}`;
+  for (const bare of [true, false]) {
+    fs.writeFileSync(`${out}/${bare}.html`, html(bare));
+    shot(
+      `${page}/${bare}.html`,
+      `${bare}.png`,
+      '--default-background-color=00000000'
+    );
+  }
+  for (const [i, id] of ids.entries()) {
+    const cell = (file) => s(`${out}/${file}`).extract(at(i));
+    await cell('false.png')
+      .removeAlpha()
+      .png({ compressionLevel: 9 })
+      .toFile(`${target}${id}.png`);
+    await s(await cell('true.png').png().toBuffer())
+      .trim()
+      .png({ compressionLevel: 9, palette: true })
+      .toFile(`${target}${id}-logo.png`);
+    await hero(THEMES[id][1], `${target}${id}-hero.webp`);
+  }
+  fs.rmSync(out, { recursive: true, force: true });
+  console.log(`Drew ${ids.length} themes`);
+}
+
 const at = (i) => ({
   left: (i % 6) * 640,
   top: Math.floor(i / 6) * 360,
   width: 640,
   height: 360,
 });
-(async () => {
+async function services() {
+  shot(
+    `${page}/logos.html`,
+    'logos.png',
+    '--default-background-color=00000000'
+  );
+  for (let f = 0; f < N; f++) shot(`${page}/anim.html?p=${f / N}`, `f${f}.png`);
   const tiles = keys.map(() => []);
   for (let f = 0; f < N; f++) {
     const raw = await s(`${out}/f${f}.png`).removeAlpha().raw().toBuffer();
@@ -211,11 +301,10 @@ const at = (i) => ({
       .trim()
       .png({ compressionLevel: 9, palette: true })
       .toFile(`${target}${k}-logo.png`);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><defs><radialGradient id="g" cx=".68" cy="-.05" r=".85"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".55" stop-color="${c}" stop-opacity=".16"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient></defs><rect width="1280" height="720" fill="#0b0c0f"/><rect width="1280" height="720" fill="url(#g)"/></svg>`;
-    await s(Buffer.from(svg))
-      .webp({ quality: 92, smartSubsample: true })
-      .toFile(`${target}${k}-hero.webp`);
+    await hero(c, `${target}${k}-hero.webp`);
   }
   fs.rmSync(out, { recursive: true, force: true });
   console.log(`Drew ${keys.length} services`);
-})();
+}
+
+(process.argv[2] === 'themes' ? themes : services)();

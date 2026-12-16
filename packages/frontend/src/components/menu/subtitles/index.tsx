@@ -1,21 +1,16 @@
-import { useState } from 'react';
 import type { UserData } from '@aiostreams/core';
 import { Alert } from '@aiostreams/ui/alert';
 import { Button } from '@aiostreams/ui/button';
 import { Combobox } from '@aiostreams/ui/combobox';
-import { PasswordInput } from '@aiostreams/ui/password-input';
 import { Select } from '@aiostreams/ui/select';
 import { Switch } from '@aiostreams/ui/switch';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { SettingsCard } from '@/components/shared/settings-card';
-import {
-  EndpointTestSummary,
-  type EndpointTestResult,
-} from '@/components/shared/template-option';
+import { KeyField } from '@/components/shared/key-field';
 import { useMenu } from '@/context/menu';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
-import { api } from '@/lib/api';
+import { AI_SERVICES, verifyTranslation } from '@/lib/ai-services';
 import { LANGUAGES } from '../../../../../core/src/utils/language-list';
 
 type Settings = NonNullable<UserData['subtitleTranslation']>;
@@ -24,58 +19,20 @@ type Language = NonNullable<Settings['languages']>[number];
 const NOT_A_LANGUAGE = ['Dual Audio', 'Dubbed', 'Multi', 'Original', 'Unknown'];
 const MAX_LANGUAGES = 5;
 
-/** All of them take requests the way OpenAI does. */
-const SERVICES = [
-  {
-    name: 'Google Gemini',
-    baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    model: 'gemini-flash-lite-latest',
-    keys: 'https://aistudio.google.com/app/api-keys',
-    note: 'Has a free plan with a daily limit.',
-  },
-  {
-    name: 'OpenAI',
-    baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-5.4-mini',
-    keys: 'https://platform.openai.com/api-keys',
-  },
-  {
-    name: 'Anthropic Claude',
-    baseUrl: 'https://api.anthropic.com/v1',
-    model: 'claude-haiku-5-5',
-    keys: 'https://platform.claude.com/settings/keys',
-  },
-  {
-    name: 'OpenRouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    model: 'google/gemini-3.5-flash-lite',
-    keys: 'https://openrouter.ai/settings/keys',
-  },
-  {
-    name: 'Mistral',
-    baseUrl: 'https://api.mistral.ai/v1',
-    model: 'mistral-small-latest',
-    keys: 'https://console.mistral.ai/api-keys',
-  },
-];
 const OTHER = 'other';
 
 export function Subtitles() {
   const { userData, setUserData } = useUserData();
   const { status } = useStatus();
   const { setPage } = useMenu();
-  const [testing, setTesting] = useState(false);
-  const [result, setResult] = useState<EndpointTestResult | null>(null);
 
   const settings: Settings = userData.subtitleTranslation ?? {};
-  const set = (change: Partial<Settings>) => {
-    setResult(null);
+  const set = (change: Partial<Settings>) =>
     setUserData((prev) => ({
       ...prev,
       subtitleTranslation: { ...prev.subtitleTranslation, ...change },
     }));
-  };
-  const service = SERVICES.find((s) => s.baseUrl === settings.baseUrl);
+  const service = AI_SERVICES.find((s) => s.baseUrl === settings.baseUrl);
   const languages = settings.languages ?? [];
 
   // A custom addon may bring subtitles too, which can't be told from here.
@@ -87,45 +44,6 @@ export function Subtitles() {
           .find((p) => p.ID === preset.type)
           ?.SUPPORTED_RESOURCES?.includes('subtitles'))
   );
-
-  const test = async () => {
-    const language = languages[0] ?? 'Dutch';
-    setTesting(true);
-    setResult(null);
-    try {
-      const answer = await api<
-        { ok: true; text: string } | { ok: false; error: string }
-      >('POST /subtitles/test', {
-        body: {
-          baseUrl: settings.baseUrl,
-          apiKey: userData.subtitleTranslationKey,
-          model: settings.model,
-          language,
-        },
-      });
-      setResult(
-        answer.ok
-          ? {
-              ok: true,
-              title: 'It works',
-              description: `“Good evening. Nice to see you again.” in ${language}: ${answer.text}`,
-            }
-          : {
-              ok: false,
-              title: 'It did not work',
-              description: answer.error,
-            }
-      );
-    } catch (error) {
-      setResult({
-        ok: false,
-        title: 'It did not work',
-        description: error instanceof Error ? error.message : String(error),
-      });
-    } finally {
-      setTesting(false);
-    }
-  };
 
   return (
     <>
@@ -141,8 +59,8 @@ export function Subtitles() {
           onValueChange={(enabled) =>
             set({
               enabled,
-              baseUrl: settings.baseUrl ?? SERVICES[0].baseUrl,
-              model: settings.model ?? SERVICES[0].model,
+              baseUrl: settings.baseUrl ?? AI_SERVICES[0].baseUrl,
+              model: settings.model ?? AI_SERVICES[0].model,
             })
           }
         />
@@ -195,7 +113,7 @@ export function Subtitles() {
               label="Service"
               value={service?.name ?? OTHER}
               onValueChange={(name) => {
-                const next = SERVICES.find((s) => s.name === name);
+                const next = AI_SERVICES.find((s) => s.name === name);
                 // A key belongs to one service.
                 setUserData((prev) => ({
                   ...prev,
@@ -204,7 +122,7 @@ export function Subtitles() {
                 set({ baseUrl: next?.baseUrl ?? '', model: next?.model ?? '' });
               }}
               options={[
-                ...SERVICES.map((s) => ({ value: s.name, label: s.name })),
+                ...AI_SERVICES.map((s) => ({ value: s.name, label: s.name })),
                 { value: OTHER, label: 'Another service' },
               ]}
               help={service?.note}
@@ -218,17 +136,34 @@ export function Subtitles() {
                 help="Any service with OpenAI's API, such as DeepSeek, or Ollama on your own network. Often ends in /v1."
               />
             )}
-            <PasswordInput
-              autoComplete="new-password"
+            <TextInput
+              label="Model"
+              value={settings.model ?? ''}
+              onValueChange={(model) => set({ model })}
+              help="A small, fast model is usually good enough for subtitles."
+            />
+            <KeyField
+              verify={(apiKey) =>
+                verifyTranslation(
+                  {
+                    baseUrl: settings.baseUrl,
+                    model: settings.model,
+                    apiKey: apiKey || undefined,
+                  },
+                  languages[0]
+                )
+              }
+              scope={`${settings.baseUrl} ${settings.model}`}
+              optional={!service}
+              disabled={!settings.baseUrl || !settings.model}
               label="API key"
-              value={userData.subtitleTranslationKey ?? ''}
-              onValueChange={(value) => {
-                setResult(null);
+              value={userData.subtitleTranslationKey}
+              onValueChange={(value) =>
                 setUserData((prev) => ({
                   ...prev,
                   subtitleTranslationKey: value || undefined,
-                }));
-              }}
+                }))
+              }
               help={
                 service ? (
                   <a
@@ -244,25 +179,6 @@ export function Subtitles() {
                 )
               }
             />
-            <TextInput
-              label="Model"
-              value={settings.model ?? ''}
-              onValueChange={(model) => set({ model })}
-              help="A small, fast model is usually good enough for subtitles."
-            />
-            <Button
-              intent="gray-outline"
-              onClick={test}
-              loading={testing}
-              disabled={
-                !settings.baseUrl ||
-                !settings.model ||
-                (!!service && !userData.subtitleTranslationKey)
-              }
-            >
-              Test
-            </Button>
-            {result && <EndpointTestSummary result={result} />}
           </SettingsCard>
 
           <SettingsCard title="How it translates">

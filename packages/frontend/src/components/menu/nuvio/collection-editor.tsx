@@ -22,19 +22,15 @@ import { ItemActions, useSortableRows } from '../../shared/sortable-rows';
 import {
   NUVIO_SERVICES,
   nuvioFolderArt,
+  nuvioService,
 } from '../../../../../core/src/utils/nuvio-services';
 import { ratioOf, sourcesOf } from './catalog-metas';
 import { FolderEditor, MediaField } from './folder-editor';
+import { newId } from './layouts';
 import { NuvioPreview } from './preview';
 import { ServicePicker } from './service-picker';
 
 const MAX_FOLDERS = 100;
-
-/** Not `randomUUID`, which a page served over plain http lacks. */
-export const newId = () =>
-  Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) =>
-    byte.toString(16).padStart(2, '0')
-  ).join('');
 
 const SHAPES: { value: NuvioFolder['shape']; label: string }[] = [
   { value: 'poster', label: 'Poster' },
@@ -267,7 +263,8 @@ export function CollectionEditor({
           leftIcon={<LuListChecks />}
           onClick={() => setPicking(true)}
         >
-          Streaming services {folders.filter((f) => f.service).length}/
+          Streaming services{' '}
+          {folders.filter((f) => nuvioService(f.service)).length}/
           {NUVIO_SERVICES.length}
         </Button>
         <Button

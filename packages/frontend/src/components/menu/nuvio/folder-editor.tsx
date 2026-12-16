@@ -10,6 +10,7 @@ import { LuMaximize2, LuRotateCcw } from 'react-icons/lu';
 import {
   nuvioFolderArt,
   nuvioService,
+  nuvioTheme,
 } from '../../../../../core/src/utils/nuvio-services';
 import {
   ratioOf,
@@ -257,7 +258,7 @@ export function FolderEditor({
   const [labelled, setLabelled] = React.useState(
     !!folder.coverEmoji && !folder.coverImageUrl
   );
-  const service = nuvioService(folder.service);
+  const service = nuvioTheme(folder.service) ?? nuvioService(folder.service);
   const standard = service && `Standard ${service.name} artwork`;
   const animated = folder.focusGifEnabled !== false;
   return (

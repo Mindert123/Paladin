@@ -27,8 +27,10 @@ import {
 import {
   NUVIO_GENRES,
   NUVIO_SERVICES,
+  NUVIO_THEMES,
   nuvioService,
   nuvioServiceRows,
+  nuvioThemeRows,
 } from '../../../../../core/src/utils/nuvio-services';
 import { useGenres } from './catalog-metas';
 
@@ -49,8 +51,13 @@ const RATINGS = [5, 6, 7, 8].map((n) => ({ value: `${n}`, label: `${n}+` }));
 const THIS_YEAR = new Date().getFullYear();
 const YEARS = [
   ...Array.from({ length: 10 }, (_, i) => THIS_YEAR - i),
-  ...[2010, 2000, 1990, 1980],
-].map((year) => ({ value: `${year}`, label: `${year}` }));
+  ...[2010, 2000, 1990, 1980, 1970],
+];
+/** A ready-made folder can have a year that isn't in the list. */
+const yearsWith = (own: number | undefined) =>
+  [...new Set([...YEARS, ...(own ? [own] : [])])]
+    .sort((a, b) => b - a)
+    .map((year) => ({ value: `${year}`, label: `${year}` }));
 
 const toNumber = (value: string) => (value ? Number(value) : undefined);
 
@@ -99,20 +106,27 @@ function ServiceSettings({
         value={source.genre?.toString() ?? ''}
         onValueChange={(genre) => set({ genre: toNumber(genre) })}
       />
+      <Select
+        label="Rating"
+        placeholder="Any"
+        options={RATINGS}
+        value={source.minRating?.toString() ?? ''}
+        onValueChange={(rating) => set({ minRating: toNumber(rating) })}
+      />
       <div className="grid grid-cols-2 gap-3">
-        <Select
-          label="Rating"
-          placeholder="Any"
-          options={RATINGS}
-          value={source.minRating?.toString() ?? ''}
-          onValueChange={(rating) => set({ minRating: toNumber(rating) })}
-        />
         <Select
           label="Released since"
           placeholder="Any year"
-          options={YEARS}
+          options={yearsWith(source.since)}
           value={source.since?.toString() ?? ''}
           onValueChange={(year) => set({ since: toNumber(year) })}
+        />
+        <Select
+          label="Released until"
+          placeholder="Any year"
+          options={yearsWith(source.until)}
+          value={source.until?.toString() ?? ''}
+          onValueChange={(year) => set({ until: toNumber(year) })}
         />
       </div>
       {source.type === 'tv' && service?.networks && (
@@ -301,6 +315,9 @@ export function FolderSources({
           .join(' · '),
         { id: c.id, type: c.type },
       ]),
+      ...NUVIO_THEMES.flatMap(nuvioThemeRows)
+        .filter((row) => !listed.has(row.title))
+        .map((row): [string, FolderSource] => [row.title, row]),
       ...ofService(false),
     ]);
   }, [folder.service, folder.sources, catalogs]);
@@ -332,6 +349,7 @@ export function FolderSources({
                           source.genre,
                           source.minRating,
                           source.since,
+                          source.until,
                           source.originals,
                         ].filter(Boolean).length
                       }

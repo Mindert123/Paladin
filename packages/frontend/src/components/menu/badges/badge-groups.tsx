@@ -25,7 +25,7 @@ import {
   useSortableRows,
 } from '../../shared/sortable-rows';
 import { nuvioBadgePreset } from '../../../../../core/src/utils/nuvio-badges';
-import { newId } from '../nuvio/collection-editor';
+import { newId } from '../nuvio/layouts';
 import { BadgeImage } from './badge-image';
 
 export const MAX_BADGES = 300;

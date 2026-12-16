@@ -1,7 +1,15 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { nuvioCatalogs, toNuvioJson } from './nuvio.js';
-import { nuvioService, nuvioServiceRows } from './nuvio-services.js';
+import {
+  NUVIO_SERVICES,
+  NUVIO_THEMES,
+  nuvioService,
+  nuvioServiceQuery,
+  nuvioServiceRows,
+  nuvioTheme,
+  nuvioThemeRows,
+} from './nuvio-services.js';
 
 type Config = Parameters<typeof toNuvioJson>[0];
 
@@ -160,5 +168,23 @@ describe('toNuvioJson', () => {
 
   it('exports nothing when no collections were made', () => {
     assert.deepEqual(toNuvioJson(config, 'addon.id', ''), []);
+  });
+});
+
+describe('nuvioServiceQuery', () => {
+  it('asks for all titles without a service, within a theme', () => {
+    const [popular] = nuvioThemeRows(nuvioTheme('90s')!);
+    const query = nuvioServiceQuery(popular, 'NL');
+    assert.equal(query?.filters.releaseDateGte, '1990-01-01');
+    assert.equal(query?.filters.releaseDateLte, '1999-12-31');
+    assert.equal(query?.filters.watchRegion, undefined);
+    assert.equal(query?.filters.withWatchProviders, undefined);
+    const anime = nuvioServiceQuery(nuvioThemeRows(nuvioTheme('anime')!)[0]);
+    assert.equal(anime?.filters.withOriginalLanguage, 'ja');
+  });
+
+  it('never names a theme like a service, as they share their artwork', () => {
+    const ids = [...NUVIO_SERVICES, ...NUVIO_THEMES].map((s) => s.id);
+    assert.equal(new Set(ids).size, ids.length);
   });
 });

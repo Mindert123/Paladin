@@ -17,7 +17,7 @@ import {
   readNuvioBadges,
   toNuvioBadgeJson,
 } from '../../../../../core/src/utils/nuvio-badges';
-import { newId } from '../nuvio/collection-editor';
+import { newId } from '../nuvio/layouts';
 import {
   BadgeImport,
   copy,

@@ -1,13 +1,22 @@
 import type { Option, StatusResponse, UserData } from '@aiostreams/core';
 import type { ServiceId } from '../../../core/src/utils/constants';
+import { LANGUAGES } from '../../../core/src/utils/language-list';
+import {
+  LAYOUTS,
+  layoutCollections,
+  ownRegion,
+} from '../components/menu/nuvio/layouts';
+import { AI_SERVICES } from './ai-services';
 import { ACCOUNT_CATEGORY, POPULAR_ACCOUNTS } from './services';
 import { addServiceInputs } from './templates/processors';
 import type { TemplateInput } from './templates/types';
 
 type Settings = StatusResponse['settings'];
 type Preset = UserData['presets'][number];
+type Language = (typeof LANGUAGES)[number];
 
 export type Way = 'debrid' | 'usenet' | 'torrents';
+export type Poster = NonNullable<UserData['posterService']>;
 export type Picture = 'best' | 'smaller' | '1080p' | '720p';
 
 export interface Answers {
@@ -21,7 +30,13 @@ export interface Answers {
   addons: Record<string, boolean>;
   indexer: { url?: string; apiKey?: string };
   subtitles: string[];
+  /** Subtitles an AI service translates, when there are none to find. */
+  ai: { on: boolean; baseUrl: string; model: string; key: string };
   picture: Picture;
+  poster: { service: Poster; key: string };
+  /** A ready-made home screen, for Nuvio. Left as it is without one. */
+  layout?: string;
+  region: string;
   app: 'nuvio' | 'stremio';
 }
 
@@ -201,6 +216,48 @@ export const PICTURES: { id: Picture; title: string; description: string }[] = [
   },
 ];
 
+/** Where each keeps its key, and where to get one. */
+export const POSTERS: {
+  id: Exclude<Poster, 'none' | 'custom'>;
+  field:
+    | 'rpdbApiKey'
+    | 'topPosterApiKey'
+    | 'aioratingsApiKey'
+    | 'openposterdbApiKey';
+  title: string;
+  description: string;
+  keys: string;
+}[] = [
+  {
+    id: 'rpdb',
+    field: 'rpdbApiKey',
+    title: 'RPDB',
+    description: 'Puts ratings on the poster. The best known one.',
+    keys: 'https://ratingposterdb.com/api-key/',
+  },
+  {
+    id: 'top-poster',
+    field: 'topPosterApiKey',
+    title: 'TOP Posters',
+    description: 'Puts ratings on the poster, in its own style.',
+    keys: 'https://api.top-posters.com/',
+  },
+  {
+    id: 'aioratings',
+    field: 'aioratingsApiKey',
+    title: 'AIOratings',
+    description: 'Puts ratings on the poster. You can design them on its site.',
+    keys: 'https://aioratings.com',
+  },
+  {
+    id: 'openposterdb',
+    field: 'openposterdbApiKey',
+    title: 'OpenPosterDB',
+    description: 'Puts ratings on the poster. Open source.',
+    keys: 'https://openposterdb.com',
+  },
+];
+
 const ABOVE: Partial<Record<Picture, string[]>> = {
   '1080p': ['2160p', '1440p'],
   '720p': ['2160p', '1440p', '1080p'],
@@ -322,6 +379,31 @@ export function indexerOption(
 export const subtitleOption = (settings: Settings) =>
   presetOf(settings, SUBTITLE_ADDON)?.OPTIONS.find((o) => o.id === 'language');
 
+/** The languages OpenSubtitles has apart that a translation doesn't. */
+const SAME_LANGUAGE: Record<string, Language> = {
+  'pt-br': 'Portuguese (Brazil)',
+  ea: 'Latino',
+  sp: 'Spanish',
+  ze: 'Chinese',
+  'zh-cn': 'Chinese',
+  'zh-tw': 'Chinese',
+};
+
+/** The picked languages that can be translated into, five at most. */
+export function aiLanguages(a: Answers, settings: Settings): Language[] {
+  const options = subtitleOption(settings)?.options ?? [];
+  const names = a.subtitles.map(
+    (code) =>
+      SAME_LANGUAGE[code] ?? options.find((o) => o.value === code)?.label
+  );
+  return [...new Set(names)]
+    .filter((name): name is Language => LANGUAGES.includes(name as Language))
+    .slice(0, 5);
+}
+
+export const usesAi = (a: Answers, settings: Settings) =>
+  a.ai.on && aiLanguages(a, settings).length > 0;
+
 /** What is set up already, as answers, so running it again starts from there. */
 export function answersFrom(userData: UserData, settings: Settings): Answers {
   const accounts = (userData.services ?? [])
@@ -331,6 +413,15 @@ export function answersFrom(userData: UserData, settings: Settings): Answers {
   const direct = userData.presets.some((p) => p.options.includeP2P === true);
   const has = (type: string) =>
     userData.presets.some((p) => p.type === type && p.enabled);
+  const ai = userData.subtitleTranslation;
+  const languages: string[] =
+    userData.presets.find((p) => p.type === SUBTITLE_ADDON)?.options.language ??
+    [];
+  const poster = userData.posterService ?? 'rpdb';
+  const posterKey =
+    poster === 'custom'
+      ? userData.customPosterUrl
+      : userData[POSTERS.find((p) => p.id === poster)?.field ?? 'rpdbApiKey'];
   return {
     ways: WAYS.map((w) => w.id).filter(
       (way) =>
@@ -344,9 +435,17 @@ export function answersFrom(userData: UserData, settings: Settings): Answers {
       ? Object.fromEntries(TORRENT_ADDONS.map(({ type }) => [type, has(type)]))
       : {},
     indexer: {},
-    subtitles:
-      userData.presets.find((p) => p.type === SUBTITLE_ADDON)?.options
-        .language ?? [],
+    subtitles: languages.filter(
+      (code) =>
+        // Was only added to translate from.
+        code !== 'en' || !ai?.enabled || !!ai.languages?.includes('English')
+    ),
+    ai: {
+      on: !!ai?.enabled,
+      baseUrl: ai?.baseUrl || AI_SERVICES[0].baseUrl,
+      model: ai?.model || AI_SERVICES[0].model,
+      key: userData.subtitleTranslationKey ?? '',
+    },
     picture: excluded.includes('1080p')
       ? '720p'
       : excluded.includes('2160p')
@@ -354,6 +453,12 @@ export function answersFrom(userData: UserData, settings: Settings): Answers {
         : userData.excludedQualities?.includes(REMUX)
           ? 'smaller'
           : 'best',
+    poster:
+      poster !== 'none' && posterKey
+        ? { service: poster, key: posterKey }
+        : { service: 'none', key: '' },
+    region:
+      userData.nuvioCollections?.find((c) => c.region)?.region ?? ownRegion(),
     app: 'nuvio',
   };
 }
@@ -429,6 +534,11 @@ export function applyAnswers(
     } as Preset;
   };
 
+  const ai = usesAi(a, settings);
+  const posterField = POSTERS.find((p) => p.id === a.poster.service)?.field;
+  const layout =
+    a.app === 'nuvio' && LAYOUTS.find((layout) => layout.id === a.layout);
+
   const chosen = new Map<string, Record<string, any>>();
   for (const { type, selected } of addonsFor(a, settings)) {
     if (!selected) continue;
@@ -442,7 +552,13 @@ export function applyAnswers(
     });
   }
   if (a.subtitles.length > 0 && presetOf(settings, SUBTITLE_ADDON)) {
-    chosen.set(SUBTITLE_ADDON, { language: a.subtitles });
+    chosen.set(SUBTITLE_ADDON, {
+      language:
+        // There has to be something to translate from.
+        ai && !a.subtitles.includes('en')
+          ? [...a.subtitles, 'en']
+          : a.subtitles,
+    });
   }
   const asked = new Set([
     ...TORRENT_ADDONS.map((addon) => addon.type),
@@ -490,6 +606,30 @@ export function applyAnswers(
     ...prev,
     services,
     presets,
+    ...(ai
+      ? {
+          subtitleTranslation: {
+            ...prev.subtitleTranslation,
+            enabled: true,
+            languages: aiLanguages(a, settings),
+            baseUrl: a.ai.baseUrl,
+            model: a.ai.model,
+          },
+          subtitleTranslationKey: a.ai.key.trim() || undefined,
+        }
+      : prev.subtitleTranslation
+        ? {
+            subtitleTranslation: {
+              ...prev.subtitleTranslation,
+              enabled: false,
+            },
+          }
+        : {}),
+    posterService: a.poster.service,
+    ...(posterField ? { [posterField]: a.poster.key.trim() } : {}),
+    ...(layout
+      ? { nuvioCollections: layoutCollections(layout, a.region) }
+      : {}),
     excludedResolutions: [
       ...without(prev.excludedResolutions, ALL_ABOVE),
       ...(ABOVE[a.picture] ?? []),

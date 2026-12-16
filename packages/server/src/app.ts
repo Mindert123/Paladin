@@ -10,6 +10,7 @@ import {
   gdriveApi,
   debridApi,
   subtitlesApi,
+  keysApi,
   searchApi,
   animeApi,
   proxyApi,
@@ -137,6 +138,7 @@ apiRouter.use('/posters', postersApi);
 apiRouter.use('/oauth/exchange/gdrive', gdriveApi);
 apiRouter.use('/debrid', debridApi);
 apiRouter.use('/subtitles', subtitlesApi);
+apiRouter.use('/keys', linkedAccountsRateLimiter, keysApi);
 apiRouter.use(
   '/search',
   (req, res, next) => {

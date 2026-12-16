@@ -72,6 +72,99 @@ export const NUVIO_GENRES: Record<NuvioServiceSource['type'], Record<number, str
   },
 };
 
+/** What a row's `service` says when it isn't of one: every title TMDB has. */
+export const NUVIO_ANY: NuvioService = {
+  id: 'any',
+  name: 'All titles',
+  providers: [],
+};
+
+type Filter = Pick<
+  NuvioServiceSource,
+  'genre' | 'since' | 'until' | 'language' | 'company'
+>;
+
+/** A folder that isn't of a service, with artwork of its own. */
+export interface NuvioTheme {
+  id: string;
+  name: string;
+  /** How its rows call it, as in "Popular action movies". */
+  word: string;
+  movie?: Filter;
+  tv?: Filter;
+  sorts?: NuvioServiceSource['sort'][];
+}
+
+const ALL_SORTS: NuvioServiceSource['sort'][] = ['popular', 'new', 'top'];
+const OLD: NuvioServiceSource['sort'][] = ['popular', 'top'];
+
+/** The company ids were checked against TMDB's own list in December 2026. */
+// prettier-ignore
+export const NUVIO_THEMES: NuvioTheme[] = [
+  { id: 'popular', name: 'Popular now', word: '', movie: {}, tv: {}, sorts: ['popular'] },
+  { id: 'new', name: 'Just out', word: '', movie: {}, tv: {}, sorts: ['new'] },
+  { id: 'top', name: 'Highest rated', word: '', movie: {}, tv: {}, sorts: ['top'] },
+  { id: 'action', name: 'Action', word: 'action', movie: { genre: 28 }, tv: { genre: 10759 } },
+  { id: 'comedy', name: 'Comedy', word: 'comedy', movie: { genre: 35 }, tv: { genre: 35 } },
+  { id: 'drama', name: 'Drama', word: 'drama', movie: { genre: 18 }, tv: { genre: 18 } },
+  { id: 'crime', name: 'Crime', word: 'crime', movie: { genre: 80 }, tv: { genre: 80 } },
+  { id: 'mystery', name: 'Mystery', word: 'mystery', movie: { genre: 9648 }, tv: { genre: 9648 } },
+  { id: 'scifi', name: 'Sci-fi', word: 'sci-fi', movie: { genre: 878 }, tv: { genre: 10765 } },
+  { id: 'documentary', name: 'Documentary', word: 'documentary', movie: { genre: 99 }, tv: { genre: 99 } },
+  { id: 'thriller', name: 'Thriller', word: 'thriller', movie: { genre: 53 } },
+  { id: 'horror', name: 'Horror', word: 'horror', movie: { genre: 27 } },
+  { id: 'romance', name: 'Romance', word: 'romance', movie: { genre: 10749 } },
+  { id: 'western', name: 'Western', word: 'western', movie: { genre: 37 } },
+  { id: 'family', name: 'Family', word: 'family', movie: { genre: 10751 }, tv: { genre: 10751 } },
+  { id: 'animation', name: 'Animation', word: 'animated', movie: { genre: 16 }, tv: { genre: 16 } },
+  { id: 'kids', name: 'For little ones', word: 'kids', tv: { genre: 10762 } },
+  { id: 'anime', name: 'Anime', word: 'anime', movie: { genre: 16, language: 'ja' }, tv: { genre: 16, language: 'ja' } },
+  { id: 'kdrama', name: 'K-drama', word: 'Korean', tv: { genre: 18, language: 'ko' } },
+  { id: 'korean-film', name: 'Korean film', word: 'Korean', movie: { language: 'ko' } },
+  { id: 'classics', name: 'Before 1970', word: 'classic', movie: { until: 1969 }, sorts: OLD },
+  { id: '70s', name: 'The 70s', word: '70s', movie: { since: 1970, until: 1979 }, sorts: OLD },
+  { id: '80s', name: 'The 80s', word: '80s', movie: { since: 1980, until: 1989 }, tv: { since: 1980, until: 1989 }, sorts: OLD },
+  { id: '90s', name: 'The 90s', word: '90s', movie: { since: 1990, until: 1999 }, tv: { since: 1990, until: 1999 }, sorts: OLD },
+  { id: '2000s', name: 'The 2000s', word: '2000s', movie: { since: 2000, until: 2009 }, tv: { since: 2000, until: 2009 }, sorts: OLD },
+  { id: 'pixar', name: 'Pixar', word: 'Pixar', movie: { company: 3 } },
+  { id: 'disney-animation', name: 'Disney Animation', word: 'Disney Animation', movie: { company: 6125 } },
+  { id: 'ghibli', name: 'Studio Ghibli', word: 'Ghibli', movie: { company: 10342 } },
+  { id: 'dreamworks', name: 'DreamWorks', word: 'DreamWorks', movie: { company: 521 } },
+  { id: 'illumination', name: 'Illumination', word: 'Illumination', movie: { company: 6704 } },
+  { id: 'a24', name: 'A24', word: 'A24', movie: { company: 41077 } },
+  { id: 'marvel', name: 'Marvel Studios', word: 'Marvel', movie: { company: 420 } },
+  { id: 'blumhouse', name: 'Blumhouse', word: 'Blumhouse', movie: { company: 3172 } },
+];
+
+export const nuvioTheme = (id: string | undefined) =>
+  NUVIO_THEMES.find((theme) => theme.id === id);
+
+/** The rows a theme's folder starts with. */
+export function nuvioThemeRows(theme: NuvioTheme): NuvioServiceSource[] {
+  const start = { popular: 'Popular', new: 'New', top: 'Top rated' };
+  return (theme.sorts ?? ALL_SORTS).flatMap((sort) =>
+    (['movie', 'tv'] as const).flatMap((type) =>
+      theme[type]
+        ? [
+            {
+              service: NUVIO_ANY.id,
+              title: [
+                start[sort],
+                theme.word,
+                type === 'movie' ? 'movies' : 'series',
+              ]
+                .filter(Boolean)
+                .join(' '),
+              type,
+              sort,
+              ...theme[type],
+            },
+          ]
+        : []
+    )
+  );
+}
+
 /** The rows a service's folder starts with. */
 export function nuvioServiceRows({
   id: service,
@@ -98,7 +191,9 @@ export function nuvioServiceRows({
 export const nuvioServiceCover = (id: string) => `/assets/nuvio/${id}.png`;
 
 export const nuvioService = (id: string | undefined) =>
-  NUVIO_SERVICES.find((service) => service.id === id);
+  id === NUVIO_ANY.id
+    ? NUVIO_ANY
+    : NUVIO_SERVICES.find((service) => service.id === id);
 
 /** The country a service's titles are listed for: the one asked for, or its own. */
 export function nuvioServiceRegion(
@@ -110,8 +205,9 @@ export function nuvioServiceRegion(
 
 /** The artwork of a folder: its own, or what `baseUrl` has for its service. */
 export function nuvioFolderArt(folder: NuvioFolder, baseUrl = '') {
+  const theme = nuvioTheme(folder.service);
   const made = (file: string) =>
-    nuvioService(folder.service) &&
+    (theme ?? nuvioService(folder.service)) &&
     `${baseUrl}/assets/nuvio/${folder.service}${file}`;
   const label = !!folder.coverEmoji && !folder.coverImageUrl;
   const coverImageUrl =
@@ -123,7 +219,7 @@ export function nuvioFolderArt(folder: NuvioFolder, baseUrl = '') {
         ? undefined
         : // The animation is of the cover that comes with the service.
           (folder.focusGifUrl ??
-          (label || folder.coverImageUrl ? undefined : made('.gif'))),
+          (label || theme || folder.coverImageUrl ? undefined : made('.gif'))),
     heroBackdropUrl: folder.heroBackdropUrl ?? made('-hero.webp'),
     titleLogoUrl: folder.titleLogoUrl ?? made('-logo.png'),
   };
@@ -134,6 +230,9 @@ export function nuvioServiceQuery(source: NuvioServiceSource, region?: string) {
   const service = nuvioService(source.service);
   if (!service) return undefined;
   const { type, sort } = source;
+  // Every title there is holds far more that nobody knows than one service.
+  const votes =
+    service === NUVIO_ANY ? { new: 10, top: 300 } : { new: 3, top: 100 };
   return {
     mediaType: type,
     sortBy: {
@@ -145,15 +244,20 @@ export function nuvioServiceQuery(source: NuvioServiceSource, region?: string) {
     filters: {
       withGenres: source.genre?.toString(),
       releaseDateGte: source.since && `${source.since}-01-01`,
+      releaseDateLte: source.until && `${source.until}-12-31`,
       voteAverageGte: source.minRating,
       // Weeds out what nobody has seen yet, and a 10 from a single vote.
-      voteCountGte: { popular: undefined, new: 3, top: 100 }[sort],
+      voteCountGte: { popular: undefined, ...votes }[sort],
       withNetworks:
         source.originals && type === 'tv'
           ? service.networks?.join('|')
           : undefined,
-      watchRegion: nuvioServiceRegion(service, region),
-      withWatchProviders: service.providers.join('|'),
+      withOriginalLanguage: source.language,
+      withCompanies: source.company?.toString(),
+      ...(service !== NUVIO_ANY && {
+        watchRegion: nuvioServiceRegion(service, region),
+        withWatchProviders: service.providers.join('|'),
+      }),
     },
   };
 }

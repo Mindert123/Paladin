@@ -75,13 +75,16 @@ router.get(
   '/discover.json',
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { since, genre, minRating, region, ...rest } = req.query;
+      const { since, until, genre, minRating, company, region, ...rest } =
+        req.query;
       const number = (value: unknown) => (value ? Number(value) : undefined);
       const source = NuvioServiceSource.safeParse({
         ...rest,
         title: '-',
         originals: 'originals' in rest,
         since: number(since),
+        until: number(until),
+        company: number(company),
         genre: number(genre),
         minRating: number(minRating),
       });
@@ -103,12 +106,16 @@ router.get(
         sort_by: sortBy,
         with_genres: filters.withGenres,
         [`${date}.gte`]: filters.releaseDateGte,
+        [`${date}.lte`]: filters.releaseDateLte,
+        with_original_language: filters.withOriginalLanguage,
+        with_companies: filters.withCompanies,
         'vote_average.gte': filters.voteAverageGte,
         'vote_count.gte': filters.voteCountGte,
         with_networks: filters.withNetworks,
         watch_region: filters.watchRegion,
         with_watch_providers: filters.withWatchProviders,
-        with_watch_monetization_types: 'flatrate|free|ads|rent|buy',
+        with_watch_monetization_types:
+          filters.withWatchProviders && 'flatrate|free|ads|rent|buy',
       };
       const titles = await tmdb.discover(
         mediaType,

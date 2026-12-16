@@ -2,6 +2,7 @@ import React from 'react';
 import { StatusResponse, ServiceId } from '@aiostreams/core';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { PasswordInput } from '@aiostreams/ui/password-input';
+import { KeyField, canVerify, verifyWith } from '../../key-field';
 import MarkdownLite from '../../markdown-lite';
 import { ServiceLogo } from '../../service-logo';
 import { TemplateInput } from '@/lib/templates/types';
@@ -22,6 +23,10 @@ function serviceIdOf(input: TemplateInput): string | null {
   const match = paths.find((p) => p.startsWith('services.'));
   return match ? match.split('.')[1] : null;
 }
+
+/** The last part of where it is written to. */
+const fieldOf = (input: TemplateInput) =>
+  [input.path].flat()[0].split('.').at(-1)!;
 
 /** Service credentials are already labelled "<Service> - <Field>" by addServiceInputs. */
 function stripServicePrefix(label: string): string {
@@ -99,6 +104,9 @@ export function TemplateCredentialInputsStep({
               {inputs.map((input) => (
                 <InputRenderer
                   key={input.key}
+                  service={
+                    canVerify(serviceId, fieldOf(input)) ? serviceId : null
+                  }
                   type={input.type}
                   value={inputValues[input.key] || ''}
                   onValueChange={(newValue) =>
@@ -125,6 +133,8 @@ export function TemplateCredentialInputsStep({
 }
 
 interface InputRendererProps {
+  /** The account whose key this is, if that can be checked. */
+  service: string | null;
   type: TemplateInput['type'];
   value: string;
   onValueChange: (value: string) => void;
@@ -135,6 +145,7 @@ interface InputRendererProps {
 }
 
 function InputRenderer({
+  service,
   type,
   value,
   onValueChange,
@@ -153,6 +164,15 @@ function InputRenderer({
           label={label}
           required={required}
           placeholder={placeholder}
+        />
+      ) : type === 'password' && service ? (
+        <KeyField
+          value={value}
+          onValueChange={onValueChange}
+          label={label}
+          required={required}
+          placeholder={placeholder}
+          verify={verifyWith(service)}
         />
       ) : type === 'password' ? (
         <PasswordInput

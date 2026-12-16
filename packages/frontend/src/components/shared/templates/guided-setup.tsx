@@ -1,34 +1,45 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { MinusIcon, PlusIcon, ShieldAlertIcon, UsersIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { StatusResponse, UserData } from '@aiostreams/core';
 import { Alert } from '@aiostreams/ui/alert';
 import { Button } from '@aiostreams/ui/button';
 import { Combobox } from '@aiostreams/ui/combobox';
+import { Select } from '@aiostreams/ui/select';
+import { Switch } from '@aiostreams/ui/switch';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useStatus } from '@/context/status';
 import { hasWork, useUserData } from '@/context/userData';
+import { AI_SERVICES, verifyTranslation } from '@/lib/ai-services';
 import { POPULAR_ACCOUNTS } from '@/lib/services';
 import {
   ACCOUNT_NOTES,
   PICTURES,
+  POSTERS,
   WAYS,
   accountsFor,
   activeAccounts,
   addonsFor,
+  aiLanguages,
   answersFrom,
   applyAnswers,
   credentialInputs,
   indexerOption,
   isDirect,
   subtitleOption,
+  usesAi,
   waysWithoutAccount,
   type Answers,
   type Notes,
 } from '@/lib/guided-setup';
 import type { ServiceId } from '../../../../../core/src/utils/constants';
+import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
 import MarkdownLite from '../markdown-lite';
 import { Pick } from '../pick';
+import { KeyField, verifyWith } from '../key-field';
+import { LayoutPicker } from '../../menu/nuvio/layout-picker';
+import { LAYOUTS, layoutCollections } from '../../menu/nuvio/layouts';
+import { NuvioPreview } from '../../menu/nuvio/preview';
 import { ServiceLogo } from '../service-logo';
 import TemplateOption from '../template-option';
 import { SetupFooter, SetupShell } from './setup-shell';
@@ -36,12 +47,31 @@ import { TemplateCredentialInputsStep } from './steps/credential-inputs';
 
 type Settings = StatusResponse['settings'];
 type StepId =
-  'ways' | 'accounts' | 'keys' | 'addons' | 'subtitles' | 'picture' | 'review';
+  | 'ways'
+  | 'accounts'
+  | 'keys'
+  | 'addons'
+  | 'subtitles'
+  | 'picture'
+  | 'posters'
+  | 'layout'
+  | 'review';
 
 const APPS = [
   { id: 'nuvio', name: 'Nuvio' },
   { id: 'stremio', name: 'Stremio' },
 ] as const;
+
+const KeyLink = ({ href, name }: { href: string; name: string }) => (
+  <a
+    href={href}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="text-[--brand] hover:underline"
+  >
+    Get a key from {name}
+  </a>
+);
 
 const scroll = 'flex-1 min-h-0 overflow-y-auto p-1 -m-1';
 
@@ -225,6 +255,134 @@ function Accounts({
   );
 }
 
+/** Subtitles made by an AI service, when there are none to find. */
+function Translate({
+  answers,
+  set,
+  settings,
+}: {
+  answers: Answers;
+  set: (change: Partial<Answers>) => void;
+  settings: Settings;
+}) {
+  const { ai } = answers;
+  const into = aiLanguages(answers, settings);
+  const service = AI_SERVICES.find((s) => s.baseUrl === ai.baseUrl);
+  return (
+    <div className="space-y-4 rounded-xl border border-gray-700/70 bg-gray-800/40 p-4">
+      <Switch
+        side="right"
+        label="Translate with AI when there are none"
+        help={
+          into.length
+            ? `Makes ${into.join(', ')} subtitles from another language. You use your own account with an AI service, which may charge you for it.`
+            : answers.subtitles.length
+              ? 'Not possible for the languages you picked.'
+              : 'Pick a language first.'
+        }
+        disabled={!into.length}
+        value={ai.on && into.length > 0}
+        onValueChange={(on) => set({ ai: { ...ai, on } })}
+      />
+      {ai.on && into.length > 0 && (
+        <>
+          <Select
+            label="AI service"
+            options={[
+              ...AI_SERVICES.map((s) => ({ value: s.baseUrl, label: s.name })),
+              ...(service
+                ? []
+                : [{ value: ai.baseUrl, label: 'Your own service' }]),
+            ]}
+            value={ai.baseUrl}
+            onValueChange={(baseUrl) => {
+              const next = AI_SERVICES.find((s) => s.baseUrl === baseUrl);
+              // A key belongs to one service.
+              if (next && next !== service)
+                set({ ai: { on: true, baseUrl, model: next.model, key: '' } });
+            }}
+            help={service?.note}
+          />
+          <KeyField
+            label="API key"
+            value={ai.key}
+            onValueChange={(key) => set({ ai: { ...ai, key } })}
+            verify={(apiKey) =>
+              verifyTranslation(
+                { baseUrl: ai.baseUrl, model: ai.model, apiKey },
+                into[0]
+              )
+            }
+            scope={ai.baseUrl}
+            optional={!service}
+            help={
+              service && <KeyLink href={service.keys} name={service.name} />
+            }
+          />
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Posters with ratings on them. */
+function Posters({
+  poster,
+  onChange,
+}: {
+  poster: Answers['poster'];
+  onChange: (poster: Answers['poster']) => void;
+}) {
+  return (
+    <>
+      <Pick
+        group="guided-poster"
+        selected={poster.service === 'none'}
+        onSelect={() => onChange({ service: 'none', key: '' })}
+        title="Normal posters"
+      >
+        <Line>Nothing to set up.</Line>
+      </Pick>
+      {poster.service === 'custom' && (
+        <Pick
+          group="guided-poster"
+          selected
+          onSelect={() => {}}
+          title="Your own address"
+        >
+          <Line>As it is set on the Services page.</Line>
+        </Pick>
+      )}
+      {POSTERS.map(({ id, title, description, keys }) => {
+        const selected = poster.service === id;
+        return (
+          <div key={id} className="space-y-3">
+            <Pick
+              group="guided-poster"
+              selected={selected}
+              onSelect={() => onChange({ service: id, key: '' })}
+              title={title}
+            >
+              <Line>{description}</Line>
+            </Pick>
+            {selected && (
+              <div className="px-1 pb-2">
+                <KeyField
+                  label={`${title} API key`}
+                  value={poster.key}
+                  onValueChange={(key) => onChange({ service: id, key })}
+                  verify={verifyWith(id)}
+                  help={<KeyLink href={keys} name={title} />}
+                />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 export function GuidedSetup({
   answers: saved,
   onAnswersChange,
@@ -240,6 +398,13 @@ export function GuidedSetup({
   const { status } = useStatus();
   const { userData, setUserData, uuid } = useUserData();
   const [step, setStep] = useState<StepId>('ways');
+  const [previewing, setPreviewing] = useState(false);
+  const layout = LAYOUTS.find((l) => l.id === saved?.layout);
+  const region = saved?.region;
+  const collections = useMemo(
+    () => (layout && region ? layoutCollections(layout, region) : []),
+    [layout, region]
+  );
   if (!status) return null;
 
   const { settings } = status;
@@ -262,6 +427,7 @@ export function GuidedSetup({
   const indexer = indexerOption(answers, settings);
   const languages = subtitleOption(settings);
   const direct = isDirect(answers);
+  const hasLayout = !!userData.nuvioCollections?.length;
   const searches =
     addons.some((addon) => addon.selected) ||
     (!!indexer &&
@@ -275,6 +441,11 @@ export function GuidedSetup({
     { id: 'addons', label: 'Addons' },
     ...(languages ? [{ id: 'subtitles' as const, label: 'Subtitles' }] : []),
     { id: 'picture', label: 'Picture and app' },
+    { id: 'posters', label: 'Posters' },
+    // Stremio has no folders.
+    ...(answers.app === 'nuvio'
+      ? [{ id: 'layout' as const, label: 'Home layout' }]
+      : []),
     { id: 'review', label: 'Review' },
   ];
   const at = steps.findIndex((s) => s.id === step);
@@ -306,13 +477,24 @@ export function GuidedSetup({
       ...addons.filter((addon) => addon.selected).map((addon) => addon.name),
       ...(indexer && answers.indexer.url ? ['Usenet indexer'] : []),
     ],
-    subtitles: answers.subtitles.map(
-      (code) => languages?.options?.find((o) => o.value === code)?.label ?? code
-    ),
+    subtitles: [
+      ...answers.subtitles.map(
+        (code) =>
+          languages?.options?.find((o) => o.value === code)?.label ?? code
+      ),
+      ...(usesAi(answers, settings) ? ['translated with AI if needed'] : []),
+    ],
     picture: [
       PICTURES.find((p) => p.id === answers.picture)!.title,
       APPS.find((app) => app.id === answers.app)!.name,
     ],
+    posters: [
+      POSTERS.find((p) => p.id === answers.poster.service)?.title ??
+        (answers.poster.service === 'custom'
+          ? 'Your own address'
+          : 'Normal posters'),
+    ],
+    layout: [layout?.name ?? (hasLayout ? 'As it is now' : 'Not now')],
   };
 
   const pages: Record<
@@ -442,6 +624,12 @@ export function GuidedSetup({
     subtitles: {
       title: 'Which subtitles do you want?',
       description: 'They come from OpenSubtitles. You need no account for it.',
+      blocked:
+        usesAi(answers, settings) &&
+        !answers.ai.key.trim() &&
+        AI_SERVICES.some((s) => s.baseUrl === answers.ai.baseUrl)
+          ? 'Enter an AI key, or turn translation off'
+          : undefined,
       body: () => (
         <>
           <Combobox
@@ -458,11 +646,7 @@ export function GuidedSetup({
               textValue: o.label,
             }))}
           />
-          <Alert
-            intent="info"
-            title="Nothing in your language?"
-            description="Paladin can translate subtitles with your own AI account. Turn that on later under Streams, Subtitles."
-          />
+          <Translate answers={answers} set={set} settings={settings} />
         </>
       ),
     },
@@ -497,6 +681,51 @@ export function GuidedSetup({
               />
             ))}
           </div>
+        </>
+      ),
+    },
+    posters: {
+      title: 'Want ratings on your posters?',
+      description:
+        'Optional. They show in catalogs from your addons. Folders Nuvio fills by itself, such as those of streaming services, keep normal posters.',
+      blocked:
+        answers.poster.service !== 'none' && !answers.poster.key.trim()
+          ? 'Enter a key, or pick normal posters'
+          : undefined,
+      body: () => (
+        <Posters
+          poster={answers.poster}
+          onChange={(poster) => set({ poster })}
+        />
+      ),
+    },
+    layout: {
+      title: 'What should your home screen look like?',
+      description: hasLayout
+        ? 'Optional. A ready-made layout replaces the one you have now.'
+        : 'Optional. Pick one to start from, and change it later under Home Layout.',
+      body: () => (
+        <>
+          <LayoutPicker
+            value={answers.layout}
+            region={answers.region}
+            onChange={({ id }) => set({ layout: id })}
+            onRegion={(next) => set({ region: next })}
+          >
+            <Pick
+              group="home-layout"
+              selected={!layout}
+              onSelect={() => set({ layout: undefined })}
+              title={hasLayout ? 'Keep what I have' : 'Not now'}
+            />
+          </LayoutPicker>
+          {previewing && (
+            <NuvioPreview
+              collections={collections}
+              catalogs={nuvioCatalogs(userData)}
+              onClose={() => setPreviewing(false)}
+            />
+          )}
         </>
       ),
     },
@@ -557,6 +786,14 @@ export function GuidedSetup({
           onBack={at > 0 ? () => setStep(steps[at - 1].id) : onBack}
           primary={
             <div className="flex items-center gap-3">
+              {step === 'layout' && layout && (
+                <Button
+                  intent="gray-outline"
+                  onClick={() => setPreviewing(true)}
+                >
+                  Preview
+                </Button>
+              )}
               {page.blocked && (
                 <span className="text-right text-xs text-[--muted]">
                   {page.blocked}

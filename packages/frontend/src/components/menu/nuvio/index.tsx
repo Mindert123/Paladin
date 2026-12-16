@@ -1,9 +1,11 @@
 import React from 'react';
 import type { NuvioCollection } from '@aiostreams/core';
 import { Button, IconButton } from '@aiostreams/ui/button';
+import { Modal } from '@aiostreams/ui/modal';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { FiChevronDown, FiChevronUp, FiPlus } from 'react-icons/fi';
-import { LuPlay } from 'react-icons/lu';
+import { LuLayoutTemplate, LuPlay } from 'react-icons/lu';
+import { toast } from 'sonner';
 import { useMenu } from '@/context/menu';
 import { useUserData } from '@/context/userData';
 import { useAddonsSections } from '../addons';
@@ -15,11 +17,11 @@ import {
   useSortableRows,
 } from '../../shared/sortable-rows';
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
-import { NUVIO_SERVICES } from '../../../../../core/src/utils/nuvio-services';
-import { CollectionEditor, newId } from './collection-editor';
+import { CollectionEditor } from './collection-editor';
+import { LayoutPicker } from './layout-picker';
+import { layoutCollections, newId, ownRegion, type Layout } from './layouts';
 import { LayoutImport, LocalAddressAlert } from './nuvio-link';
 import { NuvioPreview } from './preview';
-import { ownRegion, serviceFolder } from './service-picker';
 
 const MAX_COLLECTIONS = 50;
 
@@ -79,6 +81,8 @@ export function HomeLayout() {
   const collections = userData.nuvioCollections ?? [];
   const [openId, setOpenId] = React.useState<string | null>(null);
   const [previewing, setPreviewing] = React.useState(false);
+  const [picking, setPicking] = React.useState(false);
+  const [picked, setPicked] = React.useState<Layout>();
 
   const write = (next: NuvioCollection[]) =>
     setUserData((prev) => ({
@@ -94,17 +98,20 @@ export function HomeLayout() {
     write([...collections, { id, ...collection }]);
     setOpenId(id);
   };
-  const hasStreaming = collections.some((c) => c.region);
-  const addStreaming = () =>
-    add({
-      title: 'Streaming',
-      viewMode: 'FOLLOW_LAYOUT',
-      pinToTop: true,
-      region: ownRegion(),
-      folders: NUVIO_SERVICES.filter((s) => s.preset).map((s) =>
-        serviceFolder(s, 'landscape')
-      ),
+  const [region, setRegion] = React.useState(
+    () => collections.find((c) => c.region)?.region ?? ownRegion()
+  );
+  const apply = (layout: Layout, keep: NuvioCollection[]) => {
+    const before = collections;
+    write(
+      [...keep, ...layoutCollections(layout, region)].slice(0, MAX_COLLECTIONS)
+    );
+    setOpenId(null);
+    setPicking(false);
+    toast.success(`${layout.name} is on your home screen`, {
+      action: { label: 'Undo', onClick: () => write(before) },
     });
+  };
 
   return (
     <div className="space-y-6">
@@ -165,20 +172,17 @@ export function HomeLayout() {
           </SortableList>
         )}
         <div className="flex flex-wrap gap-2">
-          {!hasStreaming && (
-            <Button
-              size="sm"
-              intent="white"
-              leftIcon={<FiPlus />}
-              disabled={collections.length >= MAX_COLLECTIONS}
-              onClick={addStreaming}
-            >
-              Add streaming services
-            </Button>
-          )}
           <Button
             size="sm"
-            intent={hasStreaming ? 'white' : 'gray-outline'}
+            intent={collections.length ? 'gray-outline' : 'white'}
+            leftIcon={<LuLayoutTemplate />}
+            onClick={() => setPicking(true)}
+          >
+            Ready-made layouts
+          </Button>
+          <Button
+            size="sm"
+            intent={collections.length ? 'white' : 'gray-outline'}
             leftIcon={<FiPlus />}
             disabled={collections.length >= MAX_COLLECTIONS}
             onClick={() =>
@@ -192,6 +196,43 @@ export function HomeLayout() {
             Add collection
           </Button>
         </div>
+        <Modal
+          open={picking}
+          onOpenChange={setPicking}
+          title="Ready-made layouts"
+          description="A home screen to start from. You can change everything afterwards."
+          contentClass="max-w-2xl"
+          footer={
+            <>
+              {' '}
+              {collections.length > 0 && (
+                <Button
+                  intent="gray-outline"
+                  disabled={!picked}
+                  onClick={() => picked && apply(picked, [])}
+                >
+                  Replace mine
+                </Button>
+              )}
+              <Button
+                intent="primary"
+                disabled={!picked}
+                onClick={() => picked && apply(picked, collections)}
+              >
+                {collections.length ? 'Add below mine' : 'Use this layout'}
+              </Button>
+            </>
+          }
+        >
+          <div className="-mx-1 max-h-[60dvh] overflow-y-auto p-1">
+            <LayoutPicker
+              value={picked?.id}
+              region={region}
+              onChange={setPicked}
+              onRegion={setRegion}
+            />
+          </div>
+        </Modal>
       </SettingsCard>
       <SettingsCard
         title="Put it in Nuvio"

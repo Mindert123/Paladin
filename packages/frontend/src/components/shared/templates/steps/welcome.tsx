@@ -83,7 +83,7 @@ export function WelcomeStep({
             ? 'Go through the questions again, starting from what you have now.'
             : 'Answer a few questions and Paladin sets up the rest. Every choice is explained, so you need no experience.'
         }
-        meta="Accounts, addons, subtitles and picture quality"
+        meta="Accounts, addons, subtitles, posters and your home screen"
         onClick={onGuided}
       />
 

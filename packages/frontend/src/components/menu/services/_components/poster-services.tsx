@@ -1,7 +1,7 @@
 import { useUserData } from '@/context/userData';
 import { SettingsCard } from '../../../shared/settings-card';
 import { Select } from '@aiostreams/ui/select';
-import { PasswordInput } from '@aiostreams/ui/password-input';
+import { KeyField, verifyWith } from '../../../shared/key-field';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { Switch } from '@aiostreams/ui/switch';
 
@@ -49,9 +49,9 @@ export function PosterServices() {
       />
 
       {(!userData.posterService || userData.posterService === 'rpdb') && (
-        <PasswordInput
-          autoComplete="new-password"
+        <KeyField
           label="RPDB API Key"
+          verify={verifyWith('rpdb')}
           help={
             <span>
               Get your API Key from{' '}
@@ -73,9 +73,9 @@ export function PosterServices() {
       )}
 
       {userData.posterService === 'top-poster' && (
-        <PasswordInput
-          autoComplete="new-password"
+        <KeyField
           label="TOP Posters API Key"
+          verify={verifyWith('top-poster')}
           help={
             <span>
               Get your API Key from{' '}
@@ -98,9 +98,12 @@ export function PosterServices() {
 
       {userData.posterService === 'aioratings' && (
         <>
-          <PasswordInput
-            autoComplete="new-password"
+          <KeyField
             label="AIOratings API Key"
+            verify={verifyWith('aioratings', {
+              profileId: userData.aioratingsProfileId,
+            })}
+            scope={userData.aioratingsProfileId}
             help={
               <span>
                 Get your API Key from{' '}
@@ -148,9 +151,13 @@ export function PosterServices() {
 
       {userData.posterService === 'openposterdb' && (
         <>
-          <PasswordInput
-            autoComplete="new-password"
+          <KeyField
             label="OpenPosterDB API Key"
+            verify={verifyWith('openposterdb', {
+              baseUrl: userData.openposterdbUrl,
+              parameters: userData.openposterdbParameters,
+            })}
+            scope={`${userData.openposterdbUrl} ${userData.openposterdbParameters}`}
             help={
               <span>
                 Get your API Key from{' '}
@@ -213,8 +220,10 @@ export function PosterServices() {
       )}
 
       {userData.posterService === 'custom' && (
-        <TextInput
+        <KeyField
+          plain
           label="Custom Poster URL"
+          verify={verifyWith('custom')}
           help={
             <span>
               Poster URL with placeholders: <code>{'{id}'}</code> (the

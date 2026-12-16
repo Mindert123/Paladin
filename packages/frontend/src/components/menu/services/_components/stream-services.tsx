@@ -35,6 +35,7 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { Switch } from '@aiostreams/ui/switch';
 import { Modal } from '@aiostreams/ui/modal';
 import { Alert } from '@aiostreams/ui/alert';
+import { KeyField, canVerify, verifyWith } from '../../../shared/key-field';
 import TemplateOption, {
   EndpointTestSummary,
   type EndpointTestResult,
@@ -702,6 +703,27 @@ function ServiceModal({
               }}
             />
           );
+          if (canVerify(serviceId, opt.id) && !opt.forced) {
+            return (
+              <KeyField
+                key={opt.id}
+                label={opt.name}
+                value={localValues[opt.id] ?? opt.default}
+                onValueChange={(v) =>
+                  setLocalValues((prev) => ({
+                    ...prev,
+                    [opt.id]: v || undefined,
+                  }))
+                }
+                verify={verifyWith(serviceId)}
+                help={
+                  opt.description && (
+                    <MarkdownLite>{opt.description}</MarkdownLite>
+                  )
+                }
+              />
+            );
+          }
           if (tested) {
             return (
               <div key={opt.id}>
