@@ -28,7 +28,7 @@ interface QbittorrentSession {
 
 /**
  * The user a request comes from: a session from `auth/login`, or an
- * `AIOSTREAMS_AUTH` credential as Basic auth or a bearer key. The user and
+ * `PALADIN_AUTH` credential as Basic auth or a bearer key. The user and
  * the permission are checked on every request, so removing either ends it.
  */
 function requestUser(req: Request): string | undefined {

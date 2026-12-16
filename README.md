@@ -24,8 +24,8 @@ services:
       # 64 hex characters, from `openssl rand -hex 32`. Never change it later: saved setups become unreadable.
       SECRET_KEY: ''
       # Only people who sign in can make a setup. More users: separate them with commas.
-      AIOSTREAMS_AUTH: user:password
-      AIOSTREAMS_AUTH_REQUIRED: 'true'
+      PALADIN_AUTH: user:password
+      PALADIN_AUTH_REQUIRED: 'true'
     volumes:
       - ./data:/app/data
 ```

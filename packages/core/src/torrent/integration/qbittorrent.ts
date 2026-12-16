@@ -38,7 +38,7 @@ export interface QbittorrentRequest {
   params: Record<string, string>;
   /** `.torrent` files a `torrents/add` uploads. */
   files: Buffer[];
-  /** The authenticated AIOSTREAMS_AUTH user, the library `owner`. */
+  /** The authenticated PALADIN_AUTH user, the library `owner`. */
   owner: string;
 }
 

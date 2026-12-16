@@ -44,7 +44,7 @@ router.get('/', (_req, res) => {
 /**
  * SABnzbd-compatible API. One handler for GET and POST at `<base>/api`;
  * `addfile` arrives as multipart, every other mode as query/form params. The
- * `apikey` is an `AIOSTREAMS_AUTH` `username:password` credential (the same one
+ * `apikey` is an `PALADIN_AUTH` `username:password` credential (the same one
  * the native usenet service authorises against); `version` and `auth` are
  * exempt, mirroring SABnzbd.
  */

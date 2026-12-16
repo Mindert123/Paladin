@@ -132,7 +132,7 @@ export const streamsSchema = {
     description:
       'How many streams may run at once, counted across the built-in proxy and the usenet engine together. Use `**` for one pool everyone shares, `*` for what each unlisted user gets individually, or a username for that user alone. `0` means unlimited.',
     // Second name is the pre-rename variable, undocumented but still honoured.
-    env: ['STREAMS_CONNECTION_LIMITS', 'AIOSTREAMS_AUTH_CONNECTIONS_LIMIT'],
+    env: ['STREAMS_CONNECTION_LIMITS', 'PALADIN_AUTH_CONNECTIONS_LIMIT'],
     requiresRestart: false,
     secret: false,
     ui: { kind: 'map' as const, mapWidth: 'wide-key' as const },

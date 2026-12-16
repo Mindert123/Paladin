@@ -516,7 +516,7 @@ export const usenetSchema = {
     description:
       'Lets apps like Sonarr, Radarr and Prowlarr send downloads to ' +
       'Paladin as if it were a SABnzbd download client. Point them at ' +
-      '`/api/v1/sabnzbd`, with an `AIOSTREAMS_AUTH` credential in ' +
+      '`/api/v1/sabnzbd`, with an `PALADIN_AUTH` credential in ' +
       '`username:password` form as the API key.',
     env: 'USENET_SABNZBD_API_ENABLED',
     requiresRestart: false,

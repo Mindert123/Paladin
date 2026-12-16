@@ -30,6 +30,11 @@ try {
 } catch (error) {
   console.error('Error loading .env file', error);
 }
+// The AIOStreams names of our settings keep working; the new name wins.
+for (const [name, value] of Object.entries(process.env)) {
+  if (name.startsWith('AIOSTREAMS_'))
+    process.env[name.replace('AIOSTREAMS_', 'PALADIN_')] ??= value;
+}
 let metadata: any = undefined;
 try {
   function getResource(resourceName: string) {
@@ -259,21 +264,21 @@ export const Env = cleanEnv(process.env, {
     default: 200000,
     desc: 'Hard cap on the number of recent log lines kept in memory for the dashboard Logs page.',
   }),
-  AIOSTREAMS_AUTH: proxyAuth({
+  PALADIN_AUTH: proxyAuth({
     default: new Map<string, string>(),
     desc: 'Authorisation credentials for this Paladin instance',
   }),
-  AIOSTREAMS_AUTH_ADMINS: commaSeparated({
+  PALADIN_AUTH_ADMINS: commaSeparated({
     default: undefined,
     desc: 'Comma separated list of admin usernames. If not set, all users are admins.',
   }),
-  AIOSTREAMS_AUTH_PROXY: commaSeparated({
+  PALADIN_AUTH_PROXY: commaSeparated({
     default: undefined,
     desc: 'Comma separated list of usernames allowed to use the built-in proxy. If not set, all authenticated users can use the proxy.',
   }),
-  AIOSTREAMS_AUTH_PERMISSIONS: permissionsMap({
+  PALADIN_AUTH_PERMISSIONS: permissionsMap({
     default: new Map<string, Set<string>>(),
-    desc: 'Per-user permissions. Comma-separated `username=perm1|perm2` entries (valid permissions: admin, proxy, service, sabnzbd, qbittorrent, webdav; or `none` for login-only with no permissions). Users not listed default to admin (a superset of all permissions). Supersedes the deprecated AIOSTREAMS_AUTH_ADMINS / AIOSTREAMS_AUTH_PROXY for any user listed here.',
+    desc: 'Per-user permissions. Comma-separated `username=perm1|perm2` entries (valid permissions: admin, proxy, service, sabnzbd, qbittorrent, webdav; or `none` for login-only with no permissions). Users not listed default to admin (a superset of all permissions). Supersedes the deprecated PALADIN_AUTH_ADMINS / PALADIN_AUTH_PROXY for any user listed here.',
   }),
   SYSTEM_LIFECYCLE_ENABLED: bool({
     default: false,

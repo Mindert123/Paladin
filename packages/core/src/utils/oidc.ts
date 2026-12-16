@@ -38,11 +38,11 @@ function lookupSpec(
 /**
  * Permissions for an OIDC subject, from its group claim. `null` means refuse
  * the login; an empty array means admit with no permissions, matching what
- * `none` does for an AIOSTREAMS_AUTH user (login-only, config page but no
+ * `none` does for an PALADIN_AUTH user (login-only, config page but no
  * permission-gated feature).
  *
  * Kept independent of getEffectivePermissions: an OIDC subject has no
- * AIOSTREAMS_AUTH entry, so that function's fallback would grant it everything.
+ * PALADIN_AUTH entry, so that function's fallback would grant it everything.
  */
 export function resolveOidcPermissions(
   groups: string[],

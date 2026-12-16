@@ -418,7 +418,7 @@ export const PROXY_SERVICE_DETAILS: Record<
     name: 'Builtin Proxy',
     description: 'A proxy service that is built into the core of Paladin',
     credentialDescription:
-      'A valid username:password pair for this Paladin instance, defined in the `AIOSTREAMS_AUTH` environment variable.',
+      'A valid username:password pair for this Paladin instance, defined in the `PALADIN_AUTH` environment variable.',
   },
   [STREMTHRU_SERVICE]: {
     id: STREMTHRU_SERVICE,
@@ -638,7 +638,7 @@ const SERVICE_DETAILS: Record<
         id: 'aiostreamsAuth',
         name: 'Paladin Auth Token (Optional)',
         description:
-          'If you would like to proxy your NzbDAV streams, you will need to provide a username:password pair for your Paladin instance, defined in the `AIOSTREAMS_AUTH` environment variable. **Other proxies will not work and you must define it here only**',
+          'If you would like to proxy your NzbDAV streams, you will need to provide a username:password pair for your Paladin instance, defined in the `PALADIN_AUTH` environment variable. **Other proxies will not work and you must define it here only**',
         type: 'password',
         required: false,
       },
@@ -656,7 +656,7 @@ const SERVICE_DETAILS: Record<
       {
         id: 'note',
         name: 'Configuration Help',
-        description: `The usenet engine's NNTP providers and the torrent engine are set up **by the administrator** (Settings → Usenet and Settings → Torrents), not here. Torrents are only offered where the administrator has turned the torrent engine on.\n\nTo authorise streaming through the engines, provide an Paladin Auth Token below: a \`username:password\` pair defined in the \`AIOSTREAMS_AUTH\` environment variable.`,
+        description: `The usenet engine's NNTP providers and the torrent engine are set up **by the administrator** (Settings → Usenet and Settings → Torrents), not here. Torrents are only offered where the administrator has turned the torrent engine on.\n\nTo authorise streaming through the engines, provide an Paladin Auth Token below: a \`username:password\` pair defined in the \`PALADIN_AUTH\` environment variable.`,
         type: 'alert',
         intent: 'info',
         required: false,
@@ -665,7 +665,7 @@ const SERVICE_DETAILS: Record<
         id: 'aiostreamsAuth',
         name: 'Paladin Auth Token',
         description:
-          'A `username:password` pair for your Paladin instance, defined in the `AIOSTREAMS_AUTH` environment variable. Required to authorise streaming through the built-in engines.',
+          'A `username:password` pair for your Paladin instance, defined in the `PALADIN_AUTH` environment variable. Required to authorise streaming through the built-in engines.',
         type: 'password',
         required: true,
       },
@@ -796,7 +796,7 @@ const SERVICE_DETAILS: Record<
         id: 'aiostreamsAuth',
         name: 'Paladin Auth Token (Optional)',
         description:
-          'If you would like to proxy your AltMount streams, you will need to provide a username:password pair for your Paladin instance, defined in the `AIOSTREAMS_AUTH` environment variable. **Other proxies will not work and you must define it here only**',
+          'If you would like to proxy your AltMount streams, you will need to provide a username:password pair for your Paladin instance, defined in the `PALADIN_AUTH` environment variable. **Other proxies will not work and you must define it here only**',
         type: 'password',
         required: false,
       },

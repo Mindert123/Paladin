@@ -16,5 +16,6 @@ The first version of Paladin as a project of its own, based on AIOStreams 2.39.2
   unless you pick them.
 - **Nuvio**: one page to install the addon, the layout and the badges. Sign in to your Nuvio account to push the addon,
   your home layout and the order of the rows to the profiles you pick, and again after you save a change.
+- **Settings**: the `AIOSTREAMS_` variables, such as `AIOSTREAMS_AUTH`, are now `PALADIN_`. The old names keep working.
 - Removed: the Jellyfin and Profiles pages (the Jellyfin server is off by default), the AIOStreams app, its documentation
   site, update checks and community site, and the Seanime and Aniyomi extensions.

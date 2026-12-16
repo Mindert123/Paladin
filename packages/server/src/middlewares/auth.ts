@@ -255,7 +255,7 @@ export const requireAdmin = requirePermission(Permission.Admin);
 
 /**
  * Applies requireSession only when the config page is auth-gated
- * (AIOSTREAMS_AUTH_REQUIRED=true). Otherwise passes through.
+ * (PALADIN_AUTH_REQUIRED=true). Otherwise passes through.
  */
 export function requireSessionIfAuthRequired(
   req: Request,

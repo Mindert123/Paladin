@@ -60,7 +60,7 @@ function RcloneRecipes({
     `rclone config create aiostreams webdav \\`,
     `  url=${davUrl} \\`,
     `  vendor=other \\`,
-    `  user=YOUR_AIOSTREAMS_USER \\`,
+    `  user=YOUR_PALADIN_USER \\`,
     `  pass="$(rclone obscure YOUR_PASSWORD)"`,
   ].join('\n');
 
@@ -85,7 +85,7 @@ function RcloneRecipes({
     <>
       <Snippet
         title="1. Create the rclone remote"
-        note="Use an AIOSTREAMS_AUTH user that holds the webdav permission."
+        note="Use an PALADIN_AUTH user that holds the webdav permission."
         command={remote}
       />
       <Snippet
@@ -173,7 +173,7 @@ export function ConnectPanel() {
     (typeof window !== 'undefined' ? window.location.origin : '')
   ).replace(/\/$/, '');
   const davUrl = `${base}/webdav`;
-  let host = 'AIOSTREAMS_HOST';
+  let host = 'PALADIN_HOST';
   try {
     host = new URL(base).hostname || host;
   } catch {
@@ -213,7 +213,7 @@ export function ConnectPanel() {
           <p className="text-xs text-[--muted]">
             A player that speaks WebDAV (Infuse, VLC, a file manager) can open{' '}
             <code className="font-mono">{davUrl}</code> directly, signed in as
-            an AIOSTREAMS_AUTH user with the webdav permission. Nothing needs
+            an PALADIN_AUTH user with the webdav permission. Nothing needs
             mounting for that — but Sonarr and Radarr do need a real folder.
           </p>
         </div>

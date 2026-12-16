@@ -105,7 +105,7 @@ export const torrentSchema = {
     description:
       'Lets apps like Sonarr and Radarr send torrents to Paladin as if it ' +
       'were a qBittorrent download client. Add one with `/api/v1/qbittorrent` ' +
-      'as its URL base and an `AIOSTREAMS_AUTH` username and password. Its ' +
+      'as its URL base and an `PALADIN_AUTH` username and password. Its ' +
       'torrents stream from their swarms like any other, and import from ' +
       '`torrents/completed` on the share.',
     env: 'TORRENT_QBITTORRENT_API_ENABLED',

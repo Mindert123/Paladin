@@ -59,7 +59,7 @@ const logger = createLogger('usenet/service');
  *
  * Providers are configured globally by the administrator; a user authorises use
  * of the engine by supplying an `aiostreamsAuth` (`username:password`)
- * credential that exists in `AIOSTREAMS_AUTH`.
+ * credential that exists in `PALADIN_AUTH`.
  */
 export class NativeService
   implements UsenetDebridService, TorrentDebridService

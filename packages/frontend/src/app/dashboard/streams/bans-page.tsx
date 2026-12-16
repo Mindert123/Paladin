@@ -69,7 +69,7 @@ function AddBlockModal() {
       <div className="space-y-4">
         <BasicField
           label="Username"
-          help="Must match a username in AIOSTREAMS_AUTH."
+          help="Must match a username in PALADIN_AUTH."
         >
           <TextInput
             value={username}

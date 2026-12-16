@@ -82,7 +82,7 @@ export const sharesSchema = {
         'is the share to point rclone at when the mount runs somewhere ' +
         'Paladin cannot reach — another host, or Windows and macOS — and ' +
         'players that speak WebDAV themselves (Infuse, VLC) can browse it ' +
-        'with nothing mounted. Sign in with an `AIOSTREAMS_AUTH` user that ' +
+        'with nothing mounted. Sign in with an `PALADIN_AUTH` user that ' +
         'holds the `webdav` permission.',
       env: 'SHARES_WEBDAV_ENABLED',
       requiresRestart: false,

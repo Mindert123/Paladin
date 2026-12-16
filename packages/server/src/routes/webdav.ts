@@ -21,7 +21,7 @@ function unauthorized(res: Response): void {
 
 /**
  * Read-only WebDAV over the share tree (the usenet library today). Basic
- * auth with an `AIOSTREAMS_AUTH` user holding the `webdav` permission; every
+ * auth with an `PALADIN_AUTH` user holding the `webdav` permission; every
  * request below the mount terminates here so nothing falls through to the
  * SPA.
  */

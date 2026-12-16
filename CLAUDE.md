@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Paladin is a Stremio "super-addon", made with Nuvio in mind, that aggregates results from many upstream Stremio addons + debrid/usenet services, then deduplicates, filters, sorts, formats and (optionally) proxies the streams before returning them to Stremio. It is a single-process Node service that also serves a React SPA configuration UI.
 
-Paladin started from AIOStreams 2.39.2 and goes its own way: don't merge or follow AIOStreams updates, and don't link to its sites. Names such as `@aiostreams/core`, `AIOSTREAMS_AUTH` and the `AIOStreams` class are internal and stay. `LICENSE` (AGPL-3.0) and the credit to AIOStreams in the README and on the home page must stay too.
+Paladin started from AIOStreams 2.39.2 and goes its own way: don't merge or follow AIOStreams updates, and don't link to its sites. Names such as `@aiostreams/core` and the `AIOStreams` class are internal and stay. Settings are named `PALADIN_*`; `env.ts` still accepts the old `AIOSTREAMS_*` names. `LICENSE` (AGPL-3.0) and the credit to AIOStreams in the README and on the home page must stay too.
 
 Requires Node `>=24` and pnpm `>=11` (enforced in root `package.json` engines).
 

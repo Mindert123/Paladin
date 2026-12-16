@@ -70,7 +70,7 @@ export function parseCredential(
 }
 
 /**
- * Validate a username/password pair against the AIOSTREAMS_AUTH credential
+ * Validate a username/password pair against the PALADIN_AUTH credential
  * map. This is the same map used by the built-in proxy and NZB-grab proxying.
  */
 export function validateCredentials(
@@ -88,7 +88,7 @@ export type AuthTokenCheck =
 
 /**
  * Check a credential token (`user:pass` or `base64(user:pass)`) against the
- * AIOSTREAMS_AUTH map, optionally requiring a permission. On failure, `reason`
+ * PALADIN_AUTH map, optionally requiring a permission. On failure, `reason`
  * states which check failed.
  */
 export function checkAuthToken(
@@ -105,7 +105,7 @@ export function checkAuthToken(
   if (!appConfig.bootstrap.auth?.has(creds.username)) {
     return {
       ok: false,
-      reason: `user "${creds.username}" not found in AIOSTREAMS_AUTH`,
+      reason: `user "${creds.username}" not found in PALADIN_AUTH`,
     };
   }
   if (!validateCredentials(creds.username, creds.password)) {
@@ -123,15 +123,15 @@ export function checkAuthToken(
 /**
  * Resolve the effective permission set for a username.
  *
- * - Users listed in AIOSTREAMS_AUTH_PERMISSIONS get exactly that set (with
+ * - Users listed in PALADIN_AUTH_PERMISSIONS get exactly that set (with
  *   `admin` expanded to every permission).
- * - Users not listed fall back to the legacy AIOSTREAMS_AUTH_ADMINS /
- *   AIOSTREAMS_AUTH_PROXY behaviour: admin if the admin list is empty or
+ * - Users not listed fall back to the legacy PALADIN_AUTH_ADMINS /
+ *   PALADIN_AUTH_PROXY behaviour: admin if the admin list is empty or
  *   includes them; proxy if the proxy list is empty or includes them; service,
  *   sabnzbd, qbittorrent and webdav are always granted. With no legacy vars set
  *   this means every user is an admin.
  *
- * Password identities only: an OIDC subject has no AIOSTREAMS_AUTH entry, so it
+ * Password identities only: an OIDC subject has no PALADIN_AUTH entry, so it
  * would take that fallback and receive every permission.
  */
 export function getEffectivePermissions(username: string): Set<Permission> {
@@ -178,7 +178,7 @@ export function hasPermission(
 }
 
 /**
- * Whether a username is an admin. If AIOSTREAMS_AUTH_ADMINS is unset/empty,
+ * Whether a username is an admin. If PALADIN_AUTH_ADMINS is unset/empty,
  * every authenticated user is an admin (matches the documented env behaviour).
  */
 export function isAdminUser(username: string): boolean {
@@ -187,7 +187,7 @@ export function isAdminUser(username: string): boolean {
 
 /**
  * Whether a username is allowed to use the built-in proxy.
- * If AIOSTREAMS_AUTH_PROXY is unset/empty, all authenticated users may use it.
+ * If PALADIN_AUTH_PROXY is unset/empty, all authenticated users may use it.
  */
 export function canUseProxy(username: string): boolean {
   return hasPermission(username, Permission.Proxy);
@@ -195,25 +195,25 @@ export function canUseProxy(username: string): boolean {
 
 /**
  * Emit a one-time deprecation warning when the legacy permission env vars are
- * set. Call once at startup. AIOSTREAMS_AUTH_PERMISSIONS supersedes them.
+ * set. Call once at startup. PALADIN_AUTH_PERMISSIONS supersedes them.
  */
 export function warnLegacyAuthVarsIfNeeded(): void {
   const legacy: string[] = [];
   if (appConfig.bootstrap.authAdmins?.length) {
-    legacy.push('AIOSTREAMS_AUTH_ADMINS');
+    legacy.push('PALADIN_AUTH_ADMINS');
   }
   if (appConfig.bootstrap.authProxy?.length) {
-    legacy.push('AIOSTREAMS_AUTH_PROXY');
+    legacy.push('PALADIN_AUTH_PROXY');
   }
   if (legacy.length === 0) return;
 
   if ((appConfig.bootstrap.authPermissions?.size ?? 0) > 0) {
     logger.warn(
-      `${legacy.join(' and ')} are deprecated and only apply to users not listed in AIOSTREAMS_AUTH_PERMISSIONS. Migrate them into AIOSTREAMS_AUTH_PERMISSIONS.`
+      `${legacy.join(' and ')} are deprecated and only apply to users not listed in PALADIN_AUTH_PERMISSIONS. Migrate them into PALADIN_AUTH_PERMISSIONS.`
     );
   } else {
     logger.warn(
-      `${legacy.join(' and ')} are deprecated. Use AIOSTREAMS_AUTH_PERMISSIONS instead (e.g. user1=admin,user2=proxy|sabnzbd).`
+      `${legacy.join(' and ')} are deprecated. Use PALADIN_AUTH_PERMISSIONS instead (e.g. user1=admin,user2=proxy|sabnzbd).`
     );
   }
 }
@@ -238,7 +238,7 @@ export function warnMissingConfigPermission(): void {
   if (affected.length === 0) return;
   logger.warn(
     { users: affected },
-    `these users have an explicit AIOSTREAMS_AUTH_PERMISSIONS entry without "${Permission.CreateConfig}" and can no longer create configurations. Add it to their entry if that is not intended.`
+    `these users have an explicit PALADIN_AUTH_PERMISSIONS entry without "${Permission.CreateConfig}" and can no longer create configurations. Add it to their entry if that is not intended.`
   );
 }
 

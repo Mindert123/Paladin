@@ -118,7 +118,7 @@ router.get('/oidc/callback', oidcRateLimiter, async (req, res) => {
   if (isLocalUser && !appConfig.oidc.linkByUsername) {
     logger.error(
       { username },
-      'SSO login refused: the username collides with a local AIOSTREAMS_AUTH user. Enable linking by username, set an SSO username prefix, change the username claim, or rename the local user.'
+      'SSO login refused: the username collides with a local PALADIN_AUTH user. Enable linking by username, set an SSO username prefix, change the username claim, or rename the local user.'
     );
     failToLogin(res, constants.ErrorCode.OIDC_USERNAME_CONFLICT);
     return;

@@ -273,7 +273,7 @@ async function serveCachedNzb(
 router.use(corsMiddleware);
 
 // POST /generate — produce a proxified URL. Admin-only (dashboard session).
-// Credentials are injected server-side from AIOSTREAMS_AUTH for the session
+// Credentials are injected server-side from PALADIN_AUTH for the session
 // user — the proxy password never reaches the browser.
 const GenerateSchema = ProxyDataSchema.extend({
   encrypt: z.boolean().optional().default(true),
@@ -293,7 +293,7 @@ router.post(
         throw new APIError(
           constants.ErrorCode.UNAUTHORIZED,
           undefined,
-          'No AIOSTREAMS_AUTH credentials for the current session user'
+          'No PALADIN_AUTH credentials for the current session user'
         );
       }
       const proxy = new BuiltinProxy({

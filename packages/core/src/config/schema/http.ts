@@ -30,7 +30,7 @@ export const httpSchema = {
     label: 'AIOStreams addon user agent',
     description:
       'Sent to other instances added through the AIOStreams addon, which only share stream details with an AIOStreams user agent. Supports `{version}` and `{random}` placeholders.',
-    env: 'AIOSTREAMS_USER_AGENT',
+    env: 'PALADIN_USER_AGENT',
     requiresRestart: true,
     secret: false,
   },

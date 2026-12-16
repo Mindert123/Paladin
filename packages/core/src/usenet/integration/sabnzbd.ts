@@ -44,7 +44,7 @@ export interface SabnzbdRequest {
   params: Record<string, string>;
   /** Uploaded NZB for `mode=addfile`. */
   upload?: { xml: Buffer; filename?: string };
-  /** Authenticated AIOSTREAMS_AUTH username (library `owner`). */
+  /** Authenticated PALADIN_AUTH username (library `owner`). */
   owner: string;
   /** The presented apikey, echoed back by `get_config`/`status`. */
   apikey: string;

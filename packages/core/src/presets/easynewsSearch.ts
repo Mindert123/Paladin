@@ -103,7 +103,7 @@ export class EasynewsSearchPreset extends BuiltinAddonPreset {
         id: 'aiostreamsAuth',
         name: 'Paladin Auth',
         description:
-          'You must provide a valid `username:password` from `AIOSTREAMS_AUTH` to use Easynews Search with all services except Easynews.',
+          'You must provide a valid `username:password` from `PALADIN_AUTH` to use Easynews Search with all services except Easynews.',
         type: 'password',
         required: false,
       },
