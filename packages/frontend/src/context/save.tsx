@@ -33,6 +33,11 @@ interface SaveContextType {
     skipDiff?: boolean;
     authenticated?: boolean;
   }) => Promise<void>;
+  /**
+   * Saves the first real version of a new configuration. Nothing is installed
+   * yet, so nothing has to be reinstalled. False when it failed.
+   */
+  saveFirst: (config: UserData) => Promise<boolean>;
   loading: boolean;
   /** Fingerprint of the manifest as it is served right now. */
   currentManifestFingerprint: string | null;
@@ -348,6 +353,25 @@ export function SaveProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
+  const saveFirst = async (config: UserData) => {
+    if (!uuid) return false;
+    setLoading(true);
+    try {
+      await updateUserConfig(uuid, config, password);
+      setUserData(() => config);
+      setBaseline(config);
+      if (manifestUrl) {
+        await fetchManifest(manifestUrl).then(setSavedManifest, () => {});
+      }
+      return true;
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save it');
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleManifestDismiss = () => {
     const notice: UserData['manifestNotice'] | undefined = dontShowManifestAgain
       ? 'never'
@@ -391,6 +415,7 @@ export function SaveProvider({ children }: { children: React.ReactNode }) {
     <SaveContext.Provider
       value={{
         handleSave,
+        saveFirst,
         loading,
         currentManifestFingerprint,
         currentManifestUrl: manifestUrl,

@@ -247,3 +247,5 @@ export class AIOStreams {
     return disableAutoplay;
   }
 }
+
+export { titleOf } from './resources.js';

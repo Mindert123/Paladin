@@ -324,7 +324,7 @@ export function ConfigModal({
                 leftIcon={<BiLinkExternal />}
                 onClick={() => setShowManualForm(true)}
               >
-                Use a UUID and password
+                Use a user ID and password
               </Button>
             )}
             {!manualFormVisible && staySignedInField}
@@ -334,7 +334,7 @@ export function ConfigModal({
         {manualFormVisible && (
           <form onSubmit={handleSubmit} className="space-y-4">
             <TextInput
-              label="UUID"
+              label="User ID"
               id="uuid"
               name="username"
               autoComplete="username"
@@ -342,7 +342,7 @@ export function ConfigModal({
               spellCheck={false}
               value={uuid}
               onValueChange={(value) => setUuidInput(value)}
-              placeholder="Enter your configuration UUID"
+              placeholder="Enter your user ID"
               required
               readOnly={!!initialUuid}
               className={initialUuid ? 'opacity-50' : undefined}
@@ -369,7 +369,7 @@ export function ConfigModal({
                     label="Name"
                     value={label}
                     onValueChange={setLabel}
-                    placeholder="Optional, defaults to the start of the UUID"
+                    placeholder="Optional, defaults to the start of the user ID"
                   />
                 )}
               </div>

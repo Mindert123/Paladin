@@ -11,6 +11,7 @@ import {
 } from '@/lib/api';
 import { Alert } from '@aiostreams/ui/alert';
 import { SettingsCard, SettingsRows } from '../shared/settings-card';
+import { CreateConfigForm } from '../shared/create-config';
 import { toast } from 'sonner';
 import {
   Code2,
@@ -138,92 +139,23 @@ function AppCard({
   );
 }
 
-interface CreateConfigCardProps {
-  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void;
-  passwordRequirements: string[];
-  newPassword: string;
-  confirmNewPassword: string;
-  onNewPasswordChange: (value: string) => void;
-  onConfirmNewPasswordChange: (value: string) => void;
-  staySignedIn: boolean | null;
-  onStaySignedInChange: (value: boolean) => void;
-  createLoading: boolean;
-}
-
 function CreateConfigCard({
-  onSubmit,
-  passwordRequirements,
-  newPassword,
-  confirmNewPassword,
-  onNewPasswordChange,
-  onConfirmNewPasswordChange,
-  staySignedIn,
-  onStaySignedInChange,
-  createLoading,
-}: CreateConfigCardProps) {
+  onCreated,
+}: {
+  onCreated: (login: { uuid: string; password: string }) => void;
+}) {
   return (
     <SettingsCard
-      title="Create Configuration"
-      description="Set up your personalised addon configuration"
+      title="Create your login"
+      description="Choose a password. You get a user ID, and with both you can change your setup later, from any device."
     >
-      <form onSubmit={onSubmit} className="space-y-4">
-        <div>
-          {passwordRequirements.length > 0 && newPassword?.length > 0 && (
-            <Alert
-              intent="alert"
-              title="Password Requirements"
-              description={
-                <ul className="list-disc list-inside">
-                  {passwordRequirements.map((requirement) => (
-                    <li key={requirement}>{requirement}</li>
-                  ))}
-                </ul>
-              }
-            />
-          )}
-          <PasswordInput
-            label="Password"
-            id="password"
-            name="new-password"
-            value={newPassword}
-            onValueChange={onNewPasswordChange}
-            placeholder="Enter a password to protect your configuration"
-            required
-            autoComplete="new-password"
-          />
-          <div className="pt-2">
-            <PasswordInput
-              label="Confirm Password"
-              id="confirm-password"
-              name="confirm-new-password"
-              value={confirmNewPassword}
-              onValueChange={onConfirmNewPasswordChange}
-              placeholder="Re-enter your password"
-              required
-              autoComplete="new-password"
-            />
-          </div>
-          <p className="text-sm text-[--muted] mt-1">
-            This is the password you will use to access and update your
-            configuration later. You can change your password later using the
-            Change Password option, but please remember your current password as
-            it is required to make changes.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <Button intent="white" type="submit" loading={createLoading} rounded>
+      <CreateConfigForm onCreated={onCreated}>
+        {(busy) => (
+          <Button intent="white" type="submit" loading={busy} rounded>
             Create
           </Button>
-          {staySignedIn !== null && (
-            <Checkbox
-              label="Remember me"
-              fieldClass="flex w-auto gap-2"
-              value={staySignedIn}
-              onValueChange={(v) => onStaySignedInChange(v === true)}
-            />
-          )}
-        </div>
-      </form>
+        )}
+      </CreateConfigForm>
     </SettingsCard>
   );
 }
@@ -349,7 +281,7 @@ function SaveConfigCard({
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-md text-[--primary]">
-                  Your UUID: <span className="font-bold">{uuid}</span>
+                  Your user ID: <span className="font-bold">{uuid}</span>
                 </span>
                 <BiCopy
                   className="min-h-5 min-w-5 cursor-pointer"
@@ -357,8 +289,8 @@ function SaveConfigCard({
                 />
               </div>
               <p className="text-sm text-[--muted]">
-                Save your UUID and password - you'll need them to update your
-                configuration later
+                Keep your user ID and password. You need both to change your
+                setup later.
               </p>
             </div>
           }
@@ -577,7 +509,7 @@ export function StremioInstall({
           <p className="text-xs text-gray-500 ml-1">
             Install manually to Stremio or any Stremio addon compatible client.
             {usingAlias &&
-              ' Your alias stands in for the UUID and password; the long URL still works.'}
+              ' Your alias stands in for the user ID and password; the long URL still works.'}
           </p>
           <CompatibleClientLogos />
         </div>
@@ -749,9 +681,6 @@ export function useSaveInstall({ offerStremio = true } = {}) {
     linkedAccountsQuery(uuid ? { uuid, password } : null)
   );
   const preferencesModal = useDisclosure(false);
-  const [newPassword, setNewPassword] = React.useState('');
-  const [confirmNewPassword, setConfirmNewPassword] = React.useState('');
-  const [staySignedIn, setStaySignedIn] = React.useState(true);
   const [createLoading, setCreateLoading] = React.useState(false);
   // Set only by a successful create, so the offer is never shown to an
   // existing configuration.
@@ -759,9 +688,6 @@ export function useSaveInstall({ offerStremio = true } = {}) {
     uuid: string;
     password: string;
   } | null>(null);
-  const [passwordRequirements, setPasswordRequirements] = React.useState<
-    string[]
-  >([]);
   const { status } = useStatus();
   const sessionsEnabled = status?.settings.configSessionsEnabled !== false;
   const { user: sessionUser } = useSession();
@@ -836,59 +762,13 @@ export function useSaveInstall({ offerStremio = true } = {}) {
       handleDelete();
     },
   });
-  React.useEffect(() => {
-    const requirements: string[] = [];
-
-    // already created a config
-    if (uuid) {
-      setPasswordRequirements([]);
-      return;
-    }
-
-    if (newPassword.length < 6) {
-      requirements.push('Password must be at least 6 characters long');
-    }
-
-    if (confirmNewPassword.length > 0 && newPassword !== confirmNewPassword) {
-      requirements.push('Passwords do not match');
-    }
-
-    setPasswordRequirements(requirements);
-  }, [newPassword, confirmNewPassword, uuid, password]);
-
-  const handleCreate = async (e?: React.FormEvent<HTMLFormElement>) => {
-    e?.preventDefault();
-    if (passwordRequirements.length > 0) {
-      toast.error('Password requirements not met');
-      return;
-    }
-    setCreateLoading(true);
-    try {
-      const result = await createUserConfig(userData, newPassword);
-      toast.success('Configuration created', {
-        description:
-          'Keep its UUID and password somewhere safe: neither can be recovered. Copy the UUID from the Configuration page.',
-        duration: 10_000,
-      });
-      setBaseline(userData);
-      setUuid(result.uuid);
-      setEncryptedPassword((result as CreateUserResponse).encryptedPassword);
-      setPassword(newPassword);
-      if (sessionsEnabled) {
-        void createConfigSession(result.uuid, newPassword, staySignedIn).catch(
-          () => {}
-        );
-      }
-      if (offerStremio && !linkOfferDismissed()) {
-        setLinkOfferFor({ uuid: result.uuid, password: newPassword });
-      }
-    } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to create configuration'
-      );
-    } finally {
-      setCreateLoading(false);
-    }
+  const handleCreated = (login: { uuid: string; password: string }) => {
+    toast.success('Your login is ready', {
+      description:
+        'Keep your user ID and password somewhere safe: neither can be recovered. Copy the user ID from the Configuration page.',
+      duration: 10_000,
+    });
+    if (offerStremio && !linkOfferDismissed()) setLinkOfferFor(login);
   };
 
   const handleImport = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1033,7 +913,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
   const handleDelete = async () => {
     try {
       if (!uuid) {
-        toast.error('No UUID found');
+        toast.error('No user ID found');
         return;
       }
 
@@ -1068,7 +948,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!uuid) {
-      toast.error('No UUID found');
+      toast.error('No user ID found');
       return;
     }
     if (changePasswordData.newPassword.length < 6) {
@@ -1142,24 +1022,14 @@ export function useSaveInstall({ offerStremio = true } = {}) {
   return {
     installProps,
     account: !uuid ? (
-      <CreateConfigCard
-        onSubmit={handleCreate}
-        passwordRequirements={passwordRequirements}
-        newPassword={newPassword}
-        confirmNewPassword={confirmNewPassword}
-        onNewPasswordChange={setNewPassword}
-        onConfirmNewPasswordChange={setConfirmNewPassword}
-        staySignedIn={sessionsEnabled ? staySignedIn : null}
-        onStaySignedInChange={setStaySignedIn}
-        createLoading={createLoading}
-      />
+      <CreateConfigCard onCreated={handleCreated} />
     ) : (
       <SaveConfigCard
         uuid={uuid}
         onCopyUuid={() =>
           copyToClipboard(uuid, {
-            onSuccess: () => toast.success('UUID copied to clipboard'),
-            onError: () => toast.error('Failed to copy UUID'),
+            onSuccess: () => toast.success('User ID copied to clipboard'),
+            onError: () => toast.error('Failed to copy user ID'),
           })
         }
         onSave={(e) => {

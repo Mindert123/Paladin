@@ -160,7 +160,7 @@ export function ProfileCard() {
             <p className="text-sm text-[--muted]">
               {profile.alias
                 ? 'Your manifest URL and sign-in picker address use this alias. Anyone with it can install this configuration, so treat it like the long URL, and keep it hard to guess.'
-                : 'An alias shortens your manifest URL and sign-in picker address. It replaces the UUID and password in them, so it grants the same access.'}
+                : 'An alias shortens your manifest URL and sign-in picker address. It replaces the user ID and password in them, so it grants the same access.'}
             </p>
           </div>
 

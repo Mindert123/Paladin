@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 (2026-12-16)
+
+- **Login first**: the guided setup starts with choosing a password and shows your user ID and password to keep. Finish
+  then saves everything at once.
+- **More AI services** for subtitles: DeepSeek, Grok, Qwen, Kimi, GLM, MiniMax, Cohere, Groq, Cerebras, Together AI and
+  Hugging Face, and AI on your own computer with Ollama, LM Studio and the like.
+- **Better translations**: the AI gets the title, sees the lines that follow, and is asked for natural language that
+  keeps jokes, slang and tone. Subtitles translated before are made again when you pick them.
+- Verify shows how the AI translates an idiom, a pun, swearing and sarcasm, so you can judge how natural it sounds.
+
 ## 1.1.0 (2026-12-16)
 
 - **Ready-made home layouts**: nine home screens to start from, such as Film lover, Friday night and Kids' corner, with

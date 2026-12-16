@@ -5,6 +5,7 @@ import {
   createLogger,
   StremioTransformer,
   readTranslation,
+  titleOf,
   translateSubtitle,
   translationServiceOf,
 } from '@aiostreams/core';
@@ -92,7 +93,8 @@ router.get('/translated/:file.srt', async (req: Request, res: Response) => {
     const { body, complete, done } = await translateSubtitle(
       service,
       translation.language,
-      translation.url
+      translation.url,
+      () => titleOf(userData, translation.type, translation.id)
     );
     res
       .status(200)

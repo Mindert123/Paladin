@@ -10,7 +10,7 @@ import { Switch } from '@aiostreams/ui/switch';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useStatus } from '@/context/status';
 import { hasWork, useUserData } from '@/context/userData';
-import { AI_SERVICES, verifyTranslation } from '@/lib/ai-services';
+import { aiMissing } from '@/lib/ai-services';
 import { POPULAR_ACCOUNTS } from '@/lib/services';
 import {
   ACCOUNT_NOTES,
@@ -36,6 +36,12 @@ import type { ServiceId } from '../../../../../core/src/utils/constants';
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
 import MarkdownLite from '../markdown-lite';
 import { Pick } from '../pick';
+import {
+  CreateConfigForm,
+  LoginDetails,
+} from '@/components/shared/create-config';
+import { useSave } from '@/context/save';
+import { AiFields } from '@/components/shared/ai-fields';
 import { KeyField, verifyWith } from '../key-field';
 import { LayoutPicker } from '../../menu/nuvio/layout-picker';
 import { LAYOUTS, layoutCollections } from '../../menu/nuvio/layouts';
@@ -47,6 +53,7 @@ import { TemplateCredentialInputsStep } from './steps/credential-inputs';
 
 type Settings = StatusResponse['settings'];
 type StepId =
+  | 'login'
   | 'ways'
   | 'accounts'
   | 'keys'
@@ -267,7 +274,6 @@ function Translate({
 }) {
   const { ai } = answers;
   const into = aiLanguages(answers, settings);
-  const service = AI_SERVICES.find((s) => s.baseUrl === ai.baseUrl);
   return (
     <div className="space-y-4 rounded-xl border border-gray-700/70 bg-gray-800/40 p-4">
       <Switch
@@ -275,7 +281,7 @@ function Translate({
         label="Translate with AI when there are none"
         help={
           into.length
-            ? `Makes ${into.join(', ')} subtitles from another language. You use your own account with an AI service, which may charge you for it.`
+            ? `Makes ${into.join(', ')} subtitles from another language. You use your own account with an AI service, which may charge you for it, or an AI on your own computer.`
             : answers.subtitles.length
               ? 'Not possible for the languages you picked.'
               : 'Pick a language first.'
@@ -285,41 +291,11 @@ function Translate({
         onValueChange={(on) => set({ ai: { ...ai, on } })}
       />
       {ai.on && into.length > 0 && (
-        <>
-          <Select
-            label="AI service"
-            options={[
-              ...AI_SERVICES.map((s) => ({ value: s.baseUrl, label: s.name })),
-              ...(service
-                ? []
-                : [{ value: ai.baseUrl, label: 'Your own service' }]),
-            ]}
-            value={ai.baseUrl}
-            onValueChange={(baseUrl) => {
-              const next = AI_SERVICES.find((s) => s.baseUrl === baseUrl);
-              // A key belongs to one service.
-              if (next && next !== service)
-                set({ ai: { on: true, baseUrl, model: next.model, key: '' } });
-            }}
-            help={service?.note}
-          />
-          <KeyField
-            label="API key"
-            value={ai.key}
-            onValueChange={(key) => set({ ai: { ...ai, key } })}
-            verify={(apiKey) =>
-              verifyTranslation(
-                { baseUrl: ai.baseUrl, model: ai.model, apiKey },
-                into[0]
-              )
-            }
-            scope={ai.baseUrl}
-            optional={!service}
-            help={
-              service && <KeyLink href={service.keys} name={service.name} />
-            }
-          />
-        </>
+        <AiFields
+          value={ai}
+          onChange={(account) => set({ ai: { ...ai, ...account } })}
+          language={into[0]}
+        />
       )}
     </div>
   );
@@ -383,6 +359,8 @@ function Posters({
   );
 }
 
+const LOGIN_FORM = 'guided-login';
+
 export function GuidedSetup({
   answers: saved,
   onAnswersChange,
@@ -397,7 +375,11 @@ export function GuidedSetup({
 }) {
   const { status } = useStatus();
   const { userData, setUserData, uuid } = useUserData();
-  const [step, setStep] = useState<StepId>('ways');
+  const { saveFirst, loading: saving } = useSave();
+  // Stays in the list once the login exists.
+  const [isNew] = useState(!uuid);
+  const [creating, setCreating] = useState(false);
+  const [step, setStep] = useState<StepId>(isNew ? 'login' : 'ways');
   const [previewing, setPreviewing] = useState(false);
   const layout = LAYOUTS.find((l) => l.id === saved?.layout);
   const region = saved?.region;
@@ -435,6 +417,7 @@ export function GuidedSetup({
         userData.presets.some((p) => p.type === 'newznab' && p.enabled)));
 
   const steps: { id: StepId; label: string }[] = [
+    ...(isNew ? [{ id: 'login' as const, label: 'Your login' }] : []),
     { id: 'ways', label: 'How you stream' },
     { id: 'accounts', label: 'Accounts' },
     ...(inputs.length > 0 ? [{ id: 'keys' as const, label: 'Keys' }] : []),
@@ -451,15 +434,17 @@ export function GuidedSetup({
   const at = steps.findIndex((s) => s.id === step);
   const wayTitle = (id: string) => WAYS.find((way) => way.id === id)!.title;
 
-  const finish = () => {
-    setUserData((prev: UserData) =>
-      applyAnswers(prev, answers, settings, !hasWork(prev))
-    );
-    toast.success(
-      uuid
-        ? 'Your setup is ready. Press Save to keep it.'
-        : 'Your setup is ready. Choose a password to get your install link.'
-    );
+  // Nothing to lose yet, so it can be saved without another look.
+  const first = !hasWork(userData);
+  const finish = async () => {
+    const next = applyAnswers(userData, answers, settings, first);
+    if (first) {
+      if (!(await saveFirst(next))) return;
+      toast.success('Your setup is saved and ready to install.');
+    } else {
+      setUserData(() => next);
+      toast.success('Your setup is ready. Press Save to keep it.');
+    }
     onDone(answers.app);
   };
 
@@ -507,6 +492,19 @@ export function GuidedSetup({
       blocked?: string;
     }
   > = {
+    login: uuid
+      ? {
+          title: 'Save these two',
+          description:
+            'With your user ID and password you can change your setup later, from any device. Neither can be recovered, so keep them in a password manager or a note.',
+          body: () => <LoginDetails />,
+        }
+      : {
+          title: 'First, choose a password',
+          description:
+            'You get a user ID with it. Together they are your login, to change your setup later.',
+          body: () => <CreateConfigForm id={LOGIN_FORM} onBusy={setCreating} />,
+        },
     ways: {
       title: 'How do you want to stream?',
       description:
@@ -625,10 +623,8 @@ export function GuidedSetup({
       title: 'Which subtitles do you want?',
       description: 'They come from OpenSubtitles. You need no account for it.',
       blocked:
-        usesAi(answers, settings) &&
-        !answers.ai.key.trim() &&
-        AI_SERVICES.some((s) => s.baseUrl === answers.ai.baseUrl)
-          ? 'Enter an AI key, or turn translation off'
+        usesAi(answers, settings) && aiMissing(answers.ai)
+          ? `Enter ${aiMissing(answers.ai)}, or turn translation off`
           : undefined,
       body: () => (
         <>
@@ -731,9 +727,9 @@ export function GuidedSetup({
     },
     review: {
       title: 'Is this right?',
-      description: uuid
-        ? 'Nothing is saved until you press Save.'
-        : 'After this you choose a password and get your install link.',
+      description: first
+        ? 'Finish saves it and takes you to the install page.'
+        : 'Nothing is saved until you press Save.',
       body: () => (
         <>
           <ul className="divide-y divide-[--border] overflow-hidden rounded-xl bg-gray-950">
@@ -799,15 +795,29 @@ export function GuidedSetup({
                   {page.blocked}
                 </span>
               )}
-              <Button
-                intent="primary"
-                disabled={!!page.blocked}
-                onClick={
-                  step === 'review' ? finish : () => setStep(steps[at + 1].id)
-                }
-              >
-                {step === 'review' ? 'Finish' : 'Continue'}
-              </Button>
+              {step === 'login' && !uuid ? (
+                <Button
+                  key="create"
+                  intent="primary"
+                  type="submit"
+                  form={LOGIN_FORM}
+                  loading={creating}
+                >
+                  Create
+                </Button>
+              ) : (
+                <Button
+                  key="next"
+                  intent="primary"
+                  disabled={!!page.blocked}
+                  loading={saving}
+                  onClick={
+                    step === 'review' ? finish : () => setStep(steps[at + 1].id)
+                  }
+                >
+                  {step === 'review' ? 'Finish' : 'Continue'}
+                </Button>
+              )}
             </div>
           }
         />

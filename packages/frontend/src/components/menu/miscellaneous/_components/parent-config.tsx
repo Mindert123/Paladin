@@ -483,7 +483,7 @@ export function ParentConfig() {
         >
           <form onSubmit={handleLink} className="space-y-3">
             <TextInput
-              label="Parent UUID"
+              label="Parent user ID"
               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
               autoComplete="off"
               value={uuidInput}

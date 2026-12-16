@@ -102,7 +102,7 @@ export function WelcomeStep({
         <Choice
           icon={<KeyRoundIcon className="w-5 h-5" />}
           title="I already have a configuration"
-          description="Load an existing setup with its UUID and password."
+          description="Load an existing setup with its user ID and password."
           onClick={onSignIn}
         />
       )}

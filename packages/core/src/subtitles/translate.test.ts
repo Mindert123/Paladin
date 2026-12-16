@@ -2,10 +2,13 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Subtitle, UserData } from '../db/schemas.js';
 import {
+  errorIn,
+  instructions,
   lineReader,
   offerTranslations,
   readTranslation,
   renderTranslation,
+  serviceUrl,
   translateLines,
 } from './translate.js';
 
@@ -69,7 +72,7 @@ describe('translateLines', () => {
         throw new Error('cut');
       },
       lines,
-      [],
+      undefined,
       undefined,
       now
     );
@@ -90,7 +93,7 @@ describe('translateLines', () => {
         upper(lines, got);
       },
       ['a'],
-      [],
+      undefined,
       undefined,
       async (ms) => waits.push(ms)
     );
@@ -104,10 +107,44 @@ describe('translateLines', () => {
       throw new Error('down');
     };
     await assert.rejects(
-      translateLines(failing, ['a'], [], undefined, now),
+      translateLines(failing, ['a'], undefined, undefined, now),
       /down/
     );
     assert.equal(calls, 4);
+  });
+});
+
+describe('asking a service', () => {
+  it('adds /v1 to an address without a path, and keeps any other', () => {
+    for (const [base, url] of [
+      ['http://192.168.1.10:11434', 'http://192.168.1.10:11434/v1/models'],
+      ['http://192.168.1.10:11434/', 'http://192.168.1.10:11434/v1/models'],
+      ['http://nas:1234/v1/ ', 'http://nas:1234/v1/models'],
+      ['https://api.z.ai/api/paas/v4', 'https://api.z.ai/api/paas/v4/models'],
+    ]) {
+      assert.equal(serviceUrl(base, 'models'), url);
+    }
+  });
+
+  it('finds the message in the errors of each service', () => {
+    for (const body of [
+      { error: { message: 'bad key', code: 401 } },
+      [{ error: { message: 'bad key' } }],
+      { code: 'invalid', error: 'bad key' },
+      { message: 'bad key', type: 'x' },
+      { detail: 'bad key' },
+    ]) {
+      assert.equal(errorIn(JSON.stringify(body)), 'bad key');
+    }
+    assert.equal(errorIn('<html>'), 'the service refused the request');
+  });
+
+  it('names the title only when it is known', () => {
+    assert.match(
+      instructions('Dutch', 'Heat (1995)'),
+      /of "Heat \(1995\)" into/
+    );
+    assert.match(instructions('Dutch'), /of a film or series into Dutch/);
   });
 });
 

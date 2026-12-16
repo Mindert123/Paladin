@@ -47,7 +47,7 @@ export function StatsContent() {
         <Alert
           intent="info"
           title="Sign in to see your stats"
-          description="The Stats tab queries data attributed to your config UUID. Sign in to your config to view it."
+          description="The Stats tab queries data attributed to your user ID. Sign in to your config to view it."
         />
       )}
 

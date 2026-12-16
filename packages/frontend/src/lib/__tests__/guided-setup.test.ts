@@ -14,6 +14,7 @@ import {
   waysWithoutAccount,
   type Answers,
 } from '../guided-setup';
+import { AI_SERVICES, aiMissing } from '../ai-services';
 
 const preset = (
   ID: string,
@@ -222,6 +223,16 @@ describe('guided setup', () => {
     );
     expect(off.subtitleTranslation?.enabled).toBe(false);
     expect(off.presets[0].options.language).not.toContain('en');
+  });
+
+  it('asks a key of a known service, and an address and model of your own', () => {
+    const { baseUrl, model } = AI_SERVICES[0];
+    expect(aiMissing({ baseUrl, model, key: '' })).toBe('an AI key');
+    expect(aiMissing({ baseUrl, model, key: 'k' })).toBeUndefined();
+    const own = { baseUrl: 'http://192.168.1.10:11434', model: 'm', key: '' };
+    expect(aiMissing(own)).toBeUndefined();
+    expect(aiMissing({ ...own, model: ' ' })).toBe('a model');
+    expect(aiMissing({ ...own, baseUrl: '192.168.1.10' })).toContain('http');
   });
 
   it('keeps the poster service and home layout it was not asked to change', () => {

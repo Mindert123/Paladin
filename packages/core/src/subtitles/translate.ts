@@ -14,7 +14,12 @@ import {
 import { createLogger } from '../logging/logger.js';
 import { Cache } from '../utils/cache.js';
 import { getSimpleTextHash } from '../utils/crypto.js';
-import { makeRequest, readBodyCapped } from '../utils/http/index.js';
+import {
+  isRefusedUrl,
+  isUnsafeRemoteUrl,
+  makeRequest,
+  readBodyCapped,
+} from '../utils/http/index.js';
 import { parseRetryAfter } from '../utils/http/cooldown.js';
 import { LANGUAGES } from '../utils/language-list.js';
 import { languageToIso6392B } from '../utils/languages.js';
@@ -26,6 +31,9 @@ const WAIT_MS = 12_000;
 const LINES_PER_REQUEST = 100;
 const PARALLEL_REQUESTS = 4;
 const CONTEXT_LINES = 6;
+const LINES_AFTER = 3;
+/** Raise it when the prompt changes, or earlier translations stay. */
+const PROMPT_VERSION = 2;
 const ATTEMPTS = 4;
 const MAX_SOURCE_BYTES = 5 * 1024 * 1024;
 const MAX_REPLY_BYTES = 2 * 1024 * 1024;
@@ -42,9 +50,15 @@ export interface TranslationService {
   whole?: boolean;
 }
 
+/** What is said around the lines to translate. */
+interface Around {
+  before: string[];
+  after: string[];
+}
+
 /** Reports each line as it arrives, so a reply that breaks off still counts. */
 type Ask = (
-  body: { before: string[]; lines: Record<string, string> },
+  body: Around & { lines: Record<string, string> },
   got: (line: number, text: string) => void
 ) => Promise<void>;
 
@@ -169,36 +183,97 @@ export function lineReader(got: (line: number, text: string) => void) {
   };
 }
 
-const instructions = (language: string) =>
-  `You translate film and TV subtitles into ${language}.
-You get a JSON object: "lines" holds numbered subtitles in order, "before" holds what was said just before them, for context only.
+export const instructions = (language: string, title?: string) =>
+  `You translate the subtitles of ${title ? `"${title}"` : 'a film or series'} into ${language}.
+You get a JSON object: "lines" holds numbered subtitles in order. "before" and "after" hold what is said around them, for context only.
 Reply with nothing but a JSON object that has the same numbers as "lines", each with its translation.
 Never merge, split, skip or renumber. A sentence that runs over several numbers stays spread over them.
-Write natural spoken ${language}, as short as the original so it can be read in time. Keep names, line breaks, dashes, music signs and tags such as <i>.`;
+Write ${language} as people really speak it, as short as the original so it can be read in time.
+Translate what is meant, not word for word: use a ${language} expression for an idiom or joke.
+Keep the tone, including slang and swearing. If ${language} has formal and informal address, choose by how the characters relate, and keep to it.
+Keep names, line breaks, dashes, music signs and tags such as <i>.`;
 
-function askOf(service: TranslationService, language: string): Ask {
-  const url = `${service.baseUrl.replace(/\/+$/, '')}/chat/completions`;
+/** An address on its own is enough, as nearly all services use /v1. */
+export function serviceUrl(baseUrl: string, path: string): string {
+  const base = baseUrl.trim().replace(/\/+$/, '');
+  return `${base}${new URL(base).pathname === '/' ? '/v1' : ''}/${path}`;
+}
+
+/** An AI on someone's own computer answers slowly, and one request at a time. */
+const isOwn = (service: Pick<TranslationService, 'baseUrl'>) =>
+  isUnsafeRemoteUrl(service.baseUrl);
+
+async function send(
+  service: Pick<TranslationService, 'baseUrl' | 'apiKey'>,
+  path: string,
+  options: Pick<
+    Parameters<typeof makeRequest>[1],
+    'method' | 'timeout' | 'body' | 'headers'
+  >
+) {
+  const url = serviceUrl(service.baseUrl, path);
+  if (await isRefusedUrl(url)) {
+    throw new RefusedError(
+      'This Paladin may not connect to private addresses. Its owner can turn on “Allow private addresses” in the dashboard.'
+    );
+  }
+  return makeRequest(url, {
+    ...options,
+    // Every batch goes to the same address, and a full one is waited out here.
+    ignoreRecursion: true,
+    ignoreCooldown: true,
+    headers: {
+      ...options.headers,
+      ...(service.apiKey && { Authorization: `Bearer ${service.apiKey}` }),
+    },
+  });
+}
+
+/** The models someone can choose from, or none when the service does not say. */
+export async function translationModels(
+  service: Pick<TranslationService, 'baseUrl' | 'apiKey'>
+): Promise<string[]> {
+  const res = await send(service, 'models', { timeout: 10_000 });
+  const body = await readBodyCapped(res, MAX_SOURCE_BYTES);
+  if (!res.ok) return [];
+  const { data } = z
+    .object({ data: z.array(z.object({ id: z.string() })) })
+    .parse(JSON.parse(body.toString()));
+  // Google puts "models/" in front of each.
+  return data.map(({ id }) => id.replace(/^models\//, '')).sort();
+}
+
+function askOf(
+  service: TranslationService,
+  language: string,
+  title?: string
+): Ask {
   return async (body, got) => {
-    const res = await makeRequest(url, {
-      method: 'POST',
-      // Streamed, so this only ends a reply that never finishes.
-      timeout: 60_000 + Object.keys(body.lines).length * 500,
-      // Every batch goes to the same address, and a full one is waited out here.
-      ignoreRecursion: true,
-      ignoreCooldown: true,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(service.apiKey && { Authorization: `Bearer ${service.apiKey}` }),
-      },
-      body: JSON.stringify({
-        model: service.model,
-        stream: true,
-        messages: [
-          { role: 'system', content: instructions(language) },
-          { role: 'user', content: JSON.stringify(body) },
-        ],
-      }),
-    });
+    const request = (extra: object) =>
+      send(service, 'chat/completions', {
+        method: 'POST',
+        // Streamed, so this only ends a reply that never finishes.
+        timeout: isOwn(service)
+          ? 15 * 60_000
+          : 60_000 + Object.keys(body.lines).length * 500,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: service.model,
+          stream: true,
+          messages: [
+            { role: 'system', content: instructions(language, title) },
+            { role: 'user', content: JSON.stringify(body) },
+          ],
+          ...extra,
+        }),
+      });
+    // Thinking first takes a home computer minutes, and fills what it can read.
+    let res = await request(isOwn(service) ? { reasoning_effort: 'none' } : {});
+    if (res.status === 400 && isOwn(service)) {
+      // Not every program knows the setting.
+      await readBodyCapped(res, MAX_REPLY_BYTES);
+      res = await request({});
+    }
     if (!res.ok) {
       const text = (await readBodyCapped(res, MAX_REPLY_BYTES)).toString();
       const message = `${res.status}: ${errorIn(text)}`;
@@ -243,12 +318,18 @@ function askOf(service: TranslationService, language: string): Ask {
   };
 }
 
-/** Google wraps its errors in an array, others do not. */
-function errorIn(body: string): string {
+/** Google wraps its errors in an array, and not all use OpenAI's shape. */
+export function errorIn(body: string): string {
   try {
     const json = JSON.parse(body);
-    const message = (Array.isArray(json) ? json[0] : json)?.error?.message;
-    if (typeof message === 'string') return message.slice(0, 300);
+    const error = Array.isArray(json) ? json[0] : json;
+    const message = [
+      error?.error?.message,
+      error?.error,
+      error?.message,
+      error?.detail,
+    ].find((m) => typeof m === 'string');
+    if (message) return message.slice(0, 300);
   } catch {}
   return 'the service refused the request';
 }
@@ -260,7 +341,7 @@ function errorIn(body: string): string {
 export async function translateLines(
   ask: Ask,
   lines: string[],
-  before: string[] = [],
+  around: Around = { before: [], after: [] },
   onLine: (index: number, text: string) => void = () => {},
   wait: (ms: number) => Promise<unknown> = sleep
 ): Promise<string[]> {
@@ -278,7 +359,7 @@ export async function translateLines(
     let received = 0;
     let fault: unknown;
     try {
-      await ask({ before, lines: missing }, (n, text) => {
+      await ask({ ...around, lines: missing }, (n, text) => {
         if (!(n in missing) || out[n - 1] !== undefined) return;
         received++;
         out[n - 1] = text;
@@ -314,7 +395,7 @@ const finished = () =>
   ));
 
 const readyKey = (language: string, url: string) =>
-  `ready:${getSimpleTextHash(`${language} ${url}`)}`;
+  `ready:${getSimpleTextHash(`${PROMPT_VERSION} ${language} ${url}`)}`;
 
 const isReady = (language: string, url: string): Promise<boolean> =>
   finished()
@@ -328,23 +409,35 @@ interface Job {
   done: Promise<void>;
 }
 
+/** Looks up what is being translated. The AI may know it. */
+type TitleOf = () => Promise<string | undefined>;
+
 const jobs = new Map<string, Job>();
 
 async function run(
   job: Job,
   service: TranslationService,
   language: string,
-  url: string
+  url: string,
+  titleOf: TitleOf
 ): Promise<void> {
+  const knownTitle = Promise.race([
+    titleOf().catch(() => undefined),
+    sleep(5_000, undefined, { ref: false }),
+  ]);
   const res = await makeRequest(url, { timeout: 10_000 });
   if (!res.ok) throw new Error(`the subtitle answered with ${res.status}`);
   const bytes = await readBodyCapped(res, MAX_SOURCE_BYTES);
   job.cues = parseCues(convertSubtitle(decode(bytes), 'srt', 'srt').body);
   if (!job.cues.length) throw new Error('the subtitle holds no text');
 
-  const ask = askOf(service, language);
+  const ask = askOf(service, language, await knownTitle);
+  const own = isOwn(service);
   const all = job.cues.map((cue) => cue.text);
-  const size = service.whole ? all.length : LINES_PER_REQUEST;
+  const size = service.whole
+    ? all.length
+    : // Ollama reads no more than 4096 tokens at once, unless told otherwise.
+      LINES_PER_REQUEST / (own ? 2 : 1);
   const starts: number[] = [];
   for (let i = 0; i < all.length; i += size) starts.push(i);
 
@@ -353,14 +446,17 @@ async function run(
       const at = starts.shift()!;
       const lines = all.slice(at, at + size);
       const key = getSimpleTextHash(
-        JSON.stringify([service.model, language, lines])
+        JSON.stringify([PROMPT_VERSION, service.model, language, lines])
       );
       let texts = await finished()
         .get(key)
         .catch(() => undefined);
       if (!texts) {
-        const before = all.slice(Math.max(0, at - CONTEXT_LINES), at);
-        texts = await translateLines(ask, lines, before, (i, text) => {
+        const around = {
+          before: all.slice(Math.max(0, at - CONTEXT_LINES), at),
+          after: all.slice(at + size, at + size + LINES_AFTER),
+        };
+        texts = await translateLines(ask, lines, around, (i, text) => {
           job.texts[at + i] = text;
         });
         await finished()
@@ -371,7 +467,7 @@ async function run(
     }
   };
   await Promise.all(
-    Array.from({ length: PARALLEL_REQUESTS }, () =>
+    Array.from({ length: own ? 1 : PARALLEL_REQUESTS }, () =>
       work().catch((error) => {
         // The other requests would most likely fail the same way.
         job.error ??= messageOf(error);
@@ -414,12 +510,17 @@ export function renderTranslation(
   );
 }
 
-function jobFor(service: TranslationService, language: string, url: string) {
+function jobFor(
+  service: TranslationService,
+  language: string,
+  url: string,
+  titleOf: TitleOf
+) {
   const key = JSON.stringify([service, language, url]);
   const running = jobs.get(key);
   if (running) return running;
   const job: Job = { cues: [], texts: [], done: Promise.resolve() };
-  job.done = run(job, service, language, url)
+  job.done = run(job, service, language, url, titleOf)
     .catch((error) => {
       job.error = messageOf(error);
     })
@@ -437,9 +538,10 @@ function jobFor(service: TranslationService, language: string, url: string) {
 export async function prepareTranslation(
   service: TranslationService,
   language: string,
-  url: string
+  url: string,
+  titleOf: TitleOf
 ): Promise<boolean> {
-  const job = jobFor(service, language, url);
+  const job = jobFor(service, language, url, titleOf);
   await job.done;
   return !job.error;
 }
@@ -451,9 +553,10 @@ export async function prepareTranslation(
 export async function translateSubtitle(
   service: TranslationService,
   language: string,
-  url: string
+  url: string,
+  titleOf: TitleOf
 ): Promise<{ body: string; complete: boolean; done: Promise<void> }> {
-  const job = jobFor(service, language, url);
+  const job = jobFor(service, language, url, titleOf);
   const ended = await Promise.race([
     job.done.then(() => true),
     sleep(WAIT_MS, false, { ref: false }),
@@ -474,16 +577,33 @@ export async function translateSubtitle(
   };
 }
 
-/** One line, to see whether the service, key and model work. */
+/** An idiom, a pun, swearing and sarcasm: what a poor translation gets wrong. */
+const TEST_LINES = [
+  "It's raining cats and dogs, and you forgot the damn umbrella?",
+  '- You said it would be a piece of cake!\n- I was talking about dessert.',
+  "My ex called. I let it ring. Best talk we've had in years.",
+  "Relax, I've done this a hundred times. Well, twice. Okay, I saw a video.",
+];
+
+/** Shows that the service, key and model work, and how natural it sounds. */
 export async function testTranslation(
   service: TranslationService,
   language: string
-): Promise<string> {
-  let reply = '';
+): Promise<{ from: string; to: string }[]> {
+  const found = new Map<number, string>();
   await askOf(service, language)(
-    { before: [], lines: { 1: 'Good evening. Nice to see you again.' } },
-    (_, text) => (reply ||= text)
+    {
+      before: [],
+      lines: Object.fromEntries(TEST_LINES.map((line, i) => [i + 1, line])),
+      after: [],
+    },
+    (n, text) => found.set(n, text)
   );
-  if (!reply) throw new Error('the model did not follow the instructions');
-  return reply;
+  const lines = TEST_LINES.flatMap((from, i) => {
+    const to = found.get(i + 1);
+    return to ? [{ from, to }] : [];
+  });
+  if (!lines.length)
+    throw new Error('the model did not follow the instructions');
+  return lines;
 }

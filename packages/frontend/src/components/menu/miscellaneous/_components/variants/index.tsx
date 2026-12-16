@@ -134,7 +134,7 @@ export function Variants() {
         <Alert
           intent="info-basic"
           title="No variants yet"
-          description="Add one to serve a second, adjusted version of this configuration from the same UUID."
+          description="Add one to serve a second, adjusted version of this configuration from the same user ID."
         />
       )}
 

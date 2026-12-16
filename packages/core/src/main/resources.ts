@@ -1186,6 +1186,18 @@ export async function getSubtitles(
   };
 }
 
+/** Such as "Heat (1995)", when it can be found. */
+export async function titleOf(
+  userData: UserData,
+  type: string,
+  id: string
+): Promise<string | undefined> {
+  const context = await StreamContext.create(type, id, userData);
+  const found = await context.getMetadata();
+  if (!found?.title) return undefined;
+  return found.year ? `${found.title} (${found.year})` : found.title;
+}
+
 /**
  * Translates the next episode ahead of time, from a subtitle for the same
  * release as far as the addons can tell.
@@ -1235,7 +1247,8 @@ export async function translateNextEpisode(
   const [source] = await translationSources(wanted, language);
   if (!source) return;
   logger.debug({ id, nextId, language }, 'translating the next episode');
-  if (await prepareTranslation(service, language, source.url)) {
+  const title = () => titleOf(ctx.userData, type, nextId);
+  if (await prepareTranslation(service, language, source.url, title)) {
     await precacheCache.set(doneKey, true, 6 * 60 * 60);
   }
 }

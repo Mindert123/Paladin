@@ -6,7 +6,7 @@ import { TextInput } from '@aiostreams/ui/text-input';
 import { api } from '@/lib/api';
 
 export type KeyVerdict =
-  | { ok: true; posters?: string[]; note?: string }
+  | { ok: true; posters?: string[]; lines?: { from: string; to: string }[] }
   | { ok: false; error: string };
 
 /** Accounts with one key that they can be asked about. */
@@ -105,8 +105,20 @@ export function KeyField({
       )}
       <div id={`${id}-result`} role="status">
         {verdict?.ok && <span className="sr-only">Verified. </span>}
-        {verdict?.ok && verdict.note && (
-          <p className="text-sm text-gray-300">{verdict.note}</p>
+        {verdict?.ok && verdict.lines && (
+          <div className="pt-2">
+            <p className="text-sm text-gray-300">
+              Does this sound natural? If not, try another model.
+            </p>
+            <ul className="mt-2 divide-y divide-[--border] rounded-lg bg-gray-950 px-3">
+              {verdict.lines.map(({ from, to }) => (
+                <li key={from} className="whitespace-pre-line py-2 text-sm">
+                  <span className="block text-white">{to}</span>
+                  <span className="block text-xs text-[--muted]">{from}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {verdict && !verdict.ok && (
           <p className="break-words text-sm text-red-400">{verdict.error}</p>
