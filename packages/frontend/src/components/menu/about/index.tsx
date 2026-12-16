@@ -5,7 +5,7 @@ import { SettingsCard } from '@/components/shared/settings-card';
 import { ConfigTemplatesModal } from '@/components/shared/templates';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useStatus } from '@/context/status';
-import { useUserData } from '@/context/userData';
+import { hasWork, useUserData } from '@/context/userData';
 import { useMenu } from '@/context/menu';
 import { useMode } from '@/context/mode';
 import { useConfigAuth } from '@/context/config-auth';
@@ -67,9 +67,7 @@ export function AboutContent() {
   const version = status?.tag || 'Unknown';
   const customHtml = status?.settings?.customHtml;
 
-  const hasConfig =
-    (userData.presets ?? []).length > 0 ||
-    (userData.services ?? []).some((service: any) => service.enabled);
+  const hasConfig = hasWork(userData);
 
   React.useEffect(() => {
     loader.loadTemplates();

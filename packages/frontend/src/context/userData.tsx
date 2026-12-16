@@ -416,7 +416,18 @@ export const DefaultUserData: UserData = {
     enabled: false,
     credentials: {},
   })),
-  presets: [],
+  presets: [
+    {
+      type: 'opensubtitles',
+      instanceId: '053',
+      enabled: true,
+      options: {
+        name: 'OpenSubtitles v3',
+        timeout: 7000,
+        resources: ['subtitles'],
+      },
+    },
+  ],
   formatter: {
     id: 'gdrive',
   },
@@ -633,10 +644,10 @@ function sameConfig(a: UserData, b: UserData): boolean {
   return computeUserDataDiff(a, b).diffs.length === 0;
 }
 
-/** Whether a configuration holds work worth offering to restore. */
-function hasWork(data: UserData): boolean {
+/** Whether a configuration holds more than what every new one starts with. */
+export function hasWork(data: UserData): boolean {
   return (
-    (data.presets ?? []).length > 0 ||
+    (data.presets ?? []).some((preset) => preset.type !== 'opensubtitles') ||
     (data.services ?? []).some((service) => service.enabled)
   );
 }

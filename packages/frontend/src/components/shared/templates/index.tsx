@@ -6,7 +6,7 @@ import {
   ConfirmationDialog,
   useConfirmationDialog,
 } from '@aiostreams/ui/shared/confirmation-dialog';
-import { useUserData } from '@/context/userData';
+import { hasWork, useUserData } from '@/context/userData';
 import { useStatus } from '@/context/status';
 import { useMenu } from '@/context/menu';
 import type { Template } from '@aiostreams/core';
@@ -225,9 +225,7 @@ export function ConfigTemplatesModal({
     ]
   );
 
-  const hasExistingConfig =
-    (userData?.presets ?? []).length > 0 ||
-    ((userData?.services ?? []) as any[]).some((s) => s.enabled);
+  const hasExistingConfig = hasWork(userData);
 
   /** Services the user already holds credentials for, surfaced as a hint. */
   const configuredServices = useMemo(

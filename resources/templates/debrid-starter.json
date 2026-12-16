@@ -5,7 +5,7 @@
     "description": "A starter template for Debrid users.",
     "source": "external",
     "author": "Viren",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "category": "Debrid",
     "serviceRequired": true,
     "services": [
@@ -97,6 +97,16 @@
           "certificationLevelsFilter": [],
           "nudityFilter": [],
           "mediaTypes": []
+        }
+      },
+      {
+        "type": "opensubtitles",
+        "instanceId": "053",
+        "enabled": true,
+        "options": {
+          "name": "OpenSubtitles v3",
+          "timeout": 7000,
+          "resources": ["subtitles"]
         }
       }
     ],
