@@ -43,6 +43,7 @@ const TOP_LEVEL_SECRETS = [
   'openposterdbParameters',
   'customPosterUrl',
   'subtitleTranslationKey',
+  'subtitleTranslationBackupKey',
 ] as const;
 
 export type OptionLookup = (presetType: string) => Option[] | undefined;

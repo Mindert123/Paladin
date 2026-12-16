@@ -38,7 +38,7 @@ import {
   SearchButton,
   ShellHeader,
 } from '@/components/shell/header';
-import { NavList } from '@/components/shell/nav-list';
+import { NavList, type NavGroup } from '@/components/shell/nav-list';
 import { Brand, MenuFooter, PhoneMenu } from '@/components/shell/phone-menu';
 import { BarButton, TopBar } from '@/components/shell/top-bar';
 import { useCommandPalette } from '@/context/command-palette';
@@ -57,6 +57,7 @@ import { useSession } from '@/context/session';
 import { useStatus } from '@/context/status';
 import { hasWork, useUserData } from '@/context/userData';
 import {
+  ACCOUNT_PAGES,
   PAGE_GROUPS,
   PAGES,
   pageOfField,
@@ -154,25 +155,51 @@ function useNavGroups() {
   }));
 }
 
-function ConfigureBrand() {
-  const { status } = useStatus();
-  const { userData, uuid } = useUserData();
+/**
+ * The sections of the top bar: those of the account, or those of the setup that
+ * is open with the way back to the account. Never both, so each stays short.
+ */
+function topGroups(
+  groups: NavGroup[],
+  page: PageId,
+  setup: string | undefined
+): NavGroup[] {
+  const [account, ...own] = groups;
+  if (!ACCOUNT_PAGES.includes(page))
+    return [{ out: true, items: account.items.slice(0, 1) }, ...own];
+  const home = own.find((g) => g.items[0]?.id === 'home')?.items[0];
+  const mark = own.flatMap((g) => g.items).find((i) => i.mark)?.mark;
+  return [
+    ...account.items.map((item) => ({ items: [item] })),
+    ...(home
+      ? [{ label: setup ?? 'Open setup', items: [{ ...home, mark }] }]
+      : []),
+  ];
+}
+
+/** What the open setup is called, once it is saved. */
+function useSetupName() {
+  const { uuid } = useUserData();
   const { user } = useSession();
   const saved = useQuery({
     ...configProfilesQuery,
     enabled: !!user && !!uuid,
   }).data?.profiles.find((p) => p.uuid === uuid);
+  return uuid
+    ? saved?.label || saved?.alias || `${uuid.slice(0, 8)}…`
+    : undefined;
+}
+
+function ConfigureBrand() {
+  const { status } = useStatus();
+  const { userData } = useUserData();
+  const { user } = useSession();
+  const setup = useSetupName();
   return (
     <Brand
       logo={userData.addonLogo || '/logo.png'}
       title={userData.addonName || status?.settings?.addonName || 'Paladin'}
-      subtitle={
-        !uuid
-          ? user
-            ? 'No setup open'
-            : 'Not created yet'
-          : saved?.label || saved?.alias || `${uuid.slice(0, 8)}…`
-      }
+      subtitle={setup ?? (user ? 'No setup open' : 'Not created yet')}
     />
   );
 }
@@ -264,7 +291,8 @@ function SaveButton({ className }: { className?: string }) {
 }
 
 export function ConfigureLayout() {
-  const { page, pageTab, listed, setPage, showPages, back, fadeIn } = useMenu();
+  const { page, pageTab, pages, listed, setPage, showPages, back, fadeIn } =
+    useMenu();
   const { uuid, unsaved } = useUserData();
   const { isSignedIn, openSignIn } = useConfigAuth();
   const { open: openSearch } = useCommandPalette();
@@ -273,6 +301,7 @@ export function ConfigureLayout() {
   const wide = useMediaQuery(WIDE_LAYOUT);
   const phone = useMediaQuery(PHONE_LAYOUT);
   const groups = useNavGroups();
+  const setup = useSetupName();
   const footer = useFooterItems();
   const info = PAGES[page];
   const body = React.useRef<HTMLDivElement>(null);
@@ -280,7 +309,7 @@ export function ConfigureLayout() {
   const contents = toc.length > 1;
   const home = page === 'home';
   // These are about an account, so with no setup open there is nothing to save.
-  const blank = (page === 'setups' || page === 'addon-manager') && !uuid;
+  const blank = ACCOUNT_PAGES.includes(page) && !uuid;
   const split = wide && !WIDE_PAGES.includes(page);
 
   if (starting) return <LoadingOverlayWithLogo />;
@@ -292,7 +321,11 @@ export function ConfigureLayout() {
           <CommandPaletteButton label="Search settings" onOpen={openSearch} />
         </div>
         <DraftRestoreBanner />
-        <NavList groups={groups} onOpen={(id) => setPage(id as PageId)} />
+        <NavList
+          // With no setup open there is only the account.
+          groups={pages.includes('home') ? groups : groups.slice(0, 1)}
+          onOpen={(id) => setPage(id as PageId)}
+        />
         <MenuFooter items={footer} />
       </PhoneMenu>
     );
@@ -331,7 +364,7 @@ export function ConfigureLayout() {
       ) : (
         <TopBar
           brand={<ConfigureBrand />}
-          groups={groups}
+          groups={topGroups(groups, page, setup)}
           current={page}
           onOpen={(id) => setPage(id as PageId)}
           actions={

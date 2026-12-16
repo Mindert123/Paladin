@@ -16,6 +16,8 @@ export { default as templatesApi } from './templates.js';
 export { default as syncApi } from './sync.js';
 export { default as linkedAccountsApi } from './linked-accounts.js';
 export { default as nuvioAccountsApi } from './nuvio-accounts.js';
+export { default as homeLayoutsApi } from './home-layouts.js';
+export { default as setupDefaultsApi } from './setup-defaults.js';
 export { default as authApi } from './auth/index.js';
 export { default as dashboardApi } from './dashboard/index.js';
 export { default as usenetApi } from './usenet.js';

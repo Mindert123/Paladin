@@ -5,6 +5,7 @@ import { TextInput } from '@aiostreams/ui/text-input';
 import { KeyField } from '@/components/shared/key-field';
 import {
   aiService,
+  type AiAccount,
   AI_SERVICES,
   aiModels,
   verifyTranslation,
@@ -13,13 +14,7 @@ import {
 const OWN = 'own';
 const OTHER = 'other';
 
-export interface AiAccount {
-  baseUrl: string;
-  model: string;
-  key: string;
-}
-
-/** Which AI service translates, or someone's own, with its model and key. */
+/** Which AI service to use, or someone's own, with its model and key. */
 export function AiFields({
   value: { baseUrl, model, key },
   onChange,
@@ -96,9 +91,7 @@ export function AiFields({
             { value: OTHER, label: 'Another model' },
           ]}
           help={
-            listed
-              ? 'A small, fast model is usually good enough for subtitles.'
-              : undefined
+            listed ? 'A small, fast model is usually good enough.' : undefined
           }
         />
       )}
@@ -115,8 +108,8 @@ export function AiFields({
             models.data?.length
               ? `Type to choose from ${models.data.length} models.`
               : service
-                ? 'A small, fast model is usually good enough for subtitles.'
-                : 'The name as your service shows it. A larger model translates better, but takes longer.'
+                ? 'A small, fast model is usually good enough.'
+                : 'The name as your service shows it. A larger model does better, but takes longer.'
           }
         />
       )}

@@ -1,3 +1,4 @@
+import type { UserData } from '@aiostreams/core';
 import type { KeyVerdict } from '@/components/shared/key-field';
 import { api } from './api';
 
@@ -125,7 +126,30 @@ export const AI_SERVICES: AiService[] = [
 export const aiService = (baseUrl?: string) =>
   AI_SERVICES.find((s) => s.baseUrl === baseUrl);
 
-/** What is still missing before it can translate. */
+/** An account with one of them, as the forms have it. */
+export interface AiAccount {
+  baseUrl: string;
+  model: string;
+  key: string;
+  backup?: Omit<AiAccount, 'backup'>;
+}
+
+/** The account a setup has, or the first service to start with. */
+export const aiOf = ({
+  subtitleTranslation: ai,
+  subtitleTranslationKey,
+  subtitleTranslationBackupKey,
+}: UserData): AiAccount => ({
+  // Empty is one's own, with the address still to fill in.
+  baseUrl: ai?.baseUrl ?? AI_SERVICES[0].baseUrl,
+  model: ai?.model ?? AI_SERVICES[0].model,
+  key: subtitleTranslationKey ?? '',
+  ...(ai?.backup && {
+    backup: { ...ai.backup, key: subtitleTranslationBackupKey ?? '' },
+  }),
+});
+
+/** What is still missing before it can be used. */
 export const aiMissing = (ai: {
   baseUrl: string;
   model: string;

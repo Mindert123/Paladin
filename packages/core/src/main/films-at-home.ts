@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { config as appConfig } from '../config/index.js';
 import type { MetaPreview } from '../db/schemas.js';
 import { isTrailer } from '../streams/utils.js';
-import { Cache, createLogger, makeRequest } from '../utils/index.js';
+import { Cache, createLogger, justWatch, makeRequest } from '../utils/index.js';
 
 const logger = createLogger('films-at-home');
 
@@ -15,7 +15,6 @@ const PATIENCE_MS = 5000;
 /** Between two films, as Torrentio turns away who asks for many at once. */
 const PAUSE_MS = 2000;
 
-const JUSTWATCH = 'https://apis.justwatch.com/graphql';
 const JUSTWATCH_PAGES = 15;
 const JUSTWATCH_QUERY = `query ($after: String, $filter: TitleFilter) {
   popularTitles(country: "US", first: 100, after: $after, filter: $filter, sortBy: POPULAR) {
@@ -39,13 +38,11 @@ const sources = Cache.getInstance<string, { atHome: boolean; at: number }>(
 );
 
 interface Page {
-  data?: {
-    popularTitles: {
-      pageInfo: { endCursor: string; hasNextPage: boolean };
-      edges: {
-        node: { content: { externalIds?: { imdbId?: string | null } | null } };
-      }[];
-    };
+  popularTitles: {
+    pageInfo: { endCursor: string; hasNextPage: boolean };
+    edges: {
+      node: { content: { externalIds?: { imdbId?: string | null } | null } };
+    }[];
   };
 }
 
@@ -54,26 +51,14 @@ async function fetchOffered(): Promise<string[]> {
   const ids: string[] = [];
   let after: string | undefined;
   for (let i = 0; i < JUSTWATCH_PAGES; i++) {
-    const response = await makeRequest(JUSTWATCH, {
-      method: 'POST',
-      timeout: 10000,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        query: JUSTWATCH_QUERY,
-        variables: {
-          after,
-          filter: {
-            objectTypes: ['MOVIE'],
-            releaseYear: { min: new Date(Date.now() - NEW_MS).getFullYear() },
-            monetizationTypes: ['FLATRATE', 'FREE', 'ADS', 'RENT', 'BUY'],
-          },
-        },
-      }),
-      ignoreRecursion: true,
+    const { popularTitles: page } = await justWatch<Page>(JUSTWATCH_QUERY, {
+      after,
+      filter: {
+        objectTypes: ['MOVIE'],
+        releaseYear: { min: new Date(Date.now() - NEW_MS).getFullYear() },
+        monetizationTypes: ['FLATRATE', 'FREE', 'ADS', 'RENT', 'BUY'],
+      },
     });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const page = ((await response.json()) as Page).data?.popularTitles;
-    if (!page) throw new Error('unexpected answer');
     for (const { node } of page.edges) {
       const id = node.content.externalIds?.imdbId;
       if (id) ids.push(id);

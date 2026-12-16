@@ -259,6 +259,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   nuvioBadgePacks: { label: 'Nuvio Badge Packs', group: 'misc', type: 'scalar', page: 'badges', keywords: ['badges', 'logos', 'tags', 'quality'] },
   subtitleTranslation: { label: 'Subtitle Translation', group: 'misc', type: 'scalar', page: 'subtitles', keywords: ['subtitles', 'translate', 'ai', 'gemini', 'openai', 'languages'] },
   subtitleTranslationKey: { label: 'Subtitle Translation API Key', group: 'misc', type: 'scalar', page: 'subtitles', sectionId: 'subtitleTranslation', keywords: ['subtitles', 'translate', 'key'] },
+  subtitleTranslationBackupKey: { label: 'Subtitle Translation Second API Key', group: 'misc', type: 'scalar', page: 'subtitles', sectionId: 'subtitleTranslation', keywords: ['subtitles', 'translate', 'key', 'second', 'backup', 'limit'] },
 
   failover: { label: 'Failover', group: 'misc', type: 'scalar', page: 'playback' },
   serviceWrap: { label: 'Service Wrap', group: 'misc', type: 'scalar', page: 'services' },

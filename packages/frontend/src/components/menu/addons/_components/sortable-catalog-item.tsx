@@ -18,6 +18,7 @@ import {
   LuChevronsUp,
   LuChevronsDown,
   LuMerge,
+  LuPencil,
   LuSettings2,
   LuTrash2,
 } from 'react-icons/lu';
@@ -34,6 +35,8 @@ import { toast } from 'sonner';
 import { catalogKey } from './catalog-order';
 import { withoutMergedCatalog } from './merged-catalogs';
 import { useUserData } from '@/context/userData';
+import { withoutOwnCatalog } from '@/lib/guided-setup';
+import { isOwnRow } from '../../../../../../core/src/utils/home-rows';
 import { AudienceButton } from '../../../shared/audience-modal';
 
 export type CatalogUpdate = (
@@ -78,7 +81,7 @@ interface CatalogItemProps {
   onUpdate: (id: string, type: string, update: CatalogUpdate) => void;
   onMove: (id: string, type: string, to: 'top' | 'bottom') => void;
   onToggleEnabled: (id: string, type: string, enabled: boolean) => void;
-  onEditMerged: (id: string) => void;
+  onEdit: (id: string) => void;
   audienceSummary?: string;
   onAudiences?: (catalog: CatalogModification) => void;
 }
@@ -118,7 +121,7 @@ const CatalogRow = memo(function CatalogRow({
   onUpdate,
   onMove,
   onToggleEnabled,
-  onEditMerged,
+  onEdit,
   audienceSummary,
   onAudiences,
   attributes,
@@ -231,9 +234,9 @@ const CatalogRow = memo(function CatalogRow({
           catalog={catalog}
           update={update}
           onMove={(to) => onMove(catalog.id, catalog.type, to)}
-          onEditMerged={() => {
+          onEdit={() => {
             setSettingsOpen(false);
-            onEditMerged(catalog.id);
+            onEdit(catalog.id);
           }}
           onClose={() => setSettingsOpen(false)}
         />
@@ -345,16 +348,17 @@ function CatalogSettingsModal({
   catalog,
   update,
   onMove,
-  onEditMerged,
+  onEdit,
   onClose,
 }: {
   catalog: CatalogModification;
   update: (fn: CatalogUpdate) => void;
   onMove: (to: 'top' | 'bottom') => void;
-  onEditMerged: () => void;
+  onEdit: () => void;
   onClose: () => void;
 }) {
   const merged = isMerged(catalog);
+  const own = isOwnRow(catalog.id);
   const { setUserData } = useUserData();
   const [newName, setNewName] = useState(catalog.name || '');
   const [newType, setNewType] = useState(
@@ -379,7 +383,7 @@ function CatalogSettingsModal({
               intent="white"
               rounded
               leftIcon={<LuMerge />}
-              onClick={onEditMerged}
+              onClick={onEdit}
             >
               Edit name and sources
             </Button>
@@ -395,6 +399,32 @@ function CatalogSettingsModal({
               }}
             >
               Delete merged catalog
+            </Button>
+          </div>
+        )}
+        {own && (
+          <div className="flex gap-2">
+            <Button
+              className="flex-1"
+              intent="white"
+              rounded
+              leftIcon={<LuPencil />}
+              onClick={onEdit}
+            >
+              Change what it shows
+            </Button>
+            <Button
+              className="flex-1"
+              intent="alert-subtle"
+              rounded
+              leftIcon={<LuTrash2 />}
+              onClick={() => {
+                setUserData((prev) => withoutOwnCatalog(prev, catalog.id));
+                toast.success(`${catalog.name} is deleted`);
+                onClose();
+              }}
+            >
+              Delete catalog
             </Button>
           </div>
         )}

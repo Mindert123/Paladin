@@ -178,6 +178,8 @@ export class AccountRepository {
       );
       await tx.exec(sql`DELETE FROM config_profiles WHERE owner = ${owner}`);
       await tx.exec(sql`DELETE FROM nuvio_accounts WHERE owner = ${owner}`);
+      await tx.exec(sql`DELETE FROM home_layouts WHERE owner = ${owner}`);
+      await tx.exec(sql`DELETE FROM setup_defaults WHERE owner = ${owner}`);
       return true;
     });
   }

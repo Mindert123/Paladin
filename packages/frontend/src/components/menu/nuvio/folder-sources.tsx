@@ -44,24 +44,27 @@ const TYPES = [
   { value: 'movie', label: 'Movies' },
   { value: 'tv', label: 'Series' },
 ];
-const SORTS = [
+export const SORTS = [
   { value: 'popular', label: 'Most popular' },
   { value: 'new', label: 'Newest' },
   { value: 'top', label: 'Highest rated' },
 ];
-const RATINGS = [5, 6, 7, 8].map((n) => ({ value: `${n}`, label: `${n}+` }));
+export const RATINGS = [5, 6, 7, 8].map((n) => ({
+  value: `${n}`,
+  label: `${n}+`,
+}));
 const THIS_YEAR = new Date().getFullYear();
 const YEARS = [
   ...Array.from({ length: 10 }, (_, i) => THIS_YEAR - i),
   ...[2010, 2000, 1990, 1980, 1970],
 ];
 /** A ready-made folder can have a year that isn't in the list. */
-const yearsWith = (own: number | undefined) =>
+export const yearsWith = (own: number | undefined) =>
   [...new Set([...YEARS, ...(own ? [own] : [])])]
     .sort((a, b) => b - a)
     .map((year) => ({ value: `${year}`, label: `${year}` }));
 
-const toNumber = (value: string) => (value ? Number(value) : undefined);
+export const toNumber = (value: string) => (value ? Number(value) : undefined);
 
 function ServiceSettings({
   source,

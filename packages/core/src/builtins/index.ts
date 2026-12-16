@@ -17,3 +17,4 @@ export * from './library/index.js';
 export * from './xtream/index.js';
 export * from './m3u/index.js';
 export * from './home-rows/index.js';
+export * from './home-rows/ai-layout.js';

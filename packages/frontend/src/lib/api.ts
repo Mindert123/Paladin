@@ -205,6 +205,11 @@ import type {
   ManagedAccount,
   NuvioBackup,
   RequestedChange,
+  AiLayout,
+  HomeLayout,
+  LayoutWish,
+  SavedHomeLayout,
+  TranslationService,
 } from '@aiostreams/core';
 
 /**
@@ -614,6 +619,19 @@ export async function fetchCatalogs(userData: UserData) {
   });
 }
 
+/** What a catalog that is being made would show. */
+export async function previewOwnCatalog(row: string) {
+  return api<{
+    total: number;
+    titles: { id: string; name?: string; poster?: string }[];
+  }>('POST /catalogs/own', { body: { row } });
+}
+
+/** Has someone's own AI service put together a home screen. */
+export const makeAiLayout = (
+  body: LayoutWish & { service: TranslationService }
+) => api<AiLayout>('POST /catalogs/ai-layout', { body: { ...body } });
+
 /**
  * Exchange Google Drive OAuth code for tokens
  */
@@ -830,6 +848,22 @@ export async function pushAllLinkedAccounts(credentials: Credentials) {
     authed(credentials)
   );
 }
+
+/** What someone's new setups start with. */
+export const fetchSetupDefaults = () =>
+  api<Partial<UserData>>('/setup-defaults');
+
+export const saveSetupDefaults = (data: Partial<UserData>) =>
+  api('PUT /setup-defaults', { body: { data } });
+
+/** The home screens someone saved, to use in more of their setups. */
+export const fetchHomeLayouts = () => api<SavedHomeLayout[]>('/home-layouts');
+
+export const saveHomeLayout = (name: string, layout: HomeLayout) =>
+  api('POST /home-layouts', { body: { name, layout } });
+
+export const deleteHomeLayout = (id: string) =>
+  api(`DELETE /home-layouts/${id}`);
 
 /** The Nuvio accounts of whoever is signed in, with every profile's addons. */
 export const fetchNuvioAccounts = () =>

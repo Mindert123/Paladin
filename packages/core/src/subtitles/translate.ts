@@ -48,6 +48,8 @@ export interface TranslationService {
   model: string;
   /** The whole subtitle in one request, instead of parts of 100 lines. */
   whole?: boolean;
+  /** Takes over when the first reached its limit, or fails. */
+  backup?: Omit<TranslationService, 'backup' | 'whole'>;
 }
 
 /** What is said around the lines to translate. */
@@ -91,11 +93,23 @@ export function translationServiceOf(
 ): TranslationService | undefined {
   const settings = userData.subtitleTranslation;
   if (!settings?.enabled || !settings.baseUrl || !settings.model) return;
+  const { backup } = settings;
+  const backupKey = userData.subtitleTranslationBackupKey;
   return {
     baseUrl: settings.baseUrl,
     model: settings.model,
     whole: settings.whole,
     apiKey: userData.subtitleTranslationKey,
+    // The same service without a key is one that is not filled in yet.
+    ...(backup?.baseUrl &&
+      backup.model &&
+      (backupKey || backup.baseUrl !== settings.baseUrl) && {
+        backup: {
+          baseUrl: backup.baseUrl,
+          model: backup.model,
+          apiKey: backupKey,
+        },
+      }),
   };
 }
 
@@ -161,7 +175,18 @@ export async function offerTranslations(
 }
 
 /** The service said no in a way that asking again does not change. */
-class RefusedError extends Error {}
+export class RefusedError extends Error {}
+
+/** It has had enough requests for now. */
+export class BusyError extends Error {
+  constructor(
+    message: string,
+    /** In seconds, where it says so. */
+    readonly retryAfter?: number
+  ) {
+    super(message);
+  }
+}
 
 /** A numbered line, complete with its closing quote. */
 const LINE = /"(\d+)"\s*:\s*("(?:[^"\\]|\\.)*")/gs;
@@ -256,88 +281,171 @@ export function effortFor(
     : {};
 }
 
-function askOf(
+type Message = { role: 'system' | 'user'; content: string };
+
+/** Sends messages to one service, and hands over the reply as it comes in. */
+async function converse(
   service: TranslationService,
-  language: string,
-  title?: string
-): Ask {
-  const ask: Ask = async (body, got) => {
-    const request = (extra: object) =>
-      send(service, 'chat/completions', {
-        method: 'POST',
-        // Streamed, so this only ends a reply that never finishes.
-        timeout: isOwn(service)
-          ? 15 * 60_000
-          : 60_000 + Object.keys(body.lines).length * 500,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: service.model,
-          stream: true,
-          messages: [
-            { role: 'system', content: instructions(language, title) },
-            { role: 'user', content: JSON.stringify(body) },
-          ],
-          ...extra,
-        }),
-      });
-    const effort = effortFor(service);
-    let res = await request(effort);
-    if (res.status === 400 && effort.reasoning_effort) {
-      // Not every program or model knows the setting.
-      await readBodyCapped(res, MAX_REPLY_BYTES);
-      res = await request({});
+  messages: Message[],
+  onText: (text: string) => void,
+  timeout: number
+): Promise<void> {
+  const request = (extra: object) =>
+    send(service, 'chat/completions', {
+      method: 'POST',
+      // Streamed, so this only ends a reply that never finishes.
+      timeout: isOwn(service) ? 15 * 60_000 : timeout,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: service.model,
+        stream: true,
+        messages,
+        ...extra,
+      }),
+    });
+  const effort = effortFor(service);
+  let res = await request(effort);
+  if (res.status === 400 && effort.reasoning_effort) {
+    // Not every program or model knows the setting.
+    await readBodyCapped(res, MAX_REPLY_BYTES);
+    res = await request({});
+  }
+  if (!res.ok) {
+    const text = (await readBodyCapped(res, MAX_REPLY_BYTES)).toString();
+    const message = `${res.status}: ${errorIn(text)}`;
+    if (res.status === 429) {
+      throw new BusyError(
+        `Your AI service has had enough requests for now (${message}). Wait a while, or use another key`,
+        parseRetryAfter(res.headers.get('retry-after'))
+      );
     }
-    if (!res.ok) {
-      const text = (await readBodyCapped(res, MAX_REPLY_BYTES)).toString();
-      const message = `${res.status}: ${errorIn(text)}`;
-      if (res.status === 429) {
-        throw Object.assign(new Error(message), {
-          retryAfter: parseRetryAfter(res.headers.get('retry-after')),
-          busy: true,
-        });
-      }
-      throw res.status >= 500 ? new Error(message) : new RefusedError(message);
-    }
-    const read = lineReader(got);
-    const decoder = new TextDecoder();
-    let events = '';
-    let plain = '';
-    let understood = false;
-    const take = (data: string) => {
-      try {
-        const choice = JSON.parse(data)?.choices?.[0];
-        understood ||= !!choice;
-        // A service that does not stream sends one message.
-        read(choice?.delta?.content ?? choice?.message?.content ?? '');
-      } catch {}
-    };
-    for await (const chunk of (res.body ?? []) as AsyncIterable<Uint8Array>) {
-      events += decoder.decode(chunk, { stream: true });
-      const lines = events.split('\n');
-      events = lines.pop()!;
-      for (const line of lines) {
-        if (line.startsWith('data:')) take(line.slice(5));
-        else plain += line;
-      }
-      if (events.length + plain.length > MAX_REPLY_BYTES) {
-        throw new Error('the reply is too long');
-      }
-    }
-    if (events.startsWith('data:')) take(events.slice(5));
-    if (!understood) take(plain + events);
-    if (!understood) {
-      throw new RefusedError('the address does not answer like an AI service');
-    }
+    throw res.status >= 500 ? new Error(message) : new RefusedError(message);
+  }
+  const decoder = new TextDecoder();
+  let events = '';
+  let plain = '';
+  let understood = false;
+  const take = (data: string) => {
+    try {
+      const choice = JSON.parse(data)?.choices?.[0];
+      understood ||= !!choice;
+      // A service that does not stream sends one message.
+      onText(choice?.delta?.content ?? choice?.message?.content ?? '');
+    } catch {}
   };
-  return (body, got) =>
-    ask(body, got).catch((error) => {
+  for await (const chunk of (res.body ?? []) as AsyncIterable<Uint8Array>) {
+    events += decoder.decode(chunk, { stream: true });
+    const lines = events.split('\n');
+    events = lines.pop()!;
+    for (const line of lines) {
+      if (line.startsWith('data:')) take(line.slice(5));
+      else plain += line;
+    }
+    if (events.length + plain.length > MAX_REPLY_BYTES) {
+      throw new Error('the reply is too long');
+    }
+  }
+  if (events.startsWith('data:')) take(events.slice(5));
+  if (!understood) take(plain + events);
+  if (!understood) {
+    throw new RefusedError('The address does not answer like an AI service');
+  }
+}
+
+/** Until when a service is left alone, as it reached its limit or said no. */
+const resting = new Map<string, number>();
+const REST_SECONDS = 60;
+
+/**
+ * Uses the service, or its backup as long as the first can't. With both at
+ * their limit, the one that says so decides how long to wait.
+ */
+export async function withBackup<T>(
+  { backup, ...first }: TranslationService,
+  use: (service: TranslationService) => Promise<T>,
+  now = Date.now
+): Promise<T> {
+  const all = (backup ? [first, backup] : [first]).map((service) => ({
+    service,
+    key: getSimpleTextHash(
+      JSON.stringify([service.baseUrl, service.model, service.apiKey])
+    ),
+  }));
+  const ready = all.filter(({ key }) => (resting.get(key) ?? 0) <= now());
+  const faults: unknown[] = [];
+  for (const { service, key } of ready.length ? ready : all) {
+    try {
+      const result = await use(service);
+      resting.delete(key);
+      return result;
+    } catch (error) {
+      faults.push(error);
+      if (error instanceof BusyError || error instanceof RefusedError) {
+        const seconds =
+          (error instanceof BusyError && error.retryAfter) || REST_SECONDS;
+        resting.set(key, now() + Math.min(seconds, 3600) * 1000);
+      }
+    }
+  }
+  // One that is only busy can still do it later.
+  throw (
+    faults.find((f) => f instanceof BusyError) ??
+    faults.find((f) => !(f instanceof RefusedError)) ??
+    faults[0]
+  );
+}
+
+/** Sends messages and returns the reply, from the backup if it has to. */
+export const askAi = (
+  service: TranslationService,
+  messages: Message[],
+  {
+    timeout = 60_000,
+    reader,
+  }: {
+    timeout?: number;
+    /** Takes the reply as it comes in, anew for each service that is asked. */
+    reader?: () => (text: string) => void;
+  } = {}
+): Promise<string> =>
+  withBackup(service, async (one) => {
+    let reply = '';
+    const read = reader?.();
+    try {
+      await converse(
+        one,
+        messages,
+        (text) => {
+          reply += text;
+          read?.(text);
+        },
+        timeout
+      );
+    } catch (error) {
       throw (error as Error)?.name === 'TimeoutError'
         ? new Error(
-            `${service.model} took too long to answer. Try again later, or choose a smaller model`
+            `${one.model} took too long to answer. Try again later, or choose a smaller model`
           )
         : error;
-    });
-}
+    }
+    return reply;
+  });
+
+const askOf =
+  (service: TranslationService, language: string, title?: string): Ask =>
+  async (body, got) => {
+    await askAi(
+      service,
+      [
+        { role: 'system', content: instructions(language, title) },
+        { role: 'user', content: JSON.stringify(body) },
+      ],
+      {
+        timeout: 60_000 + Object.keys(body.lines).length * 500,
+        reader: () => lineReader(got),
+      }
+    );
+  };
 
 /** Google wraps its errors in an array, and not all use OpenAI's shape. */
 export function errorIn(body: string): string {
@@ -393,14 +501,11 @@ export async function translateLines(
     if (received > wanted / 10) attempt = 0;
     if (!fault) continue;
     if (fault instanceof RefusedError || attempt >= ATTEMPTS) throw fault;
-    const { busy, retryAfter } = fault as {
-      busy?: boolean;
-      retryAfter?: number;
-    };
     // Free plans count requests per minute.
-    const seconds = busy
-      ? (retryAfter ?? 10 * 2 ** Math.max(attempt - 1, 0))
-      : attempt;
+    const seconds =
+      fault instanceof BusyError
+        ? (fault.retryAfter ?? 10 * 2 ** Math.max(attempt - 1, 0))
+        : attempt;
     await wait(Math.min(seconds, 60) * 1000);
   }
   return out.map((line, i) => line ?? lines[i]);
@@ -458,7 +563,8 @@ async function run(
   const size = service.whole
     ? all.length
     : // Ollama reads no more than 4096 tokens at once, unless told otherwise.
-      LINES_PER_REQUEST / (own ? 2 : 1);
+      LINES_PER_REQUEST /
+      (own || (service.backup && isOwn(service.backup)) ? 2 : 1);
   const starts: number[] = [];
   for (let i = 0; i < all.length; i += size) starts.push(i);
 

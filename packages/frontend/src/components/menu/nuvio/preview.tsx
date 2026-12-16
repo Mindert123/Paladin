@@ -1008,15 +1008,15 @@ export function NuvioPreview({
   const hasTmdb = useHasTmdb();
   const note = !uuid
     ? 'Posters show once you have saved this configuration.'
-    : !hasTmdb &&
-        collections.some((c) =>
-          c.folders.some((f) => f.sources.some((s) => 'service' in s))
-        )
-      ? hasPosterService(userData)
-        ? 'Add a TMDB key on the Services page to see streaming services here, and to use your poster service for them in Nuvio.'
-        : 'Streaming services show posters here once you add a TMDB key on the Services page. Nuvio doesn’t need one.'
-      : changedFields.some((f) => SHOWS.test(f))
-        ? 'Save to see the titles and posters of what you changed.'
+    : changedFields.some((f) => SHOWS.test(f))
+      ? 'Save to see the titles and posters of what you changed.'
+      : !hasTmdb &&
+          collections.some((c) =>
+            c.folders.some((f) => f.sources.some((s) => 'service' in s))
+          )
+        ? hasPosterService(userData)
+          ? 'Add a TMDB key on the Services page to see streaming services here, and to use your poster service for them in Nuvio.'
+          : 'Streaming services show posters here once you add a TMDB key on the Services page. Nuvio doesn’t need one.'
         : 'Drawn smaller than on your TV, so more fits. Continue Watching shows example titles. The arrow keys work like a remote.';
 
   const shelves = homeEntries(home).map((entry) => {

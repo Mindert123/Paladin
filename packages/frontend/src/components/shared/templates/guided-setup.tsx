@@ -45,6 +45,7 @@ import { useSave } from '@/context/save';
 import { useSession } from '@/context/session';
 import { AiFields } from '@/components/shared/ai-fields';
 import { KeyField, verifyWith } from '../key-field';
+import { withAnyLayout, type AnyLayout } from '@/lib/saved-layouts';
 import { LayoutPicker } from '../../menu/nuvio/layout-picker';
 import { LAYOUTS } from '../../menu/nuvio/layouts';
 import { NuvioPreview } from '../../menu/nuvio/preview';
@@ -385,13 +386,15 @@ export function GuidedSetup({
   const [creating, setCreating] = useState(false);
   const [step, setStep] = useState<StepId>(isNew ? 'login' : 'ways');
   const [previewing, setPreviewing] = useState(false);
-  const layout = LAYOUTS.find((l) => l.id === saved?.layout);
+  const layout: AnyLayout | undefined =
+    saved?.mine ?? LAYOUTS.find((l) => l.id === saved?.layout);
   const region = saved?.region;
   const language = saved?.language;
   const home = useMemo(
     () =>
       status && layout && region
-        ? withLayout(userData, layout, region, status.settings, { language })
+        ? withAnyLayout(userData, layout, region, status.settings, { language })
+            .data
         : undefined,
     [language, layout, region, status, userData]
   );
@@ -444,10 +447,17 @@ export function GuidedSetup({
   const at = steps.findIndex((s) => s.id === step);
   const wayTitle = (id: string) => WAYS.find((way) => way.id === id)!.title;
 
-  // Nothing to lose yet, so it can be saved without another look.
-  const first = !hasWork(userData);
+  // Nothing to lose yet, so it can be saved without another look. The accounts
+  // may come from the defaults for new setups.
+  const first = !hasWork({ ...userData, services: [] });
   const finish = async () => {
-    const next = applyAnswers(userData, answers, settings, first);
+    const ready = applyAnswers(userData, answers, settings, first);
+    const next =
+      answers.mine && answers.app === 'nuvio'
+        ? withAnyLayout(ready, answers.mine, answers.region, settings, {
+            language: answers.language,
+          }).data
+        : ready;
     if (first) {
       if (!(await saveFirst(next))) return;
       toast.success('Your setup is saved and ready to install.');
@@ -738,22 +748,30 @@ export function GuidedSetup({
     layout: {
       title: 'What should your home screen look like?',
       description: hasLayout
-        ? 'Optional. A ready-made layout replaces the one you have now.'
+        ? 'Optional. A layout replaces the one you have now.'
         : 'Optional. Pick one to start from, and change it later under Home Layout.',
       body: () => (
         <>
           <LayoutPicker
-            value={answers.layout}
+            value={layout}
             region={answers.region}
-            onChange={({ id }) => set({ layout: id })}
+            onChange={(next) =>
+              set(
+                LAYOUTS.some(({ id }) => id === next.id)
+                  ? { layout: next.id, mine: undefined }
+                  : { mine: next, layout: undefined }
+              )
+            }
             onRegion={(next) => set({ region: next })}
             language={answers.language}
             onLanguage={(next) => set({ language: next })}
+            ai={answers.ai}
+            onAi={(account) => set({ ai: { ...answers.ai, ...account } })}
           >
             <Pick
               group="home-layout"
               selected={!layout}
-              onSelect={() => set({ layout: undefined })}
+              onSelect={() => set({ layout: undefined, mine: undefined })}
               title={hasLayout ? 'Keep what I have' : 'Not now'}
             />
           </LayoutPicker>
@@ -820,7 +838,7 @@ export function GuidedSetup({
           onBack={at > 0 ? () => setStep(steps[at - 1].id) : onBack}
           primary={
             <div className="flex items-center gap-3">
-              {step === 'layout' && layout && (
+              {step === 'layout' && home && (
                 <Button
                   intent="gray-outline"
                   onClick={() => setPreviewing(true)}

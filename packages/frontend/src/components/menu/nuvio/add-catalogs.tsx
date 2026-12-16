@@ -5,7 +5,12 @@ import { Modal } from '@aiostreams/ui/modal';
 import { Select } from '@aiostreams/ui/select';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { SearchIcon } from 'lucide-react';
-import { LuCheck, LuPlus } from 'react-icons/lu';
+import {
+  LuCheck,
+  LuChevronRight,
+  LuPlus,
+  LuWandSparkles,
+} from 'react-icons/lu';
 import { toast } from 'sonner';
 import { useMenu } from '@/context/menu';
 import { useStatus } from '@/context/status';
@@ -14,6 +19,7 @@ import { withCatalogs } from '@/lib/guided-setup';
 import {
   HOME_ROWS,
   HOME_ROWS_PRESET,
+  isOwnRow,
   type HomeRow,
 } from '../../../../../core/src/utils/home-rows';
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
@@ -26,6 +32,7 @@ import {
   onHome,
   showOnHome,
 } from '../addons/_components/sortable-catalog-item';
+import { OwnCatalog } from './own-catalog';
 
 interface Choice {
   /** A row of `HOME_ROWS`, or else a catalog there is already. */
@@ -55,8 +62,12 @@ const groupOf = ({ source }: HomeRow): Group => {
       : source.from === 'rated'
         ? 'rated'
         : 'genre';
-  if (source.from === 'lately') return 'theme';
-  return source.from === 'new' ? 'start' : source.from;
+  if (source.from === 'new') return 'start';
+  return source.from === 'decade' ||
+    source.from === 'service' ||
+    source.from === 'anime'
+    ? source.from
+    : 'theme';
 };
 
 const TYPE_OPTIONS = [
@@ -84,6 +95,9 @@ export function AddCatalogs({
     new Map()
   );
 
+  /** A catalog to make, about what was searched for. */
+  const [making, setMaking] = React.useState<{ about?: string }>();
+
   const groups = React.useMemo(() => {
     const groups = new Map<Group, Choice[]>(
       (Object.keys(GROUPS) as Group[]).map((group) => [group, []])
@@ -99,12 +113,16 @@ export function AddCatalogs({
       showOnHome({ ...c, enabled: true })
     );
     for (const c of nuvioCatalogs({ ...userData, catalogModifications: all }))
-      if (onHome(c) && !isRow(c.id) && !shown.has(catalogKey(c)))
+      if (
+        onHome(c) &&
+        (!isRow(c.id) || isOwnRow(c.id)) &&
+        !shown.has(catalogKey(c))
+      )
         groups.get('mine')!.push({
           key: catalogKey(c),
           name: c.name ?? c.id,
           type: c.overrideType ?? c.type,
-          addon: c.addonName,
+          addon: isOwnRow(c.id) ? 'Made by you' : c.addonName,
         });
 
     const offered = status?.settings.presets.some(
@@ -191,6 +209,11 @@ export function AddCatalogs({
   };
 
   const count = picked.size;
+  const canMake = status?.settings.presets.some(
+    (p) => p.ID === HOME_ROWS_PRESET
+  );
+  if (making)
+    return <OwnCatalog region={region} {...making} onClose={onClose} />;
   return (
     <Modal
       open
@@ -230,7 +253,30 @@ export function AddCatalogs({
           onValueChange={setType}
         />
       </div>
-      <div className="-mx-1 h-[52dvh] space-y-6 overflow-y-auto p-1">
+      {canMake && (
+        <button
+          type="button"
+          onClick={() => setMaking({ about: search.trim() })}
+          className="flex w-full items-center gap-3 rounded-xl border border-gray-700/70 bg-gray-800/40 p-3 text-left outline-none transition-colors hover:border-gray-600 hover:bg-gray-800/70 focus-visible:ring-2 focus-visible:ring-brand-500"
+        >
+          <LuWandSparkles
+            aria-hidden
+            className="h-5 w-5 shrink-0 text-[--brand]"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium text-white">
+              {search.trim()
+                ? `Make a catalog about “${search.trim()}”`
+                : 'Make your own catalog'}
+            </span>
+            <span className="block text-xs text-[--muted]">
+              From an actor, a subject, a genre, years or a public list.
+            </span>
+          </span>
+          <LuChevronRight aria-hidden className="h-4 w-4 text-[--muted]" />
+        </button>
+      )}
+      <div className="-mx-1 h-[45dvh] space-y-6 overflow-y-auto p-1">
         {visible.map(({ group, choices }) => (
           <section key={group} aria-labelledby={`add-${group}`}>
             <h3

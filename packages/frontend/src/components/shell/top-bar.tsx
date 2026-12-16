@@ -1,5 +1,6 @@
 import React from 'react';
 import type { IconType } from 'react-icons';
+import { BiChevronLeft } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
 import { PAGE_WIDTH } from './breakpoints';
 import { NavRow, type NavGroup } from './nav-list';
@@ -79,9 +80,14 @@ export function TopBar({
                   'relative flex items-center gap-1.5 whitespace-nowrap px-3 text-sm transition-colors focus-visible:text-white focus-visible:underline focus-visible:outline-none',
                   here
                     ? 'text-white after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-brand-400'
-                    : 'text-[--muted] hover:text-white'
+                    : 'text-[--muted] hover:text-white',
+                  group.out &&
+                    'mr-3 pr-6 before:absolute before:inset-y-4 before:right-0 before:border-r before:border-[--border]'
                 )}
               >
+                {group.out && (
+                  <BiChevronLeft aria-hidden className="-ml-1 h-4 w-4" />
+                )}
                 {group.label ?? group.items[0].title}
                 {!here && <Mark text={group.items.find((i) => i.mark)?.mark} />}
               </NavRow>

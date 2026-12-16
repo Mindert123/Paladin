@@ -59,6 +59,7 @@ import { mediaInfoProbed } from './0059_media_info_probed.js';
 import { linkedAccountsPlatforms } from './0060_linked_accounts_platforms.js';
 import { accounts } from './0061_accounts.js';
 import { nuvioAccounts } from './0062_nuvio_accounts.js';
+import { homeLayouts } from './0063_home_layouts.js';
 import type { Migration } from './types.js';
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -123,6 +124,7 @@ export const MIGRATIONS: readonly Migration[] = [
   linkedAccountsPlatforms,
   accounts,
   nuvioAccounts,
+  homeLayouts,
 ];
 
 export type { Migration } from './types.js';

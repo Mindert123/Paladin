@@ -9,6 +9,9 @@ import {
   HOME_ROWS_HASH,
   HOME_ROWS_PRESET,
   homeRow,
+  isOwnRow,
+  ownRowEntry,
+  type HomeRow,
 } from '../../../core/src/utils/home-rows';
 import { LANGUAGES } from '../../../core/src/utils/language-list';
 import {
@@ -23,6 +26,7 @@ import {
 } from '../components/menu/addons/_components/catalog-order';
 import {
   onHome,
+  hideFromHome,
   showOnHome,
 } from '../components/menu/addons/_components/sortable-catalog-item';
 import { withHomeLanguage } from './home-language';
@@ -32,7 +36,8 @@ import {
   ownRegion,
   type Layout,
 } from '../components/menu/nuvio/layouts';
-import { AI_SERVICES } from './ai-services';
+import { aiOf, type AiAccount } from './ai-services';
+import type { AnyLayout } from './saved-layouts';
 import { ACCOUNT_CATEGORY, POPULAR_ACCOUNTS } from './services';
 import { addServiceInputs } from './templates/processors';
 import type { TemplateInput } from './templates/types';
@@ -57,11 +62,13 @@ export interface Answers {
   indexer: { url?: string; apiKey?: string };
   subtitles: string[];
   /** Subtitles an AI service translates, when there are none to find. */
-  ai: { on: boolean; baseUrl: string; model: string; key: string };
+  ai: AiAccount & { on: boolean };
   picture: Picture;
   poster: { service: Poster; key: string };
   /** A ready-made home screen, for Nuvio. Left as it is without one. */
   layout?: string;
+  /** Or one of their own. */
+  mine?: AnyLayout;
   region: string;
   /** Of the titles and names on the home screen. */
   language: string;
@@ -469,12 +476,7 @@ export function answersFrom(userData: UserData, settings: Settings): Answers {
         // Was only added to translate from.
         code !== 'en' || !ai?.enabled || !!ai.languages?.includes('English')
     ),
-    ai: {
-      on: !!ai?.enabled,
-      baseUrl: ai?.baseUrl || AI_SERVICES[0].baseUrl,
-      model: ai?.model || AI_SERVICES[0].model,
-      key: userData.subtitleTranslationKey ?? '',
-    },
+    ai: { ...aiOf(userData), on: !!ai?.enabled },
     picture: excluded.includes('1080p')
       ? '720p'
       : excluded.includes('2160p')
@@ -519,7 +521,7 @@ const freeId = (presets: Pick<Preset, 'instanceId'>[]): string => {
  * The addon with rows of titles, set to `rows`, and those rows as catalogs.
  * Nothing when this Paladin has no such addon.
  */
-function withRows(prev: UserData, rows: string[], settings: Settings) {
+export function withRows(prev: UserData, rows: string[], settings: Settings) {
   const addon = presetOf(settings, HOME_ROWS_PRESET);
   if (!addon) return undefined;
   const mine = prev.presets.find((p) => p.type === HOME_ROWS_PRESET);
@@ -533,10 +535,10 @@ function withRows(prev: UserData, rows: string[], settings: Settings) {
   const known = new Map(
     (prev.catalogModifications ?? []).map((m) => [catalogKey(m), m])
   );
-  const listed = rows.flatMap((id): CatalogModification[] => {
-    const row = homeRow(id);
+  const listed = rows.flatMap((entry): CatalogModification[] => {
+    const row = homeRow(entry);
     if (!row) return [];
-    const { name, type } = row;
+    const { id, name, type } = row;
     const catalog = { id: `${instanceId}${HOME_ROWS_HASH}.${id}`, type };
     return [
       known.get(catalogKey(catalog)) ?? {
@@ -562,7 +564,7 @@ function withRows(prev: UserData, rows: string[], settings: Settings) {
 const rowOf = (m: CatalogModification) => m.id.slice(m.id.indexOf('.') + 1);
 
 /** The rows of titles someone has, by the ids of `HOME_ROWS`. */
-const rowsIn = (prev: UserData): string[] => {
+export const rowsIn = (prev: UserData): string[] => {
   const mine = prev.presets.find((p) => p.type === HOME_ROWS_PRESET);
   return mine?.enabled ? (mine.options.rows ?? []) : [];
 };
@@ -581,7 +583,7 @@ export function withCatalogs(
   const home = rows.length
     ? withRows(prev, [...new Set([...rowsIn(prev), ...rows])], settings)
     : undefined;
-  const asked = new Set(rows);
+  const asked = new Set(rows.map((row) => homeRow(row)?.id));
   const fresh = new Map(
     (home?.listed ?? [])
       .filter((m) => asked.has(rowOf(m)))
@@ -630,6 +632,54 @@ export function withCatalogs(
   );
 }
 
+/** Where the rows of titles keep the catalog with this id. */
+const isRowOf = (id: string) => (row: string) =>
+  homeRow(row)?.id === id.slice(id.indexOf('.') + 1);
+
+/** A catalog someone made, with the name it has now. */
+export function ownCatalog(
+  { presets, catalogModifications }: UserData,
+  id: string
+): HomeRow | undefined {
+  const rows: string[] =
+    presets.find((p) => p.type === HOME_ROWS_PRESET)?.options.rows ?? [];
+  const row = homeRow(rows.find(isRowOf(id)) ?? '');
+  const name = catalogModifications?.find((m) => m.id === id)?.name;
+  return row && { ...row, name: name || row.name };
+}
+
+const withOwnRows = (
+  prev: UserData,
+  change: (rows: string[]) => string[]
+): Preset[] =>
+  prev.presets.flatMap((p) => {
+    if (p.type !== HOME_ROWS_PRESET) return [p];
+    const rows = change(p.options.rows ?? []);
+    // It does not work without any.
+    return rows.length ? [{ ...p, options: { ...p.options, rows } }] : [];
+  });
+
+/** Changes what a catalog someone made shows. It stays where it is. */
+export const withOwnCatalog = (
+  prev: UserData,
+  id: string,
+  row: HomeRow
+): UserData => ({
+  ...prev,
+  presets: withOwnRows(prev, (rows) =>
+    rows.map((r) => (isRowOf(id)(r) ? ownRowEntry(row) : r))
+  ),
+  catalogModifications: prev.catalogModifications?.map((m) =>
+    m.id === id ? { ...m, name: row.name } : m
+  ),
+});
+
+export const withoutOwnCatalog = (prev: UserData, id: string): UserData => ({
+  ...prev,
+  presets: withOwnRows(prev, (rows) => rows.filter((r) => !isRowOf(id)(r))),
+  catalogModifications: prev.catalogModifications?.filter((m) => m.id !== id),
+});
+
 /**
  * A ready-made home screen: its collections, and the rows of titles between
  * them. `keep` leaves the collections and rows there were, above the new ones.
@@ -648,14 +698,25 @@ export function withLayout(
   const titles = layout.titles(region);
   const home = withRows(
     prev,
-    [...new Set([...(keep ? rowsIn(prev) : []), ...titles])],
+    // What someone made is nowhere else, so that is never thrown away.
+    [
+      ...new Set([
+        ...(keep ? rowsIn(prev) : []),
+        ...titles,
+        ...rowsIn(prev).filter(isOwnRow),
+      ]),
+    ],
     settings
   );
   if (!home) return withHomeLanguage({ ...prev, nuvioCollections }, language);
   // A row of the layout that was turned off before is meant to show now.
-  const asked = new Set(titles);
+  const asked = new Set(titles.map((title) => homeRow(title)?.id));
   const listed = home.listed.map((m) =>
-    asked.has(rowOf(m)) ? showOnHome({ ...m, enabled: true }) : m
+    asked.has(rowOf(m))
+      ? showOnHome({ ...m, enabled: true })
+      : keep
+        ? m
+        : hideFromHome(m)
   );
   // These list the files in a debrid account by name, which is no home screen.
   const files = new Set(
@@ -806,25 +867,18 @@ export function applyAnswers(
     ...prev,
     services,
     presets,
-    ...(ai
+    ...(ai || a.ai.key.trim() || prev.subtitleTranslation
       ? {
           subtitleTranslation: {
             ...prev.subtitleTranslation,
-            enabled: true,
-            languages: aiLanguages(a, settings),
+            enabled: ai,
+            ...(ai ? { languages: aiLanguages(a, settings) } : {}),
             baseUrl: a.ai.baseUrl,
             model: a.ai.model,
           },
           subtitleTranslationKey: a.ai.key.trim() || undefined,
         }
-      : prev.subtitleTranslation
-        ? {
-            subtitleTranslation: {
-              ...prev.subtitleTranslation,
-              enabled: false,
-            },
-          }
-        : {}),
+      : {}),
     posterService: a.poster.service,
     ...(posterField ? { [posterField]: a.poster.key.trim() } : {}),
     excludedResolutions: [
@@ -851,7 +905,11 @@ export function applyAnswers(
     ],
     ...(fresh
       ? {
-          formatter: { id: 'prism' },
+          // Unless another was chosen as the default for new setups.
+          formatter:
+            !prev.formatter || prev.formatter.id === 'gdrive'
+              ? { id: 'prism' }
+              : prev.formatter,
           seasonEpisodeMatching: {
             ...prev.seasonEpisodeMatching,
             enabled: true,

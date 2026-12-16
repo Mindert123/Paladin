@@ -1,6 +1,10 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { createResponse } from '../../utils/responses.js';
-import { catalogApiRateLimiter } from '../../middlewares/ratelimit.js';
+import {
+  catalogApiRateLimiter,
+  linkedAccountsRateLimiter,
+  stremioCatalogRateLimiter,
+} from '../../middlewares/ratelimit.js';
 import { attachSession, injectAccessKey } from '../../middlewares/auth.js';
 import {
   createLogger,
@@ -13,11 +17,82 @@ import {
   UserRepository,
   mergeConfigs,
   requiresOnlyGenre,
+  HomeRows,
+  makeLayout,
 } from '@aiostreams/core';
+import { z } from 'zod';
 
 const router: Router = Router();
 
 const logger = createLogger('server');
+const OwnCatalog = z.object({ row: z.string().max(4000) });
+
+/** What a catalog that is being made would show. Asked for with every change. */
+router.post(
+  '/own',
+  stremioCatalogRateLimiter,
+  async (req: Request, res: Response) => {
+    const { row } = OwnCatalog.parse(req.body);
+    let data;
+    try {
+      data = await HomeRows.preview(row);
+    } catch (error) {
+      throw new APIError(
+        constants.ErrorCode.BAD_REQUEST,
+        undefined,
+        error instanceof Error ? error.message : undefined
+      );
+    }
+    res.status(200).json(createResponse({ success: true, data }));
+  }
+);
+
+const AiService = z.object({
+  baseUrl: z.url({ protocol: /^https?$/ }),
+  model: z.string().min(1).max(200),
+  apiKey: z.string().max(1000).optional(),
+});
+const Wish = z.object({
+  service: AiService.extend({ backup: AiService.optional() }),
+  wish: z.string().trim().min(1).max(1000),
+  before: z
+    .object({
+      name: z.string().max(100),
+      rows: z.array(z.string().max(4000)).max(50),
+      collections: z
+        .array(
+          z.object({
+            title: z.string().max(100),
+            folders: z.array(z.string().max(50)).max(50),
+          })
+        )
+        .max(20),
+    })
+    .optional(),
+  language: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/),
+  region: z.string().regex(/^[A-Z]{2}$/),
+});
+
+/** A home screen by someone's own AI service. */
+router.post(
+  '/ai-layout',
+  linkedAccountsRateLimiter,
+  async (req: Request, res: Response) => {
+    const { service, ...wish } = Wish.parse(req.body);
+    let data;
+    try {
+      data = await makeLayout(service, wish);
+    } catch (error) {
+      throw new APIError(
+        constants.ErrorCode.BAD_REQUEST,
+        undefined,
+        error instanceof Error ? error.message : undefined
+      );
+    }
+    res.status(200).json(createResponse({ success: true, data }));
+  }
+);
+
 router.use(catalogApiRateLimiter);
 router.use(attachSession);
 

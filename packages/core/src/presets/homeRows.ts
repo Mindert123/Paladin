@@ -1,6 +1,6 @@
 import { Addon, Option, UserData } from '../db/index.js';
 import { appConfig, constants } from '../utils/index.js';
-import { HOME_ROWS, HOME_ROWS_PRESET } from '../utils/home-rows.js';
+import { HOME_ROWS, HOME_ROWS_PRESET, homeRow } from '../utils/home-rows.js';
 import { baseOptions, Preset } from './preset.js';
 
 const ROWS = HOME_ROWS.map(({ id, name, type }) => ({
@@ -54,8 +54,7 @@ export class HomeRowsPreset extends Preset {
     _userData: UserData,
     options: Record<string, any>
   ): Promise<Addon[]> {
-    const known = new Set(ROWS.map((row) => row.value));
-    const rows = (options.rows ?? []).filter((id: string) => known.has(id));
+    const rows = (options.rows ?? []).filter((id: string) => homeRow(id));
     if (!rows.length) throw new Error('Home rows needs at least one row');
     return [
       {

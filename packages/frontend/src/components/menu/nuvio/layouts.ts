@@ -1,4 +1,5 @@
 import type {
+  AiLayout,
   NuvioCollection,
   NuvioFolder,
   NuvioServiceSource,
@@ -94,6 +95,29 @@ export interface Layout {
   /** The collections: the first on top, the others at the bottom. */
   rows: (region: string) => { title: string; folders: NuvioFolder[] }[];
 }
+
+/** One that an AI service made, to use like any other. */
+export interface MadeLayout extends Layout {
+  made: AiLayout;
+}
+
+export const madeLayout = (made: AiLayout): MadeLayout => ({
+  id: 'ai',
+  name: made.name,
+  description: [
+    ...new Set(made.rows.map((row) => homeRow(row)?.name ?? row)),
+  ].join(', '),
+  titles: () => made.rows,
+  rows: () =>
+    made.collections.map(({ title, folders }) => ({
+      title,
+      folders: folders.map((id) => {
+        const service = nuvioService(id);
+        return service ? serviceFolder(service, 'landscape') : themeFolder(id);
+      }),
+    })),
+  made,
+});
 
 /** Home screens to start from. */
 export const LAYOUTS: Layout[] = [

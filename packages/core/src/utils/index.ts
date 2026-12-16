@@ -45,6 +45,7 @@ export * from './nuvio.js';
 export * from './posters.js';
 export * from './nuvio-services.js';
 export * from './home-rows.js';
+export * from './justwatch.js';
 export * from './nuvio-badges.js';
 export * from './xml.js';
 export { config as appConfig } from '../config/index.js';

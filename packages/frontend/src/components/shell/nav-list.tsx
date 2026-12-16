@@ -14,6 +14,8 @@ export interface NavItem {
 
 export interface NavGroup {
   label?: string;
+  /** Leads out of what the other groups are about. */
+  out?: boolean;
   items: NavItem[];
 }
 

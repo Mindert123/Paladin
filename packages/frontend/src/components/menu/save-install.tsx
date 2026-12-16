@@ -795,7 +795,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
     } else {
       toast.success('Your login is ready', {
         description:
-          'Keep your user ID and password somewhere safe: neither can be recovered. Copy the user ID from the Configuration page.',
+          'Keep your user ID and password somewhere safe: neither can be recovered. Copy the user ID from the General page, under Settings.',
         duration: 10_000,
       });
     }

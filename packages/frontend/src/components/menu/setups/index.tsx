@@ -1,4 +1,5 @@
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { MoreVerticalIcon, PlusIcon } from 'lucide-react';
 import type { UserData } from '@aiostreams/core';
@@ -31,6 +32,9 @@ import {
   updateConfigProfile,
   type ConfigProfile,
 } from '@/lib/api';
+import { setupDefaultsQuery } from '@/lib/queries';
+import { withDefaults } from '@/lib/setup-defaults';
+import { SetupDefaults } from './defaults';
 import { messageOf, NameDialog, PasswordDialog, type Naming } from './dialogs';
 
 function SetupCard({
@@ -155,6 +159,10 @@ export function Setups() {
   const [leaving, setLeaving] = React.useState<ConfigProfile | null>(null);
   const [changing, setChanging] = React.useState(false);
   const [guide, setGuide] = React.useState(false);
+  const { data: defaults } = useQuery({
+    ...setupDefaultsQuery,
+    enabled: !!user,
+  });
   const file = React.useRef<HTMLInputElement>(null);
   const next = React.useRef<(() => void) | null>(null);
 
@@ -387,8 +395,11 @@ export function Setups() {
             disabled={busy !== null}
             onClick={() =>
               leave(() =>
-                nameNew('New setup', 'My setup', freshConfig(status), () =>
-                  setGuide(true)
+                nameNew(
+                  'New setup',
+                  'My setup',
+                  withDefaults(freshConfig(status), defaults ?? {}),
+                  () => setGuide(true)
                 )
               )
             }
@@ -399,6 +410,18 @@ export function Setups() {
           </button>
         </li>
       </ul>
+
+      {setups && (
+        <SetupDefaults
+          setups={setups}
+          leave={leave}
+          onChanged={(changed) => {
+            // The page still has it as it was.
+            const here = changed.find((s) => s.uuid === uuid);
+            if (here) void run(here.id, () => open(here));
+          }}
+        />
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-[--border] pt-6 text-sm">
         <div className="flex flex-wrap gap-x-6 gap-y-2">

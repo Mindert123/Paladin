@@ -1,0 +1,193 @@
+import pLimit from 'p-limit';
+import type { HomeRow, OwnFilters } from '../../utils/home-rows.js';
+import {
+  Cache,
+  justWatch,
+  makeRequest,
+  nuvioService,
+  nuvioServiceRegion,
+} from '../../utils/index.js';
+import type { Title } from './index.js';
+
+type Type = HomeRow['type'];
+
+const DAY = 24 * 60 * 60;
+/** How many titles of a list are shown. */
+const MOST = 200;
+const POSTERS = 'https://images.metahub.space/poster/medium/';
+
+interface Listed {
+  imdb_id?: string | null;
+  title?: string;
+  mediatype?: string;
+  release_year?: number | null;
+}
+
+const known = Cache.getInstance<string, Title>('home-titles', 5000);
+/** Cinemeta is asked for each title of a list by itself. */
+const limit = pLimit(20);
+
+/** The titles of a public list on MDBList, in its own order. */
+export async function listedTitles(
+  list: string,
+  type: Type,
+  find: (id: string) => Promise<Title | undefined>
+): Promise<Title[]> {
+  const response = await makeRequest(
+    `https://mdblist.com/lists/${list}/json?limit=1000`,
+    { timeout: 15000, ignoreRecursion: true }
+  );
+  if (!response.ok) throw new Error(`MDBList: HTTP ${response.status}`);
+  const listed = (await response.json()) as Listed[];
+  if (!Array.isArray(listed)) throw new Error('MDBList: unexpected answer');
+  return Promise.all(
+    listed
+      .filter(
+        ({ mediatype, imdb_id }) =>
+          (mediatype === 'show' ? 'series' : 'movie') === type &&
+          imdb_id?.startsWith('tt')
+      )
+      .slice(0, MOST)
+      .map(({ imdb_id, title, release_year }) =>
+        limit(async (): Promise<Title> => {
+          const id = imdb_id!;
+          const before = await known.get(id);
+          if (before) return before;
+          const found = await find(id).catch(() => undefined);
+          if (found) await known.set(id, found, 7 * DAY);
+          // What the list itself has is enough to open it.
+          return (
+            found ?? {
+              ...{ id, type, name: title },
+              poster: `${POSTERS}${id}/img`,
+              releaseInfo: release_year?.toString(),
+            }
+          );
+        })
+      )
+  );
+}
+
+const PACKAGES = `query ($country: Country!) {
+  packages(country: $country, platform: WEB) { packageId shortName }
+}`;
+const TITLES = `query ($country: Country!, $after: String, $filter: TitleFilter, $sort: PopularTitlesSorting!) {
+  popularTitles(country: $country, first: 100, after: $after, filter: $filter, sortBy: $sort) {
+    pageInfo { endCursor hasNextPage }
+    edges { node { content(country: $country, language: "en") {
+      title originalReleaseYear originalReleaseDate shortDescription posterUrl
+      backdrops { backdropUrl } genres { translation(language: "en") }
+      externalIds { imdbId } scoring { imdbScore }
+    } } }
+  }
+}`;
+
+interface Found {
+  popularTitles: {
+    pageInfo: { endCursor: string; hasNextPage: boolean };
+    edges: {
+      node: {
+        content: {
+          title: string;
+          originalReleaseYear?: number | null;
+          originalReleaseDate?: string | null;
+          shortDescription?: string | null;
+          posterUrl?: string | null;
+          backdrops?: { backdropUrl: string }[] | null;
+          genres?: { translation: string }[] | null;
+          externalIds?: { imdbId?: string | null } | null;
+          scoring?: { imdbScore?: number | null } | null;
+        };
+      };
+    }[];
+  };
+}
+
+type Packages = { packages: { packageId: number; shortName: string }[] };
+const codes = Cache.getInstance<string, Packages['packages']>(
+  'justwatch-packages',
+  50
+);
+
+/** What JustWatch calls a service in a country. Its numbers are TMDB's too. */
+async function packagesOf(providers: number[], country: string) {
+  const all = await codes.wrap(
+    async () => (await justWatch<Packages>(PACKAGES, { country })).packages,
+    country,
+    DAY
+  );
+  const found = all.filter((p) => providers.includes(p.packageId));
+  if (!found.length) throw new Error(`the service is not in ${country}`);
+  return found.map((p) => p.shortName);
+}
+
+const image = (path: string | undefined | null, size: string) =>
+  path
+    ? `https://images.justwatch.com${path.replace('{profile}', size).replace('{format}', 'jpg')}`
+    : undefined;
+
+const SORTS = { popular: 'POPULAR', new: 'RELEASE_YEAR', top: 'IMDB_SCORE' };
+
+/** Every title that fits what someone chose. */
+export async function filteredTitles(
+  source: OwnFilters,
+  type: Type
+): Promise<Title[]> {
+  const { sort, about, genre, madeIn, since, until, minRating } = source;
+  const service = nuvioService(source.service);
+  const country = service
+    ? nuvioServiceRegion(service, source.region)
+    : (source.region ?? 'US');
+  // Weeds out a 10 from a handful of votes. There are fewer of what is narrow.
+  const narrow = !!(about || madeIn);
+  const votes = {
+    popular: 0,
+    new: narrow ? 50 : 500,
+    top: narrow ? 1000 : 10000,
+  };
+  const filter = {
+    objectTypes: [type === 'movie' ? 'MOVIE' : 'SHOW'],
+    searchQuery: about,
+    genres: genre && [genre],
+    productionCountries: madeIn && [madeIn],
+    releaseYear:
+      since || until || sort === 'new'
+        ? { min: since, max: until ?? new Date().getFullYear() }
+        : undefined,
+    imdbScore: minRating && { min: minRating },
+    imdbVotes: votes[sort] ? { min: votes[sort] } : undefined,
+    packages: service && (await packagesOf(service.providers, country)),
+  };
+
+  const titles: Title[] = [];
+  let after: string | undefined;
+  // It only sorts by year, so the newest are picked from a whole lot.
+  for (let page = 0; page < (sort === 'new' ? 5 : MOST / 100); page++) {
+    const { popularTitles: found } = await justWatch<Found>(TITLES, {
+      ...{ country, after, filter },
+      sort: SORTS[sort],
+    });
+    for (const { node } of found.edges) {
+      const { content } = node;
+      const id = content.externalIds?.imdbId;
+      if (!id) continue;
+      const date = content.originalReleaseDate;
+      titles.push({
+        ...{ id, type, name: content.title },
+        poster: image(content.posterUrl, 's592'),
+        background: image(content.backdrops?.[0]?.backdropUrl, 's1920'),
+        description: content.shortDescription ?? undefined,
+        releaseInfo: content.originalReleaseYear?.toString(),
+        released: date ? `${date}T00:00:00.000Z` : undefined,
+        imdbRating: content.scoring?.imdbScore?.toFixed(1),
+        genres: content.genres?.map((g) => g.translation),
+      });
+    }
+    if (!found.pageInfo.hasNextPage) break;
+    after = found.pageInfo.endCursor;
+  }
+  if (sort !== 'new') return titles;
+  return titles
+    .sort((a, b) => (b.released ?? '').localeCompare(a.released ?? ''))
+    .slice(0, MOST);
+}

@@ -5,6 +5,8 @@ import {
   listConfigProfiles,
   fetchLinkedAccounts,
   fetchNuvioAccounts,
+  fetchHomeLayouts,
+  fetchSetupDefaults,
   fetchLinkedAccountPlatforms,
   api,
   type LinkedAccount,
@@ -30,6 +32,20 @@ export const statusQuery = queryOptions({
 export const configProfilesQuery = queryOptions({
   queryKey: ['config-profiles'] as const,
   queryFn: listConfigProfiles,
+  staleTime: 30_000,
+  retry: false,
+});
+
+export const setupDefaultsQuery = queryOptions({
+  queryKey: ['setup-defaults'] as const,
+  queryFn: fetchSetupDefaults,
+  staleTime: 30_000,
+  retry: false,
+});
+
+export const homeLayoutsQuery = queryOptions({
+  queryKey: ['home-layouts'] as const,
+  queryFn: fetchHomeLayouts,
   staleTime: 30_000,
   retry: false,
 });

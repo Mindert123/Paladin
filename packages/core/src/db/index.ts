@@ -80,7 +80,12 @@ export {
   type ConfigSessionCredentials,
   type IssuedConfigSession,
 } from './repositories/config-sessions.js';
+export { SetupDefaultsRepository } from './repositories/setup-defaults.js';
 export { LinkedAccountRepository } from './repositories/linked-accounts.js';
+export {
+  HomeLayoutRepository,
+  type SavedHomeLayout,
+} from './repositories/home-layouts.js';
 export {
   JellyfinAddressRepository,
   type JellyfinAddressTarget,

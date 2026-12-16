@@ -6,9 +6,11 @@ import {
   createLogger,
   ExtrasParser,
   homeRow,
+  isOwnRow,
   makeRequest,
   type HomeRow,
 } from '../../utils/index.js';
+import { filteredTitles, listedTitles } from './own-titles.js';
 import { THEMED_TITLES } from './themed-titles.js';
 
 const logger = createLogger('home-rows');
@@ -18,7 +20,7 @@ const PAGE = 100;
 const STEP = 50;
 const RATED = 7.5;
 const HOURS = 60 * 60;
-interface Title extends MetaPreview {
+export interface Title extends MetaPreview {
   released?: string | null;
   popularity?: number | null;
 }
@@ -138,6 +140,10 @@ async function fetchTitles({ id, type, source }: HomeRow): Promise<Title[]> {
         `${appConfig.presets.streamingCatalogs.url[0]}/${config}/catalog/${type}/${source.code}.json`
       );
     }
+    case 'list':
+      return listedTitles(source.list, type, (id) => title(type, id));
+    case 'filters':
+      return filteredTitles(source, type);
     case 'anime': {
       const config = encodeURIComponent(
         JSON.stringify({ cinemeta: 'on', [source.code]: 'on' })
@@ -174,23 +180,27 @@ export function tidy(found: Title[], type: string, now = Date.now()) {
 
 /** Everyone sees the same rows, so they are made once for all. */
 async function contents(row: HomeRow): Promise<MetaPreview[]> {
-  const cached = await cache.get(row.id);
+  // One that someone made can change, and keeps its id.
+  const key = isOwnRow(row.id)
+    ? JSON.stringify([row.type, row.source])
+    : row.id;
+  const cached = await cache.get(key);
   if (cached) return cached;
-  let pending = building.get(row.id);
+  let pending = building.get(key);
   if (!pending) {
     pending = fetchTitles(row)
       .then(async (found) => {
         const metas = tidy(found, row.type);
         if (metas.length)
           await cache.set(
-            row.id,
+            key,
             metas,
             (row.source.from === 'theme' ? 72 : 6) * HOURS
           );
         return metas;
       })
-      .finally(() => building.delete(row.id));
-    building.set(row.id, pending);
+      .finally(() => building.delete(key));
+    building.set(key, pending);
   }
   return pending;
 }
@@ -212,6 +222,18 @@ export const HomeRows = {
       extra: [{ name: 'skip' }],
     })),
   }),
+
+  /** The first titles of a catalog that is being made, and how many there are. */
+  async preview(entry: string) {
+    const row = isOwnRow(entry) ? homeRow(entry) : undefined;
+    const metas = row ? await contents(row) : [];
+    return {
+      total: metas.length,
+      titles: metas.slice(0, 12).map(({ id, name, poster }) => ({
+        ...{ id, name, poster },
+      })),
+    };
+  },
 
   async catalog(ids: string, id: string, extras?: string) {
     const row = rowsOf(ids).find((r) => r.id === id);

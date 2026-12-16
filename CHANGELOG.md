@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.9.0 (2026-12-16)
+
+- **Make your own catalog**, under Add catalogs on the Home Layout page: from a public MDBList list, or by choosing
+  genre, years, rating, country, streaming service or a person. Change or delete it in the settings of the catalog.
+- **Your own layouts.** Save a home screen as a layout, and use it in your other setups.
+- **Have AI make a layout**, if you want one: say what you like to watch, and change the result until it fits. Also in the
+  guided setup. It uses your own AI account.
+- **A second AI key** for translated subtitles and layouts. It takes over while the first is at its limit.
+- **Defaults for new setups** on My setups: take accounts, posters, AI, language, filters and the look of results from a
+  setup you have. New setups start with them, and you can use them in your other setups too.
+- **Tidier navigation.** My setups and Addon manager belong to your account and are always in the same place. The pages of
+  a setup show only while one is open.
+- The preview says you have to save first, instead of showing an error for addons you just added.
+
 ## 1.8.0 (2026-12-16)
 
 - **The home page is a sign-in page**, and nothing else. After signing in, and whenever you open Paladin signed in, you

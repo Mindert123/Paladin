@@ -131,6 +131,53 @@ export function Subtitles() {
               }
               language={languages[0]}
             />
+            <Switch
+              label="Add a second key"
+              help="Free plans have a limit. Once the first reaches it, the second takes over until the first can go on."
+              side="right"
+              value={!!settings.backup}
+              onValueChange={(on) =>
+                setUserData((prev) => ({
+                  ...prev,
+                  subtitleTranslation: {
+                    ...prev.subtitleTranslation,
+                    backup: on
+                      ? {
+                          baseUrl: settings.baseUrl ?? '',
+                          model: settings.model ?? '',
+                        }
+                      : undefined,
+                  },
+                  subtitleTranslationBackupKey: undefined,
+                }))
+              }
+            />
+            {settings.backup && (
+              <>
+                <p className="text-sm text-[--muted]">
+                  This can be a key of another service too, which is the surest
+                  way to get more. Google counts all keys of one project as one,
+                  and some services allow one free account per person.
+                </p>
+                <AiFields
+                  value={{
+                    ...settings.backup,
+                    key: userData.subtitleTranslationBackupKey ?? '',
+                  }}
+                  onChange={({ baseUrl, model, key }) =>
+                    setUserData((prev) => ({
+                      ...prev,
+                      subtitleTranslation: {
+                        ...prev.subtitleTranslation,
+                        backup: { baseUrl, model },
+                      },
+                      subtitleTranslationBackupKey: key || undefined,
+                    }))
+                  }
+                  language={languages[0]}
+                />
+              </>
+            )}
           </SettingsCard>
 
           <SettingsCard title="How it translates">

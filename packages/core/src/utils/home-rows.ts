@@ -14,7 +14,29 @@ export interface HomeRow {
     /** What came out lately and is about this, by its name or description. */
     | { from: 'lately'; about: RegExp }
     /** A streaming service, or anime, by the code its own source uses. */
-    | { from: 'service' | 'anime'; code: string };
+    | { from: 'service' | 'anime'; code: string }
+    /** A public list on MDBList, as `user/name`. */
+    | { from: 'list'; list: string }
+    /** What someone chose to see. */
+    | ({ from: 'filters' } & OwnFilters);
+}
+
+/** What a catalog of one's own is narrowed down to. */
+export interface OwnFilters {
+  sort: 'popular' | 'new' | 'top';
+  /** An actor, a director or a subject. */
+  about?: string;
+  /** One of `OWN_GENRES`. */
+  genre?: string;
+  /** Where it was made, as two letters. */
+  madeIn?: string;
+  since?: number;
+  until?: number;
+  minRating?: number;
+  /** One of `NUVIO_SERVICES`. */
+  service?: string;
+  /** The country whose services count. */
+  region?: string;
 }
 
 const NOUN = { movie: 'movies', series: 'series' } as const;
@@ -160,8 +182,85 @@ export const HOME_ROWS: HomeRow[] = [
   },
 ];
 
+/** The genres to choose from for a catalog of one's own, by JustWatch's code. */
+// prettier-ignore
+export const OWN_GENRES: Record<string, string> = {
+  act: 'Action and adventure', ani: 'Animation', cmy: 'Comedy', crm: 'Crime', doc: 'Documentary', drm: 'Drama',
+  fml: 'Family', fnt: 'Fantasy', hrr: 'Horror', hst: 'History', msc: 'Music and musicals', trl: 'Mystery and thriller',
+  rly: 'Reality TV', rma: 'Romance', scf: 'Science fiction', spt: 'Sport', war: 'War', wsn: 'Western',
+};
+
+const OWN_ID = /^own-[a-z0-9]{1,16}$/;
+const LIST = /^[\w-]{1,80}\/(?:external\/)?[\w-]{1,120}$/;
+
+/** The list behind a link to MDBList. */
+export const listFromLink = (link: string) =>
+  /^(?:https?:\/\/)?(?:www\.)?mdblist\.com\/lists\/([\w-]+\/(?:external\/)?[\w-]+)(?:\/json)?\/?(?:[?#].*)?$/i.exec(
+    link.trim()
+  )?.[1];
+
+/**
+ * A catalog someone made, as it is kept among the rows of the addon: the id it
+ * keeps through every change, and behind the dot all that it is.
+ */
+export function ownRowEntry({ id, name, type, source }: HomeRow): string {
+  const all = new URLSearchParams();
+  for (const [key, value] of Object.entries({ name, type, ...source }))
+    if (value) all.set(key, String(value));
+  const packed = btoa(all.toString()).replace(/\+/g, '-').replace(/\//g, '_');
+  return `${id}.${packed.replace(/=+$/, '')}`;
+}
+
+function ownRow(entry: string): HomeRow | undefined {
+  const [id, packed] = entry.split('.');
+  if (!OWN_ID.test(id) || !packed) return undefined;
+  let all: URLSearchParams;
+  try {
+    all = new URLSearchParams(
+      atob(packed.replace(/-/g, '+').replace(/_/g, '/'))
+    );
+  } catch {
+    return undefined;
+  }
+  const text = (key: string, valid: RegExp) => {
+    const value = all.get(key) ?? '';
+    return valid.test(value) ? value : undefined;
+  };
+  const number = (key: string) =>
+    Number(text(key, /^\d{1,4}(\.\d)?$/)) || undefined;
+  const name = (all.get('name') || 'My catalog').slice(0, 100);
+  const type = all.get('type') === 'series' ? 'series' : 'movie';
+
+  if (all.get('from') === 'list') {
+    const list = text('list', LIST);
+    return list
+      ? { id, name, type, source: { from: 'list', list } }
+      : undefined;
+  }
+  const genre = all.get('genre') ?? '';
+  return {
+    ...{ id, name, type },
+    source: {
+      from: 'filters',
+      sort: (text('sort', /^(new|top)$/) ?? 'popular') as OwnFilters['sort'],
+      about: all.get('about')?.trim().slice(0, 100) || undefined,
+      genre: Object.hasOwn(OWN_GENRES, genre) ? genre : undefined,
+      madeIn: text('madeIn', /^[A-Z]{2}$/),
+      since: number('since'),
+      until: number('until'),
+      minRating: number('minRating'),
+      service: nuvioService(all.get('service') ?? undefined)?.id,
+      region: text('region', /^[A-Z]{2}$/),
+    },
+  };
+}
+
+/** Whether a catalog, or a row, is one that someone made. */
+export const isOwnRow = (id: string) => /(^|\.)own-/.test(id);
+
 const BY_ID = new Map(HOME_ROWS.map((row) => [row.id, row]));
-export const homeRow = (id: string) => BY_ID.get(id);
+/** A row by its id, or one that someone made by its whole entry. */
+export const homeRow = (id: string) => BY_ID.get(id) ?? ownRow(id);
 
 /** The addon that has these rows. */
 export const HOME_ROWS_PRESET = 'home-rows';

@@ -110,7 +110,10 @@ export function useHasTmdb() {
 /** Until the first save there is nothing to ask, so the preview shows blanks. */
 export function useMetas(source: Source | undefined) {
   return useSaved(source?.path ?? '', !!source, (body): PreviewMeta[] =>
-    (body.metas ?? []).slice(0, 24)
+    (body.metas ?? [])
+      // What the saved configuration says of an addon that is not saved yet.
+      .filter((m: PreviewMeta) => m.description !== 'Addon not found')
+      .slice(0, 24)
   );
 }
 

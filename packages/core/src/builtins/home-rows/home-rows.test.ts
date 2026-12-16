@@ -4,7 +4,11 @@ import {
   getSimpleTextHash,
   HOME_ROWS,
   HOME_ROWS_HASH,
+  homeRow,
+  listFromLink,
+  ownRowEntry,
 } from '../../utils/index.js';
+import { readLayout } from './ai-layout.js';
 import { HomeRows, tidy } from './index.js';
 import { THEMED_TITLES } from './themed-titles.js';
 
@@ -48,6 +52,51 @@ describe('home rows', () => {
     );
   });
 
+  it('of your own are in the address whole, and nothing else fits there', () => {
+    const made = {
+      id: 'own-a1',
+      name: 'Één & één ✨',
+      type: 'series',
+      source: {
+        from: 'filters',
+        ...{ sort: 'top', about: 'A, B/C', genre: 'hrr', madeIn: 'NL' },
+        ...{ since: 1980, until: 1989, minRating: 7, service: 'netflix' },
+        region: 'NL',
+      },
+    } as const;
+    const entry = ownRowEntry(made);
+    assert.match(entry, /^[\w.-]+$/);
+    assert.deepEqual(homeRow(entry), made);
+    assert.deepEqual(
+      HomeRows.manifest(`new-series,${entry}`).catalogs.map((c) => c.id),
+      ['new-series', 'own-a1']
+    );
+    const list = (list: string) =>
+      homeRow(
+        ownRowEntry({ ...made, source: { from: 'list', list } } as const)
+      );
+    assert.ok(list('someone/external/12'));
+    for (const bad of ['../x', 'a/../b', 'a/b?c', 'a'])
+      assert.equal(list(bad), undefined, bad);
+    for (const bad of ['own-a1', 'own-a1.%', 'own-A.b', ''])
+      assert.equal(homeRow(bad), undefined, bad);
+  });
+
+  it('come from a link to a list, however it is written', () => {
+    for (const link of [
+      'https://mdblist.com/lists/some-one/my_list',
+      ' mdblist.com/lists/some-one/my_list/json ',
+      'https://www.mdblist.com/lists/some-one/my_list/?sort=rank',
+    ])
+      assert.equal(listFromLink(link), 'some-one/my_list');
+    for (const link of [
+      'https://example.com/mdblist.com/lists/a/b',
+      'https://mdblist.com/lists/a',
+      'https://mdblist.com.evil.com/lists/a/b',
+    ])
+      assert.equal(listFromLink(link), undefined);
+  });
+
   it('only show what is out and can be opened, once', () => {
     const title = (id: string, more = {}) => ({ id, type: 'movie', ...more });
     const found = [
@@ -62,5 +111,31 @@ describe('home rows', () => {
       tidy(found, 'movie', Date.parse('2026-01-01')).map((m) => m.id),
       ['tt1', 'tt5']
     );
+  });
+});
+
+describe('a layout by a model', () => {
+  it('keeps what exists, and nothing else', () => {
+    const { rows, ...layout } = readLayout(
+      `Sure! \`\`\`json
+      {"name": "Noir", "rows": ["popular-movies", "made-up", "popular-movies", 5, "own-a.b",
+        {"name": "Nordic", "type": "series", "genre": "crm", "madeIn": "SE", "service": "nope", "sort": "top", "minRating": 7.5},
+        {"name": "No type"}],
+       "collections": [{"title": "On", "folders": ["netflix", "nowhere", "crime", "netflix"]}, {"title": "Empty", "folders": ["x"]}]}
+      \`\`\` Enjoy!`,
+      'NL'
+    );
+    assert.deepEqual(layout, {
+      name: 'Noir',
+      collections: [{ title: 'On', folders: ['netflix', 'crime'] }],
+    });
+    assert.equal(rows.length, 2);
+    assert.equal(rows[0], 'popular-movies');
+    const own = homeRow(rows[1])!;
+    assert.equal(own.name, 'Nordic');
+    assert.deepEqual(JSON.parse(JSON.stringify(own.source)), {
+      ...{ from: 'filters', sort: 'top', genre: 'crm', madeIn: 'SE' },
+      ...{ minRating: 7.5, region: 'NL' },
+    });
   });
 });

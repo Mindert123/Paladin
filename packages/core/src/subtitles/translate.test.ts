@@ -2,15 +2,19 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Subtitle, UserData } from '../db/schemas.js';
 import {
+  BusyError,
   effortFor,
   errorIn,
   instructions,
   lineReader,
   offerTranslations,
   readTranslation,
+  RefusedError,
   renderTranslation,
   serviceUrl,
   translateLines,
+  translationServiceOf,
+  withBackup,
 } from './translate.js';
 
 const now = async () => undefined;
@@ -89,7 +93,7 @@ describe('translateLines', () => {
     const out = await translateLines(
       async ({ lines }, got) => {
         if (!calls++) {
-          throw Object.assign(new Error('429'), { busy: true, retryAfter: 7 });
+          throw new BusyError('429', 7);
         }
         upper(lines, got);
       },
@@ -233,5 +237,55 @@ describe('renderTranslation', () => {
       renderTranslation(cues, ['A'], 'Busy'),
       '1\n00:00:00,000 --> 00:00:00,500\nA\n\n2\n00:00:01,000 --> 00:00:01,500\n[Busy]\nb\n'
     );
+  });
+});
+
+describe('a second key', () => {
+  const service = {
+    ...{ baseUrl: 'https://one.example', model: 'm', apiKey: 'first' },
+    backup: { baseUrl: 'https://one.example', model: 'm', apiKey: 'second' },
+  };
+
+  it('takes over until the first may be asked again', async () => {
+    const asked: (string | undefined)[] = [];
+    let time = 0;
+    let full = true;
+    const use = () =>
+      withBackup(
+        service,
+        async ({ apiKey }) => {
+          asked.push(apiKey);
+          if (full && apiKey === 'first') throw new BusyError('429', 30);
+          return apiKey;
+        },
+        () => time
+      );
+    assert.equal(await use(), 'second');
+    time = 20_000;
+    assert.equal(await use(), 'second');
+    full = false;
+    time = 31_000;
+    assert.equal(await use(), 'first');
+    assert.deepEqual(asked, ['first', 'second', 'second', 'first']);
+  });
+
+  it('waits for the one that is busy when the other is refused', async () => {
+    const failing = withBackup(service, async ({ apiKey }) => {
+      throw apiKey === 'first'
+        ? new BusyError('429', 5)
+        : new RefusedError('401');
+    });
+    await assert.rejects(failing, (e) => e instanceof BusyError);
+  });
+
+  it('only counts once it is filled in', () => {
+    const backup = { baseUrl: 'https://ai.example/v1', model: 'm' };
+    const data = user({ backup });
+    assert.equal(translationServiceOf(data)?.backup, undefined);
+    data.subtitleTranslationBackupKey = 'k';
+    assert.deepEqual(translationServiceOf(data)?.backup, {
+      ...backup,
+      apiKey: 'k',
+    });
   });
 });

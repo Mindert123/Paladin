@@ -1,16 +1,22 @@
 import React from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import type { NuvioCollection } from '@aiostreams/core';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { Switch } from '@aiostreams/ui/switch';
 import { FiPlus } from 'react-icons/fi';
-import { LuLayoutTemplate, LuPlay } from 'react-icons/lu';
+import { LuBookmarkPlus, LuLayoutTemplate, LuPlay } from 'react-icons/lu';
 import { toast } from 'sonner';
 import { useMenu } from '@/context/menu';
+import { useSession } from '@/context/session';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
-import { MAX_COLLECTIONS, withLayout } from '@/lib/guided-setup';
+import { aiOf } from '@/lib/ai-services';
+import { saveHomeLayout } from '@/lib/api';
+import { MAX_COLLECTIONS } from '@/lib/guided-setup';
 import { withHomeLanguage } from '@/lib/home-language';
+import { homeLayoutsQuery } from '@/lib/queries';
+import { layoutOf, withAnyLayout, type AnyLayout } from '@/lib/saved-layouts';
 import {
   CatalogSettingsCard,
   entryKey,
@@ -19,15 +25,18 @@ import {
   MergedCatalogEditor,
   type MergeRequest,
 } from '../addons/_components/merged-catalogs';
+import { onHome } from '../addons/_components/sortable-catalog-item';
 import { useCatalogList } from '../addons/_components/use-catalog-list';
 import { SettingsCard } from '../../shared/settings-card';
+import { NameDialog } from '../setups/dialogs';
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
 import { AddCatalogs } from './add-catalogs';
 import { CollectionEditor } from './collection-editor';
 import { CollectionRow } from './collection-row';
 import { LanguageSelect, LayoutPicker } from './layout-picker';
-import { newId, ownRegion, type Layout } from './layouts';
+import { newId, ownRegion } from './layouts';
 import { LayoutImport, LocalAddressAlert } from './nuvio-link';
+import { OwnCatalog } from './own-catalog';
 import { NuvioPreview } from './preview';
 
 export function HomeLayout() {
@@ -47,7 +56,12 @@ export function HomeLayout() {
   const [previewing, setPreviewing] = React.useState(false);
   const [picking, setPicking] = React.useState(false);
   const [adding, setAdding] = React.useState(false);
-  const [picked, setPicked] = React.useState<Layout>();
+  const [saving, setSaving] = React.useState(false);
+  const { user } = useSession();
+  const queryClient = useQueryClient();
+  /** The catalog of one's own that is open. */
+  const [own, setOwn] = React.useState<string | null>(null);
+  const [picked, setPicked] = React.useState<AnyLayout>();
 
   const write = (next: NuvioCollection[]) =>
     setUserData((prev) => ({
@@ -81,13 +95,23 @@ export function HomeLayout() {
       },
     });
   };
-  const apply = (layout: Layout, keep: boolean) => {
+  const apply = (layout: AnyLayout, keep: boolean) => {
     if (!status) return;
     const { nuvioCollections, presets, catalogModifications, homeLanguage } =
       userData;
-    setUserData((prev) =>
-      withLayout(prev, layout, region, status.settings, { keep, language })
+    const { mergedCatalogs } = userData;
+    const { data, missing } = withAnyLayout(
+      userData,
+      layout,
+      region,
+      status.settings,
+      { keep, language }
     );
+    setUserData(() => data);
+    if (missing.length)
+      toast.warning(
+        `Left out what comes from ${missing.join(', ')}, as this setup does not have that addon.`
+      );
     setOpenId(null);
     setPicking(false);
     toast.success(`${layout.name} is on your home screen`, {
@@ -97,7 +121,7 @@ export function HomeLayout() {
           setUserData((prev) => ({
             ...prev,
             ...{ nuvioCollections, presets, catalogModifications },
-            homeLanguage,
+            ...{ mergedCatalogs, homeLanguage },
           })),
       },
     });
@@ -127,6 +151,7 @@ export function HomeLayout() {
       <CatalogSettingsCard
         {...list}
         onMerge={setMerging}
+        onEditOwn={setOwn}
         actions={
           <div className="flex flex-wrap gap-2">
             <Button
@@ -135,7 +160,7 @@ export function HomeLayout() {
               leftIcon={<LuLayoutTemplate />}
               onClick={pick}
             >
-              Ready-made layouts
+              Layouts
             </Button>
             <Button
               size="sm"
@@ -160,6 +185,17 @@ export function HomeLayout() {
             >
               Add collection
             </Button>
+            {user && (
+              <Button
+                size="sm"
+                intent="gray-outline"
+                leftIcon={<LuBookmarkPlus />}
+                disabled={!catalogs.some(onHome) && !collections.length}
+                onClick={() => setSaving(true)}
+              >
+                Save as layout
+              </Button>
+            )}
           </div>
         }
         renderCollection={(collection, onMove) => {
@@ -183,14 +219,33 @@ export function HomeLayout() {
           );
         }}
       />
+      {saving && (
+        <NameDialog
+          naming={{
+            title: 'Save as layout',
+            name: 'My layout',
+            action: 'Save layout',
+            help: 'You can pick it under Layouts in every setup you have. One with the same name is replaced.',
+            submit: async (name) => {
+              await saveHomeLayout(name, layoutOf(userData));
+              await queryClient.invalidateQueries(homeLayoutsQuery);
+              toast.success(`${name} is saved as a layout`);
+            },
+          }}
+          onClose={() => setSaving(false)}
+        />
+      )}
+      {own && (
+        <OwnCatalog region={region} edit={own} onClose={() => setOwn(null)} />
+      )}
       {adding && (
         <AddCatalogs region={region} onClose={() => setAdding(false)} />
       )}
       <Modal
         open={picking}
         onOpenChange={setPicking}
-        title="Ready-made layouts"
-        description="Collections, and rows of titles between them. You can change everything afterwards, on this page."
+        title="Layouts"
+        description="A whole home screen at once. You can change everything afterwards, on this page."
         contentClass="max-w-2xl"
         footer={
           <>
@@ -215,12 +270,24 @@ export function HomeLayout() {
       >
         <div className="-mx-1 max-h-[60dvh] overflow-y-auto p-1">
           <LayoutPicker
-            value={picked?.id}
+            value={picked}
             region={region}
             onChange={setPicked}
             onRegion={setRegion}
             language={language}
             onLanguage={setLanguage}
+            ai={aiOf(userData)}
+            onAi={(account) =>
+              setUserData((prev) => ({
+                ...prev,
+                subtitleTranslation: {
+                  ...prev.subtitleTranslation,
+                  baseUrl: account.baseUrl,
+                  model: account.model,
+                },
+                subtitleTranslationKey: account.key || undefined,
+              }))
+            }
           />
         </div>
       </Modal>

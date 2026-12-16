@@ -85,7 +85,7 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
     description: 'Chillio and APIs.',
   },
   configuration: {
-    title: 'Configuration',
+    title: 'General',
     description: 'Name, password, backups and this page itself.',
   },
   advanced: {
@@ -98,8 +98,11 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
   },
 };
 
+/** About whoever is signed in. The others are about the setup that is open. */
+export const ACCOUNT_PAGES: readonly PageId[] = ['setups', 'addon-manager'];
+
 export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
-  { pages: ['setups', 'addon-manager'] },
+  { label: 'Your account', pages: [...ACCOUNT_PAGES] },
   { pages: ['home'] },
   {
     label: 'Sources',
@@ -118,7 +121,7 @@ export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
   },
   { label: 'Install', pages: ['nuvio', 'stremio', 'other-apps'] },
   {
-    label: 'Manage',
+    label: 'Settings',
     pages: ['configuration', 'advanced', 'stats'],
   },
 ];

@@ -18,6 +18,8 @@ import {
   syncApi,
   linkedAccountsApi,
   nuvioAccountsApi,
+  homeLayoutsApi,
+  setupDefaultsApi,
   authApi,
   dashboardApi,
   usenetApi,
@@ -158,6 +160,8 @@ apiRouter.use('/templates', templatesApi);
 apiRouter.use('/sync', syncApiRateLimiter, syncApi);
 apiRouter.use('/linked-accounts', linkedAccountsRateLimiter, linkedAccountsApi);
 apiRouter.use('/nuvio-accounts', nuvioAccountsApi);
+apiRouter.use('/home-layouts', homeLayoutsApi);
+apiRouter.use('/setup-defaults', setupDefaultsApi);
 apiRouter.use('/auth', authApi);
 apiRouter.use('/dashboard', dashboardApi);
 apiRouter.use('/usenet', usenetApi);

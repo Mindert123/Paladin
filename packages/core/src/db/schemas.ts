@@ -741,6 +741,22 @@ export type NuvioServiceSource = z.infer<typeof NuvioServiceSource>;
 export type NuvioFolder = z.infer<typeof NuvioFolder>;
 export type NuvioCollection = z.infer<typeof NuvioCollection>;
 
+/** A home screen by itself, so another setup can have it as well. */
+export const HomeLayoutSchema = z.object({
+  /** From top to bottom, and what the folders and merged catalogs need. */
+  entries: z.array(z.union([NuvioCollection, CatalogModification])).max(1000),
+  merged: z.array(MergedCatalog).max(100),
+  /** Of the addon with rows of titles. */
+  rows: z.array(z.string().max(4000)).max(500),
+  /** The addons the catalogs are of, by the id they had in that setup. */
+  addons: z.record(
+    z.string().max(64),
+    z.object({ type: z.string().max(100), name: z.string().max(200) })
+  ),
+});
+
+export type HomeLayout = z.infer<typeof HomeLayoutSchema>;
+
 export const CacheAndPlaySchema = z
   .object({
     enabled: z.boolean().optional(),
@@ -1288,6 +1304,10 @@ export const UserDataSchema = z.object({
       languages: z.array(Languages).max(5).optional(),
       baseUrl: z.string().optional(),
       model: z.string().max(200).optional(),
+      /** Takes over when the first reached its limit, or fails. */
+      backup: z
+        .object({ baseUrl: z.string(), model: z.string().max(200) })
+        .optional(),
       /** Also for a language that has subtitles of its own. */
       always: z.boolean().optional(),
       /** How many subtitles to translate from, per language. */
@@ -1299,6 +1319,7 @@ export const UserDataSchema = z.object({
     })
     .optional(),
   subtitleTranslationKey: z.string().optional(),
+  subtitleTranslationBackupKey: z.string().optional(),
   externalDownloads: z.boolean().optional(),
   cacheAndPlay: CacheAndPlaySchema.optional(),
 

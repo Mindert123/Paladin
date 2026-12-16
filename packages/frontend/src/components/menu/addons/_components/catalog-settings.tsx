@@ -67,6 +67,7 @@ import {
   nuvioCatalogs,
   type HomeEntry,
 } from '../../../../../../core/src/utils/nuvio';
+import { isOwnRow } from '../../../../../../core/src/utils/home-rows';
 import { useStatus } from '@/context/status';
 import { useAudiences } from '@/hooks/variants';
 import type { Toggle } from '@/lib/audiences';
@@ -124,6 +125,7 @@ export function CatalogSettingsCard({
   newCatalogs,
   upstreamKeys,
   onMerge,
+  onEditOwn,
 }: {
   /** Above the list. */
   actions: React.ReactNode;
@@ -132,6 +134,8 @@ export function CatalogSettingsCard({
     onMove: (to: 'top' | 'bottom') => void
   ) => React.ReactNode;
   onMerge: (request: MergeRequest) => void;
+  /** Opens a catalog someone made. Has to stay the same, as the rows are memoised. */
+  onEditOwn: (id: string) => void;
   loading: boolean;
   fetchCatalogsData: (hideToast?: boolean) => void | Promise<void>;
   /** Catalogs the last refresh found that the saved list lacked. */
@@ -514,9 +518,10 @@ export function CatalogSettingsCard({
   const mergeable = visibleCatalogs.filter(
     (c) => !isMerged(c) && selected.has(catalogKey(c))
   );
-  const editMerged = useCallback(
-    (id: string) => onMerge({ kind: 'edit', id }),
-    [onMerge]
+  const edit = useCallback(
+    (id: string) =>
+      isOwnRow(id) ? onEditOwn(id) : onMerge({ kind: 'edit', id }),
+    [onEditOwn, onMerge]
   );
 
   const addonChoices = addonOptions.filter((o) => o.value !== 'aiostreams');
@@ -791,7 +796,7 @@ export function CatalogSettingsCard({
                         onUpdate={updateCatalog}
                         onMove={moveCatalog}
                         onToggleEnabled={toggleCatalog}
-                        onEditMerged={editMerged}
+                        onEdit={edit}
                         audienceSummary={who.summary(catalogToggle(catalog))}
                         onAudiences={who.available ? openAudiences : undefined}
                       />
