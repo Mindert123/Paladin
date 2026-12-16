@@ -1,5 +1,6 @@
 import { APIError, ErrorCode } from '../utils/constants.js';
 import { aiomanagerPlatform } from './platforms/aiomanager.js';
+import { nuvioPlatform } from './platforms/nuvio.js';
 import { stremioPlatform } from './platforms/stremio.js';
 import type {
   LinkedAccountPlatform,
@@ -8,6 +9,7 @@ import type {
 } from './types.js';
 
 const PLATFORMS: Record<LinkedAccountPlatformId, LinkedAccountPlatform> = {
+  nuvio: nuvioPlatform,
   stremio: stremioPlatform,
   aiomanager: aiomanagerPlatform,
 };

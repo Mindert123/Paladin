@@ -27,7 +27,18 @@ const UpdateSchema = z.object({
   label: z.string().max(64).optional(),
   autoPush: z.boolean().optional(),
   manifestUrls: ManifestUrls.optional(),
+  nuvio: z
+    .object({
+      profiles: z.array(z.number().int().min(1).max(20)).max(20),
+      layout: z.boolean(),
+      order: z.enum(['paladin', 'nuvio']),
+    })
+    .optional(),
 });
+
+const PushSchema = z
+  .object({ replaceCollections: z.boolean().optional() })
+  .default({});
 
 const ProbeSchema = z.object({
   platform: z.string().min(1),
@@ -145,9 +156,16 @@ router.delete(
   })
 );
 
+router.get(
+  '/:id/profiles',
+  handle(async (req, uuid) => LinkedAccountService.profiles(uuid, id(req)))
+);
+
 router.post(
   '/:id/push',
-  handle(async (req, uuid) => LinkedAccountService.push(uuid, id(req)))
+  handle(async (req, uuid) =>
+    LinkedAccountService.push(uuid, id(req), parse(PushSchema, req.body))
+  )
 );
 
 router.post(

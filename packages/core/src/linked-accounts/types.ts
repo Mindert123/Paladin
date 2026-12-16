@@ -1,4 +1,8 @@
-export const LINKED_ACCOUNT_PLATFORMS = ['stremio', 'aiomanager'] as const;
+export const LINKED_ACCOUNT_PLATFORMS = [
+  'stremio',
+  'aiomanager',
+  'nuvio',
+] as const;
 export type LinkedAccountPlatformId = (typeof LINKED_ACCOUNT_PLATFORMS)[number];
 
 export type LinkedAccountStatus = 'ok' | 'error' | 'expired';
@@ -12,6 +16,31 @@ export interface LinkedAccountConfig {
    */
   mintedSession?: boolean;
   manifestUrls: string[];
+  /** Nuvio only. */
+  nuvio?: NuvioPushSettings;
+}
+
+export interface NuvioPushSettings {
+  /** Which of the account's profiles to push to. */
+  profiles: number[];
+  /** Whether the collections of the Home Layout page go along. */
+  layout: boolean;
+  /** Whose order the home rows get: Paladin's, or as they are in Nuvio. */
+  order: 'paladin' | 'nuvio';
+  /** The collections ever pushed, so one deleted here also goes there. */
+  collectionIds?: string[];
+}
+
+/** A profile of a Nuvio account, to choose from. */
+export interface NuvioProfile {
+  id: number;
+  name: string;
+  color?: string;
+  avatar?: string;
+  /** Opens with a PIN. */
+  locked: boolean;
+  /** The profile its addons come from: itself, or the first one. */
+  addonsFrom: number;
 }
 
 export interface LinkedAccount {
@@ -69,6 +98,8 @@ export type LinkedAccountPlatformKind = 'client' | 'manager';
 /** A manifest URL together with the manifest the service already fetched for it. */
 export interface ResolvedManifest {
   url: string;
+  /** Where this server reads it, see `OwnManifestUrl`. */
+  fetchUrl: string;
   manifest: Record<string, unknown>;
 }
 
@@ -111,6 +142,16 @@ export interface PlatformDescriptor {
   probeOn?: string;
 }
 
+export interface PushContext {
+  /** Stores a renewed sign-in or changed settings on the account. */
+  save(patch: {
+    credentials?: Record<string, string>;
+    config?: LinkedAccountConfig;
+  }): Promise<unknown>;
+  /** Nuvio only, and only this once: drop collections that are not ours. */
+  replaceCollections?: boolean;
+}
+
 export interface LinkedAccountPlatform extends PlatformDescriptor {
   /** Reachability and capability check, run before and during linking. */
   probe(input: { instanceUrl?: string }): Promise<ProbeResult>;
@@ -119,8 +160,14 @@ export interface LinkedAccountPlatform extends PlatformDescriptor {
   /** Idempotently ensures each manifest is installed and current. */
   push(
     account: ResolvedLinkedAccount,
-    manifests: ResolvedManifest[]
+    manifests: ResolvedManifest[],
+    context: PushContext
   ): Promise<PushResult>;
+  /** For an account that holds several people's profiles. */
+  profiles?(
+    account: ResolvedLinkedAccount,
+    save: PushContext['save']
+  ): Promise<NuvioProfile[]>;
   /** Withdraws the stored credential on unlink, where the platform allows it. */
   revoke?(account: ResolvedLinkedAccount): Promise<void>;
 }

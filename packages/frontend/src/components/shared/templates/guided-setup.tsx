@@ -1,11 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import {
-  CheckIcon,
-  MinusIcon,
-  PlusIcon,
-  ShieldAlertIcon,
-  UsersIcon,
-} from 'lucide-react';
+import { MinusIcon, PlusIcon, ShieldAlertIcon, UsersIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { StatusResponse, UserData } from '@aiostreams/core';
 import { Alert } from '@aiostreams/ui/alert';
@@ -34,6 +28,7 @@ import {
 } from '@/lib/guided-setup';
 import type { ServiceId } from '../../../../../core/src/utils/constants';
 import MarkdownLite from '../markdown-lite';
+import { Pick } from '../pick';
 import { ServiceLogo } from '../service-logo';
 import TemplateOption from '../template-option';
 import { SetupFooter, SetupShell } from './setup-shell';
@@ -79,70 +74,6 @@ function ProsCons({ pros, cons }: Notes) {
       {list(pros, true)}
       {list(cons, false)}
     </div>
-  );
-}
-
-/** A card that is a checkbox, or a radio button when it has a group. */
-function Pick({
-  selected,
-  onSelect,
-  group,
-  icon,
-  title,
-  tag,
-  children,
-}: {
-  selected: boolean;
-  onSelect: () => void;
-  group?: string;
-  icon?: ReactNode;
-  title: string;
-  tag?: string;
-  children?: ReactNode;
-}) {
-  return (
-    <label
-      className={cn(
-        'relative flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors',
-        'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500',
-        selected
-          ? 'border-brand-500/70 bg-brand-500/10'
-          : 'border-gray-700/70 bg-gray-800/40 hover:border-gray-600 hover:bg-gray-800/70'
-      )}
-    >
-      <input
-        type={group ? 'radio' : 'checkbox'}
-        name={group}
-        checked={selected}
-        onChange={onSelect}
-        aria-label={title}
-        className="sr-only"
-      />
-      <span
-        aria-hidden
-        className={cn(
-          'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border transition-colors',
-          group ? 'rounded-full' : 'rounded',
-          selected
-            ? 'border-brand-500 bg-brand-500 text-gray-950'
-            : 'border-gray-600'
-        )}
-      >
-        {selected && <CheckIcon className="h-3.5 w-3.5" />}
-      </span>
-      {icon}
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-white">{title}</span>
-          {tag && (
-            <span className="rounded bg-brand-500/20 px-1.5 py-1 text-[11px] font-medium leading-none text-[--brand]">
-              {tag}
-            </span>
-          )}
-        </div>
-        {children}
-      </div>
-    </label>
   );
 }
 

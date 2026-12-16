@@ -1,0 +1,358 @@
+import { config as appConfig } from '../../config/index.js';
+import { APIError, ErrorCode } from '../../utils/constants.js';
+import { createLogger } from '../../logging/logger.js';
+import { requestJson, unexpectedResponse } from '../http.js';
+import {
+  homeItems,
+  mergeAddons,
+  mergeCollections,
+  mergeHomeOrder,
+  type NuvioAddonRow,
+  type NuvioCollectionJson,
+  type NuvioHomeItem,
+} from '../nuvio-merge.js';
+import type {
+  ConnectResult,
+  LinkedAccountPlatform,
+  NuvioProfile,
+  PushContext,
+  PushOutcome,
+  PushResult,
+  ResolvedLinkedAccount,
+  ResolvedManifest,
+} from '../types.js';
+
+/** Nuvio's documented API: https://nuvio.tv/docs/server-api */
+
+const logger = createLogger('linked-accounts');
+
+// Nuvio's apps share the order of the home rows under this name. It is the one
+// thing here their documentation leaves out; the rest of the call is in it.
+const HOME_PLATFORM = 'home_catalog_shared';
+
+interface RemoteProfile {
+  profile_index: number;
+  name: string;
+  avatar_color_hex?: string | null;
+  uses_primary_addons?: boolean;
+  avatar_id?: string | null;
+  avatar_url?: string | null;
+  pin_enabled?: boolean;
+}
+
+interface Session {
+  access_token?: string;
+  refresh_token?: string;
+  expires_in?: number;
+  user?: { email?: string };
+}
+
+const baseUrl = () => appConfig.linkedAccounts.nuvioUrl.replace(/\/+$/, '');
+
+const failed = (message: string, status = 502) =>
+  new APIError(
+    status === 401 ? ErrorCode.UNAUTHORIZED : ErrorCode.BAD_REQUEST,
+    status,
+    message
+  );
+
+const expired = () =>
+  failed('Your Nuvio sign-in has expired. Sign in again.', 401);
+
+async function request<T>(
+  path: string,
+  body?: Record<string, unknown>,
+  token?: string
+) {
+  const response = await requestJson<T & { msg?: string; message?: string }>(
+    `${baseUrl()}${path}`,
+    {
+      method: body ? 'POST' : 'GET',
+      body,
+      headers: {
+        apikey: appConfig.linkedAccounts.nuvioKey,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    }
+  );
+  if (response.redirected) {
+    throw failed(unexpectedResponse('Nuvio', response));
+  }
+  return response;
+}
+
+const rejected = (response: Awaited<ReturnType<typeof request>>) =>
+  failed(
+    `Nuvio did not accept that: ${response.json?.msg ?? response.json?.message ?? `HTTP ${response.status}`}`,
+    response.status < 500 ? 400 : 502
+  );
+
+function credentialsOf(session: Session | null): Record<string, string> {
+  if (!session?.access_token || !session.refresh_token) {
+    throw failed('Nuvio did not return a sign-in.');
+  }
+  return {
+    accessToken: session.access_token,
+    refreshToken: session.refresh_token,
+    expiresAt: String(Date.now() + (session.expires_in ?? 3600) * 1000),
+  };
+}
+
+type Save = PushContext['save'];
+
+async function refresh(account: ResolvedLinkedAccount, save: Save) {
+  const response = await request<Session>(
+    '/auth/v1/token?grant_type=refresh_token',
+    { refresh_token: account.credentials.refreshToken }
+  );
+  if (response.status >= 500) throw rejected(response);
+  if (response.status >= 400) throw expired();
+  account.credentials = credentialsOf(response.json);
+  // At once: the old token is spent, so losing this one ends the session.
+  await save({ credentials: account.credentials });
+}
+
+/** A call on behalf of the account, with a sign-in that is still valid. */
+async function call<T>(
+  account: ResolvedLinkedAccount,
+  save: Save,
+  path: string,
+  body?: Record<string, unknown>
+): Promise<T | null> {
+  if (Number(account.credentials.expiresAt) < Date.now() + 60_000) {
+    await refresh(account, save);
+  }
+  const send = () => request<T>(path, body, account.credentials.accessToken);
+  let response = await send();
+  if (response.status === 401) {
+    await refresh(account, save);
+    response = await send();
+    if (response.status === 401) throw expired();
+  }
+  if (response.status >= 400) throw rejected(response);
+  return response.json;
+}
+
+/** Everything read here is written back whole, so never guess at an answer. */
+function rowsOf<T>(value: unknown): T[] {
+  if (!Array.isArray(value)) {
+    throw failed('Nuvio sent something unexpected, so nothing was changed.');
+  }
+  return value;
+}
+
+async function remoteProfiles(account: ResolvedLinkedAccount, save: Save) {
+  const rows = rowsOf<RemoteProfile>(
+    await call(account, save, '/rest/v1/rpc/sync_pull_profiles', {})
+  );
+  // Nobody has made one yet, but the first one always exists.
+  return rows.length
+    ? rows.sort((a, b) => a.profile_index - b.profile_index)
+    : [{ profile_index: 1, name: 'Profile 1' }];
+}
+
+/** Profiles can share the addons of the first one, and then have none. */
+const addonsFrom = (profile: RemoteProfile) =>
+  profile.uses_primary_addons ? 1 : profile.profile_index;
+
+/** The collections a manifest's own configuration makes, as Nuvio takes them. */
+async function layoutOf(
+  manifest: ResolvedManifest
+): Promise<NuvioCollectionJson[]> {
+  const response = await requestJson(
+    manifest.fetchUrl.replace('/manifest.json', '/nuvio/collections.json')
+  );
+  if (response.status >= 400 || !Array.isArray(response.json)) {
+    throw failed('Could not read your home layout.');
+  }
+  return response.json;
+}
+
+export const nuvioPlatform: LinkedAccountPlatform = {
+  id: 'nuvio',
+  name: 'Nuvio',
+  kind: 'client',
+  description:
+    'Puts Paladin and your home layout on the Nuvio profiles you pick.',
+  authMethods: [
+    {
+      id: 'login',
+      label: 'Email and password',
+      fields: [
+        { key: 'email', label: 'Email', type: 'email' },
+        {
+          key: 'password',
+          label: 'Password',
+          type: 'password',
+          help: 'Used once to sign in and not stored. Paladin keeps the sign-in Nuvio returns, which gives access to your account until you disconnect.',
+        },
+      ],
+    },
+  ],
+
+  async probe() {
+    return { ok: true };
+  },
+
+  async connect(input): Promise<ConnectResult> {
+    const email = String(input.email ?? '').trim();
+    const password = String(input.password ?? '');
+    if (!email || !password) {
+      throw new APIError(
+        ErrorCode.MISSING_REQUIRED_FIELDS,
+        400,
+        'An email and password are both required.'
+      );
+    }
+    const response = await request<Session>(
+      '/auth/v1/token?grant_type=password',
+      { email, password }
+    );
+    if (response.status >= 400) throw rejected(response);
+    const identity = response.json?.user?.email ?? email;
+    return {
+      credentials: credentialsOf(response.json),
+      config: {
+        mintedSession: true,
+        nuvio: { profiles: [], layout: true, order: 'paladin' },
+      },
+      identity,
+      label: `Nuvio (${identity})`,
+    };
+  },
+
+  async revoke(account): Promise<void> {
+    // Without a scope this signs the user out on their own devices too.
+    await call(account, async () => {}, '/auth/v1/logout?scope=local', {});
+  },
+
+  async profiles(account, save): Promise<NuvioProfile[]> {
+    const profiles = await remoteProfiles(account, save);
+    const catalog = profiles.some((p) => p.avatar_id && !p.avatar_url)
+      ? await call<{ id: string; storage_path: string }[]>(
+          account,
+          save,
+          '/rest/v1/rpc/get_avatar_catalog',
+          {}
+        ).catch(() => null)
+      : null;
+    return profiles.map((profile) => {
+      const path = catalog?.find(
+        (a) => a.id === profile.avatar_id
+      )?.storage_path;
+      return {
+        id: profile.profile_index,
+        name: profile.name,
+        color: profile.avatar_color_hex ?? undefined,
+        avatar:
+          profile.avatar_url ||
+          (path &&
+            new URL(path, `${baseUrl()}/storage/v1/object/public/avatars/`)
+              .href) ||
+          undefined,
+        locked: !!profile.pin_enabled,
+        addonsFrom: addonsFrom(profile),
+      };
+    });
+  },
+
+  async push(
+    account,
+    manifests,
+    { save, replaceCollections }
+  ): Promise<PushResult> {
+    const settings = account.config.nuvio;
+    const profiles = (await remoteProfiles(account, save)).filter((profile) =>
+      settings?.profiles.includes(profile.profile_index)
+    );
+    if (!settings || !profiles.length) {
+      throw failed('Pick a Nuvio profile first.', 400);
+    }
+    const rpc = <T>(name: string, body: Record<string, unknown>) =>
+      call<T>(account, save, `/rest/v1/rpc/${name}`, body);
+
+    // Read first, so nothing is half done when this fails.
+    // ponytail: with several variants linked, the first one's layout counts.
+    const mine = settings.layout ? await layoutOf(manifests[0]) : null;
+
+    let outcomes: PushOutcome[] = [];
+    for (const id of new Set(profiles.map(addonsFrom))) {
+      const rows = rowsOf<NuvioAddonRow>(
+        await call(
+          account,
+          save,
+          `/rest/v1/addons?select=*&profile_id=eq.${id}&order=sort_order`
+        )
+      );
+      const merged = mergeAddons(
+        rows,
+        manifests.map(({ url, manifest }) => ({
+          url,
+          name: String(manifest.name),
+        }))
+      );
+      await rpc('sync_push_addons', {
+        p_profile_id: id,
+        p_addons: merged.addons,
+      });
+      outcomes = merged.outcomes;
+    }
+
+    if (mine) {
+      const pushed = settings.collectionIds ?? [];
+      const own = new Set([...pushed, ...mine.map(({ id }) => id)]);
+      const addonIds = new Set(manifests.map((m) => String(m.manifest.id)));
+      const items = homeItems(mine, manifests);
+
+      for (const { profile_index: p_profile_id } of profiles) {
+        const [current] = rowsOf<{ collections_json?: unknown }>(
+          await rpc('sync_pull_collections', { p_profile_id })
+        );
+        const existing = rowsOf<NuvioCollectionJson>(
+          current?.collections_json ?? []
+        );
+        // An empty layout has nothing to replace theirs with.
+        const replace = !!replaceCollections && mine.length > 0;
+        const next = replace ? mine : mergeCollections(existing, mine, pushed);
+        if (next.length || existing.length) {
+          await rpc('sync_push_collections', {
+            p_profile_id,
+            p_collections_json: next,
+          });
+        }
+        if (settings.order !== 'paladin') continue;
+
+        const target = { p_profile_id, p_platform: HOME_PLATFORM };
+        const [home] = rowsOf<{ settings_json?: Record<string, unknown> }>(
+          await rpc('sync_pull_home_catalog_settings', target)
+        );
+        await rpc('sync_push_home_catalog_settings', {
+          ...target,
+          p_settings_json: {
+            ...home?.settings_json,
+            items: mergeHomeOrder(
+              rowsOf<NuvioHomeItem>(home?.settings_json?.items ?? []),
+              items,
+              (item) =>
+                item.is_collection
+                  ? replace || own.has(item.collection_id ?? '')
+                  : addonIds.has(item.addon_id)
+            ),
+          },
+        });
+      }
+      await save({
+        config: {
+          ...account.config,
+          // All of them: a profile skipped for a while may still have one.
+          nuvio: { ...settings, collectionIds: [...own] },
+        },
+      });
+    }
+    logger.info(
+      { profiles: profiles.length, layout: settings.layout },
+      'pushed to nuvio'
+    );
+    return { outcomes };
+  },
+};

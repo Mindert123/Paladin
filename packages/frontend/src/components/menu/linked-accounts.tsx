@@ -47,7 +47,7 @@ import {
   type Credentials,
 } from '@/lib/api';
 
-function relativeTime(timestamp?: number): string {
+export function relativeTime(timestamp?: number): string {
   if (!timestamp) return 'never';
   const seconds = Math.round((Date.now() - timestamp) / 1000);
   if (seconds < 60) return 'just now';
@@ -86,6 +86,11 @@ function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
+const useOtherPlatforms = (credentials: Credentials | null) =>
+  (useQuery(linkedAccountPlatformsQuery(credentials)).data ?? []).filter(
+    (platform) => platform.id !== 'nuvio'
+  );
+
 interface LinkedAccountsSectionProps {
   /** The manifest URL currently shown in the install card. */
   manifestUrl: string;
@@ -108,12 +113,10 @@ export function LinkedAccountsSection({
   const credentials = uuid ? { uuid, password } : null;
 
   const queryClient = useQueryClient();
-  const { data: accounts, isPending } = useQuery(
-    linkedAccountsQuery(credentials)
-  );
-  const { data: platforms = [] } = useQuery(
-    linkedAccountPlatformsQuery(credentials)
-  );
+  const { data, isPending } = useQuery(linkedAccountsQuery(credentials));
+  // Nuvio has its own page, where the profiles are picked.
+  const accounts = data?.filter((account) => account.platform !== 'nuvio');
+  const platforms = useOtherPlatforms(credentials);
   const platformOf = (id: string) =>
     platforms.find((entry) => entry.id === id) ?? null;
   const [busyId, setBusyId] = React.useState<string | null>(null);
@@ -141,7 +144,7 @@ export function LinkedAccountsSection({
   const hasAccounts = (accounts?.length ?? 0) > 0;
   const maxAccounts = status?.settings?.limits?.maxLinkedAccounts;
   const atLimit =
-    maxAccounts !== undefined && (accounts?.length ?? 0) >= maxAccounts;
+    maxAccounts !== undefined && (data?.length ?? 0) >= maxAccounts;
 
   return (
     <div id="linked-accounts">
@@ -344,9 +347,7 @@ function LinkAccountModal({
   manifestUrl,
   onLinked,
 }: LinkAccountModalProps) {
-  const { data: platforms = [] } = useQuery(
-    linkedAccountPlatformsQuery(credentials)
-  );
+  const platforms = useOtherPlatforms(credentials);
   const [platformId, setPlatformId] = React.useState<string | null>(null);
   const platform =
     platforms.find((entry) => entry.id === platformId) ?? platforms[0] ?? null;

@@ -14,6 +14,7 @@ The first version of Paladin as a project of its own, based on AIOStreams 2.39.2
 - **Guided setup**: a few questions for new users about accounts, addons, subtitles and picture quality, with the
   benefits and downsides of each choice, and a warning that plain torrents show your IP address. Plain torrents stay off
   unless you pick them.
-- **Nuvio**: one page to install the addon, the layout and the badges.
+- **Nuvio**: one page to install the addon, the layout and the badges. Sign in to your Nuvio account to push the addon,
+  your home layout and the order of the rows to the profiles you pick, and again after you save a change.
 - Removed: the Jellyfin and Profiles pages (the Jellyfin server is off by default), the AIOStreams app, its documentation
   site, update checks and community site, and the Seanime and Aniyomi extensions.

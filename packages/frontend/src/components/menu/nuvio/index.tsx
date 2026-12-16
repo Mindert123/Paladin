@@ -4,6 +4,7 @@ import { Button, IconButton } from '@aiostreams/ui/button';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { FiChevronDown, FiChevronUp, FiPlus } from 'react-icons/fi';
 import { LuPlay } from 'react-icons/lu';
+import { useMenu } from '@/context/menu';
 import { useUserData } from '@/context/userData';
 import { useAddonsSections } from '../addons';
 import { SettingsCard } from '../../shared/settings-card';
@@ -65,6 +66,7 @@ function RowHead({
 }
 
 export function HomeLayout() {
+  const { setPage } = useMenu();
   const { userData, setUserData } = useUserData();
   // Keeps the catalog list current, as the Catalogs page does.
   useAddonsSections({ catalogsShown: true });
@@ -191,7 +193,15 @@ export function HomeLayout() {
           </Button>
         </div>
       </SettingsCard>
-      <SettingsCard title="Put it in Nuvio">
+      <SettingsCard
+        title="Put it in Nuvio"
+        description="Push it to your profiles from the Install page, or import it by hand."
+        action={
+          <Button size="sm" intent="white" onClick={() => setPage('nuvio')}>
+            Push to Nuvio
+          </Button>
+        }
+      >
         <LocalAddressAlert />
         <LayoutImport ready={collections.length > 0} />
       </SettingsCard>

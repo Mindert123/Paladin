@@ -48,6 +48,7 @@ function parseConfig(value: string): LinkedAccountConfig {
       manifestUrls: Array.isArray(parsed.manifestUrls)
         ? parsed.manifestUrls
         : [],
+      nuvio: parsed.nuvio,
     };
   } catch {
     return { manifestUrls: [] };
@@ -113,12 +114,6 @@ export class LinkedAccountRepository {
     return { ...toAccount(row), credentials: JSON.parse(decrypted.data) };
   }
 
-  static async countForUser(uuid: string): Promise<number> {
-    return getDb().count(
-      sql`SELECT COUNT(*) FROM linked_accounts WHERE uuid = ${uuid}`
-    );
-  }
-
   static async create(input: {
     uuid: string;
     platform: LinkedAccountPlatformId;
@@ -175,6 +170,10 @@ export class LinkedAccountRepository {
       const encrypted = encryptString(JSON.stringify(patch.credentials));
       if (!encrypted.success) throw new APIError(ErrorCode.ENCRYPTION_ERROR);
       sets.push(sql`credentials = ${encrypted.data}`);
+      // These are fresh.
+      sets.push(
+        sql`last_status = CASE WHEN last_status = 'expired' THEN NULL ELSE last_status END`
+      );
     }
 
     let assignments = sets[0];

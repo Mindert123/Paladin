@@ -24,7 +24,7 @@ export function LocalAddressAlert() {
   return (
     <Alert
       intent="warning"
-      description="These links only work on this computer. A TV or phone can’t open them."
+      description="Paladin runs at an address that only works on this computer. A TV or phone can’t open it."
     />
   );
 }

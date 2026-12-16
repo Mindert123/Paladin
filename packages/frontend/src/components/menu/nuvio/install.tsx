@@ -12,6 +12,7 @@ import {
   LayoutImport,
   LocalAddressAlert,
 } from './nuvio-link';
+import { NuvioPush } from './push';
 
 /** Everything Nuvio takes from this configuration, in the order it needs it. */
 export function NuvioInstall({ manifestUrl, variantSelector }: InstallProps) {
@@ -27,10 +28,12 @@ export function NuvioInstall({ manifestUrl, variantSelector }: InstallProps) {
   return (
     <div className="space-y-6">
       <LocalAddressAlert />
+      <NuvioPush manifestUrl={manifestUrl} />
+
       <SettingsCard
         id="nuvio-addon"
-        title="1. Addon"
-        description="Gives Nuvio your streams and catalogs. Do this one first: the layout needs it."
+        title="Addon, by hand"
+        description="Only if you’d rather not sign in. Do this one first: the layout needs it."
       >
         {variantSelector}
         <TextInput
@@ -74,7 +77,7 @@ export function NuvioInstall({ manifestUrl, variantSelector }: InstallProps) {
 
       <SettingsCard
         id="nuvio-layout"
-        title="2. Home layout"
+        title="Home layout, by hand"
         description="Your folders and covers on the home screen."
       >
         {collections.length > 0 ? (
@@ -92,8 +95,8 @@ export function NuvioInstall({ manifestUrl, variantSelector }: InstallProps) {
 
       <SettingsCard
         id="nuvio-badges"
-        title="3. Badges"
-        description="Pictures such as 4K and Atmos next to each stream. Nuvio holds up to three packs."
+        title="Badges"
+        description="Pictures such as 4K and Atmos next to each stream. Nuvio holds up to three packs, and takes them only as a link."
       >
         {packs.length > 1 && (
           <Select

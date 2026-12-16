@@ -13,7 +13,10 @@ import { getPlatform } from './registry.js';
 import type {
   LinkedAccount,
   LinkedAccountPlatformId,
+  NuvioProfile,
+  NuvioPushSettings,
   ProbeResult,
+  PushContext,
   PushResult,
   ResolvedManifest,
 } from './types.js';
@@ -61,17 +64,33 @@ export class LinkedAccountService {
     assertEnabled();
 
     const max = appConfig.linkedAccounts.maxPerUser;
-    if ((await LinkedAccountRepository.countForUser(uuid)) >= max) {
-      throw new APIError(
+    const linked = await LinkedAccountRepository.list(uuid);
+    const urls = await assertOwnManifestUrls(manifestUrls, uuid);
+    const driver = getPlatform(platform);
+    const full = () =>
+      new APIError(
         ErrorCode.BAD_REQUEST,
         400,
         `You can link at most ${max} accounts.`
       );
-    }
+    // With profiles, one account is enough: signing in again renews it.
+    if (!driver.profiles && linked.length >= max) throw full();
 
-    const urls = await assertOwnManifestUrls(manifestUrls, uuid);
-    const driver = getPlatform(platform);
     const connected = await driver.connect(input);
+    if (driver.profiles) {
+      const known = linked.find(
+        (account) =>
+          account.platform === driver.id &&
+          account.identity === connected.identity
+      );
+      if (known) {
+        const updated = await LinkedAccountRepository.update(uuid, known.id, {
+          credentials: connected.credentials,
+        });
+        if (updated) return updated;
+      }
+      if (linked.length >= max) throw full();
+    }
 
     return LinkedAccountRepository.create({
       uuid,
@@ -89,23 +108,29 @@ export class LinkedAccountService {
   static async update(
     uuid: string,
     id: string,
-    patch: { label?: string; autoPush?: boolean; manifestUrls?: string[] }
+    patch: {
+      label?: string;
+      autoPush?: boolean;
+      manifestUrls?: string[];
+      nuvio?: Pick<NuvioPushSettings, 'profiles' | 'layout' | 'order'>;
+    }
   ): Promise<LinkedAccount> {
     assertEnabled();
     const existing = await LinkedAccountRepository.get(uuid, id);
     if (!existing) notFound();
 
-    const config =
-      patch.manifestUrls === undefined
-        ? undefined
-        : {
-            ...existing.config,
-            manifestUrls: await keepStoredUrls(
-              await assertOwnManifestUrls(patch.manifestUrls, uuid),
-              existing.config.manifestUrls,
-              uuid
-            ),
-          };
+    const { manifestUrls, nuvio } = patch;
+    const config = (manifestUrls || nuvio) && {
+      ...existing.config,
+      ...(manifestUrls && {
+        manifestUrls: await keepStoredUrls(
+          await assertOwnManifestUrls(manifestUrls, uuid),
+          existing.config.manifestUrls,
+          uuid
+        ),
+      }),
+      ...(nuvio && { nuvio: { ...existing.config.nuvio, ...nuvio } }),
+    };
 
     const updated = await LinkedAccountRepository.update(uuid, id, {
       label: patch.label?.trim().slice(0, 64) || undefined,
@@ -135,11 +160,37 @@ export class LinkedAccountService {
     if (!(await LinkedAccountRepository.remove(uuid, id))) notFound();
   }
 
+  /** Read from the platform each time, as they change there. */
+  static async profiles(uuid: string, id: string): Promise<NuvioProfile[]> {
+    assertEnabled();
+    const account = await LinkedAccountRepository.resolve(uuid, id);
+    if (!account) notFound();
+    try {
+      return (
+        (await getPlatform(account.platform).profiles?.(account, (patch) =>
+          LinkedAccountRepository.update(uuid, id, patch)
+        )) ?? []
+      );
+    } catch (error) {
+      if (error instanceof APIError && error.statusCode === 401) {
+        await LinkedAccountRepository.recordPush(uuid, id, {
+          status: 'expired',
+          error: error.message,
+        });
+      }
+      throw error;
+    }
+  }
+
   /**
    * Pushes one destination. Failures are recorded on the row and rethrown, so
    * a caller pushing several can report per-destination results.
    */
-  static async push(uuid: string, id: string): Promise<PushResult> {
+  static async push(
+    uuid: string,
+    id: string,
+    options: Pick<PushContext, 'replaceCollections'> = {}
+  ): Promise<PushResult> {
     assertEnabled();
     const account = await LinkedAccountRepository.resolve(uuid, id);
     if (!account) notFound();
@@ -154,7 +205,11 @@ export class LinkedAccountService {
       const manifests = await fetchManifests(urls);
       const result = await getPlatform(account.platform).push(
         account,
-        manifests
+        manifests,
+        {
+          ...options,
+          save: (patch) => LinkedAccountRepository.update(uuid, id, patch),
+        }
       );
       await LinkedAccountRepository.recordPush(uuid, id, {
         status: 'ok',
@@ -183,7 +238,10 @@ export class LinkedAccountService {
     Array<{ id: string; label: string; ok: boolean; error?: string }>
   > {
     const accounts = (await LinkedAccountRepository.list(uuid)).filter(
-      (account) => account.autoPush
+      (account) =>
+        account.autoPush &&
+        // Signed in, but no profile picked yet.
+        account.config.nuvio?.profiles.length !== 0
     );
     const results = [];
     for (const account of accounts) {
@@ -248,6 +306,7 @@ async function fetchManifests(
     }
     resolved.push({
       url,
+      fetchUrl,
       manifest: {
         ...json,
         types: Array.isArray(json.types) ? json.types : [],

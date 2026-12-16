@@ -96,6 +96,7 @@ export function SaveProvider({ children }: { children: React.ReactNode }) {
     password,
     encryptedPassword,
     setBaseline,
+    changedFields,
   } = useUserData();
   const { status } = useStatus();
   const { setPage } = useMenu();
@@ -156,7 +157,16 @@ export function SaveProvider({ children }: { children: React.ReactNode }) {
   const { data: linkedAccountsData } = useQuery(
     linkedAccountsQuery(credentials)
   );
-  const linkedAccounts = linkedAccountsData ?? [];
+  const linkedAccounts = (linkedAccountsData ?? []).filter(
+    // Signed in to Nuvio, but no profile picked yet.
+    (account) => account.config.nuvio?.profiles.length !== 0
+  );
+  // A home layout isn't in the manifest, but Nuvio needs a push for it too.
+  const layoutChanged =
+    changedFields.includes('nuvioCollections') &&
+    linkedAccounts.some(
+      (account) => account.autoPush && account.config.nuvio?.layout
+    );
 
   // fetch manifest on login
   React.useEffect(() => {
@@ -207,7 +217,7 @@ export function SaveProvider({ children }: { children: React.ReactNode }) {
 
       // Runs before the notice is considered, so an automatic push still
       // happens for someone who dismissed the notice permanently.
-      if (hasChanged && pushBehaviour === 'auto') {
+      const push = async () => {
         const results = await runAutoPush(uuid, password);
         void queryClient.invalidateQueries({
           queryKey: LINKED_ACCOUNTS_QUERY_ROOT,
@@ -218,6 +228,9 @@ export function SaveProvider({ children }: { children: React.ReactNode }) {
             `Pushed to ${ok} linked ${ok === 1 ? 'account' : 'accounts'}`
           );
         }
+      };
+      if ((hasChanged || layoutChanged) && pushBehaviour === 'auto') {
+        await push();
         // The push already happened, so the diff is not worth interrupting for.
         setSavedManifest(newManifest);
         return;
@@ -242,11 +255,25 @@ export function SaveProvider({ children }: { children: React.ReactNode }) {
         setManifestChangedModalOpen(true);
       } else {
         setSavedManifest(newManifest);
+        if (layoutChanged && pushBehaviour === 'ask') {
+          toast.info('Your home layout changed', {
+            duration: 10_000,
+            action: { label: 'Push to Nuvio', onClick: () => void push() },
+          });
+        }
       }
     } catch {
       // not critical, ignore
     }
-  }, [manifestUrl, uuid, password, pushBehaviour, manifestNotice, queryClient]);
+  }, [
+    manifestUrl,
+    uuid,
+    password,
+    pushBehaviour,
+    manifestNotice,
+    layoutChanged,
+    queryClient,
+  ]);
 
   const handleSave = React.useCallback(
     async (options?: { skipDiff?: boolean }) => {

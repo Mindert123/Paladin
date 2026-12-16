@@ -11,7 +11,12 @@ import {
   linkedAccountPlatformsQuery,
   LINKED_ACCOUNTS_QUERY_ROOT,
 } from '@/lib/queries';
-import { linkAccount, pushLinkedAccount, type Credentials } from '@/lib/api';
+import {
+  linkAccount,
+  pushLinkedAccount,
+  type Credentials,
+  type LinkedAccount,
+} from '@/lib/api';
 import {
   PlatformCredentialFields,
   initialCredentialState,
@@ -19,7 +24,9 @@ import {
   platformLinkInput,
   type PlatformCredentialState,
 } from '@/components/shared/linked-accounts/platform-credential-fields';
+import { useMenu } from '@/context/menu';
 import { copy } from './nuvio/nuvio-link';
+import { NuvioPushDialog } from './nuvio/push';
 
 export const LINK_OFFER_DISMISSED_KEY =
   'aiostreams:linked-accounts:offer-dismissed';
@@ -53,7 +60,9 @@ export function LinkOfferModal({
   );
   const clients = platforms.filter((entry) => entry.kind === 'client');
 
-  const [platformId, setPlatformId] = React.useState<string | null>(null);
+  // On the page of an app, that app comes first.
+  const { page } = useMenu();
+  const [platformId, setPlatformId] = React.useState<string>(page);
   const platform =
     clients.find((entry) => entry.id === platformId) ?? clients[0] ?? null;
 
@@ -62,6 +71,8 @@ export function LinkOfferModal({
   );
   const [linking, setLinking] = React.useState(false);
   const [linked, setLinked] = React.useState<string | null>(null);
+  // Signed in to Nuvio, where the profiles come next.
+  const [nuvio, setNuvio] = React.useState<LinkedAccount | null>(null);
 
   React.useEffect(() => {
     setState(platform ? initialCredentialState(platform) : null);
@@ -81,6 +92,10 @@ export function LinkOfferModal({
         input: platformLinkInput(platform, state),
         manifestUrls: [manifestUrl],
       });
+      if (account.platform === 'nuvio') {
+        setNuvio(account);
+        return;
+      }
       await pushLinkedAccount(credentials, account.id);
       await queryClient.invalidateQueries({
         queryKey: LINKED_ACCOUNTS_QUERY_ROOT,
@@ -101,6 +116,16 @@ export function LinkOfferModal({
   };
 
   if (!platform) return null;
+  if (nuvio) {
+    return (
+      <NuvioPushDialog
+        account={nuvio}
+        credentials={credentials}
+        manifestUrl={manifestUrl}
+        onClose={() => dismiss(false)}
+      />
+    );
+  }
 
   return (
     <Modal
@@ -155,7 +180,9 @@ export function LinkOfferModal({
             onClick={handleLink}
             leftIcon={<LuRefreshCw className="h-4 w-4" />}
           >
-            Install to {platform.name}
+            {platform.id === 'nuvio'
+              ? 'Sign in and pick profiles'
+              : `Install to ${platform.name}`}
           </Button>
         </div>
       )}

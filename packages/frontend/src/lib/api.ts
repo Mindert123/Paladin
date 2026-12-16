@@ -196,6 +196,8 @@ export async function api<T>(
 import type {
   UserData,
   ParsedStream,
+  NuvioProfile,
+  NuvioPushSettings,
   PlatformDescriptor,
 } from '@aiostreams/core';
 
@@ -647,7 +649,7 @@ export async function fetchUserAnalytics(
   );
 }
 
-export type LinkedAccountPlatformId = 'stremio' | 'aiomanager';
+export type LinkedAccountPlatformId = 'stremio' | 'aiomanager' | 'nuvio';
 
 export type LinkedAccountPlatformInfo = PlatformDescriptor;
 
@@ -660,6 +662,7 @@ export interface LinkedAccount {
     instanceUrl?: string;
     mintedSession?: boolean;
     manifestUrls: string[];
+    nuvio?: NuvioPushSettings;
   };
   autoPush: boolean;
   lastSyncedAt?: number;
@@ -737,7 +740,12 @@ export async function linkAccount(
 export async function updateLinkedAccount(
   credentials: Credentials,
   id: string,
-  patch: { label?: string; autoPush?: boolean; manifestUrls?: string[] }
+  patch: {
+    label?: string;
+    autoPush?: boolean;
+    manifestUrls?: string[];
+    nuvio?: NuvioPushSettings;
+  }
 ) {
   return api<LinkedAccount>(`PATCH /linked-accounts/${id}`, {
     ...authed(credentials),
@@ -752,11 +760,22 @@ export async function unlinkAccount(credentials: Credentials, id: string) {
   );
 }
 
-export async function pushLinkedAccount(credentials: Credentials, id: string) {
-  return api<LinkedAccountPushResult>(
-    `POST /linked-accounts/${id}/push`,
+export async function fetchNuvioProfiles(credentials: Credentials, id: string) {
+  return api<NuvioProfile[]>(
+    `GET /linked-accounts/${id}/profiles`,
     authed(credentials)
   );
+}
+
+export async function pushLinkedAccount(
+  credentials: Credentials,
+  id: string,
+  body: { replaceCollections?: boolean } = {}
+) {
+  return api<LinkedAccountPushResult>(`POST /linked-accounts/${id}/push`, {
+    ...authed(credentials),
+    body,
+  });
 }
 
 export async function pushAllLinkedAccounts(credentials: Credentials) {

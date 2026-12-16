@@ -7,7 +7,7 @@ export const linkedAccountsSchema = {
     default: true,
     label: 'Linked accounts',
     description:
-      'Let users link a Stremio account or an AIOManager instance and push their addon to it when their configuration changes. Turning this off hides the feature and rejects every request to it; existing links are kept but never used.',
+      'Let users link a Nuvio or Stremio account or an AIOManager instance and push their addon to it when their configuration changes. Turning this off hides the feature and rejects every request to it; existing links are kept but never used.',
     env: 'LINKED_ACCOUNTS_ENABLED',
     requiresRestart: false,
     secret: false,
@@ -22,5 +22,26 @@ export const linkedAccountsSchema = {
     requiresRestart: false,
     secret: false,
     ui: { min: 1 },
+  },
+  nuvioUrl: {
+    schema: z.url(),
+    default: 'https://api.nuvio.tv',
+    label: 'Nuvio server',
+    description:
+      'The server that Nuvio accounts are on. Change it, and the key below, only if you run your own Nuvio server.',
+    env: 'NUVIO_URL',
+    requiresRestart: false,
+    secret: false,
+  },
+  nuvioKey: {
+    schema: z.string().min(1),
+    // Public: Nuvio publishes it for other apps on nuvio.tv/docs/server-api.
+    default: 'sb_publishable_1Clq8rlTVACkdcZuqr6_AD__xUUC_EN',
+    label: 'Nuvio publishable key',
+    description:
+      'The public key that goes with the Nuvio server. Never enter a service role key here.',
+    env: 'NUVIO_PUBLISHABLE_KEY',
+    requiresRestart: false,
+    secret: false,
   },
 } as const satisfies RuntimeConfigSection;
