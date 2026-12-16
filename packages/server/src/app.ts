@@ -9,6 +9,7 @@ import {
   postersApi,
   gdriveApi,
   debridApi,
+  subtitlesApi,
   searchApi,
   animeApi,
   proxyApi,
@@ -135,6 +136,7 @@ apiRouter.use('/catalogs', catalogApi);
 apiRouter.use('/posters', postersApi);
 apiRouter.use('/oauth/exchange/gdrive', gdriveApi);
 apiRouter.use('/debrid', debridApi);
+apiRouter.use('/subtitles', subtitlesApi);
 apiRouter.use(
   '/search',
   (req, res, next) => {

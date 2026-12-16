@@ -17,6 +17,7 @@ export const PAGE_IDS = [
   'catalogs',
   'home-layout',
   'badges',
+  'subtitles',
   'filters',
   'results',
   'formatter',
@@ -254,6 +255,8 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   mergedCatalogs: { label: 'Merged Catalogs', group: 'misc', type: 'scalar', page: 'catalogs', sectionId: 'catalogs' },
   nuvioCollections: { label: 'Home Layout', group: 'misc', type: 'scalar', page: 'home-layout', keywords: ['nuvio', 'collections', 'folders', 'home', 'covers'] },
   nuvioBadgePacks: { label: 'Nuvio Badge Packs', group: 'misc', type: 'scalar', page: 'badges', keywords: ['badges', 'logos', 'tags', 'quality'] },
+  subtitleTranslation: { label: 'Subtitle Translation', group: 'misc', type: 'scalar', page: 'subtitles', keywords: ['subtitles', 'translate', 'ai', 'gemini', 'openai', 'languages'] },
+  subtitleTranslationKey: { label: 'Subtitle Translation API Key', group: 'misc', type: 'scalar', page: 'subtitles', sectionId: 'subtitleTranslation', keywords: ['subtitles', 'translate', 'key'] },
 
   failover: { label: 'Failover', group: 'misc', type: 'scalar', page: 'playback' },
   serviceWrap: { label: 'Service Wrap', group: 'misc', type: 'scalar', page: 'services' },

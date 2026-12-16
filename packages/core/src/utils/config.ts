@@ -1545,6 +1545,7 @@ const MISC_FIELDS: (keyof UserData)[] = [
   'failover', 'serviceWrap', 'cacheAndPlay', 'preloadStreams',
   'precacheNextEpisode', 'precacheSelector', 'precacheSingleStream',
   'hideErrors', 'hideErrorsForResources', 'addonCategoryColors', 'catalogModifications', 'newCatalogsDisabled', 'upstreamCatalogOrder', 'mergedCatalogs', 'nuvioCollections', 'nuvioBadgePacks',
+  'subtitleTranslation', 'subtitleTranslationKey',
   'accessKey', 'externalDownloads', 'autoRemoveDownloads', 'checkOwned', 'showChanges',
 ];
 

@@ -1,0 +1,189 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import type { Subtitle, UserData } from '../db/schemas.js';
+import {
+  lineReader,
+  offerTranslations,
+  readTranslation,
+  renderTranslation,
+  translateLines,
+} from './translate.js';
+
+const now = async () => undefined;
+const user = (settings: object) =>
+  ({
+    uuid: 'u',
+    encryptedPassword: 'p',
+    subtitleTranslation: {
+      enabled: true,
+      baseUrl: 'https://ai.example/v1',
+      model: 'm',
+      languages: ['Dutch'],
+      ...settings,
+    },
+  }) as unknown as UserData;
+const sub = (lang: string, extra: object = {}): Subtitle => ({
+  id: lang,
+  lang,
+  url: `https://subs.example/${lang}.srt`,
+  ...extra,
+});
+
+const upper = (
+  lines: Record<string, string>,
+  got: (n: number, t: string) => void
+) => Object.entries(lines).forEach(([n, l]) => got(Number(n), l.toUpperCase()));
+
+describe('translateLines', () => {
+  it('asks again for lines the model left out, and only those', async () => {
+    const asked: string[][] = [];
+    const out = await translateLines(
+      async ({ lines }, got) => {
+        asked.push(Object.keys(lines));
+        const { 2: skipped, ...rest } = lines;
+        upper(asked.length === 1 ? rest : lines, got);
+      },
+      ['a', 'b', '', 'd']
+    );
+    assert.deepEqual(out, ['A', 'B', '', 'D']);
+    assert.deepEqual(asked, [['1', '2', '4'], ['2']]);
+  });
+
+  it('keeps a line the model never returns', async () => {
+    let calls = 0;
+    const out = await translateLines(
+      async (_, got) => {
+        calls++;
+        got(1, 'A');
+      },
+      ['a', 'b']
+    );
+    assert.deepEqual([out, calls], [['A', 'b'], 5]);
+  });
+
+  it('goes on where a reply broke off, however often', async () => {
+    const lines = Array.from({ length: 60 }, (_, i) => `l${i}`);
+    const out = await translateLines(
+      async ({ lines }, got) => {
+        upper(Object.fromEntries(Object.entries(lines).slice(0, 8)), got);
+        throw new Error('cut');
+      },
+      lines,
+      [],
+      undefined,
+      now
+    );
+    assert.deepEqual(
+      out,
+      lines.map((l) => l.toUpperCase())
+    );
+  });
+
+  it('waits as long as a busy service asks, then goes on', async () => {
+    const waits: number[] = [];
+    let calls = 0;
+    const out = await translateLines(
+      async ({ lines }, got) => {
+        if (!calls++) {
+          throw Object.assign(new Error('429'), { busy: true, retryAfter: 7 });
+        }
+        upper(lines, got);
+      },
+      ['a'],
+      [],
+      undefined,
+      async (ms) => waits.push(ms)
+    );
+    assert.deepEqual([out, waits], [['A'], [7000]]);
+  });
+
+  it('gives up on a service that keeps failing', async () => {
+    let calls = 0;
+    const failing = async () => {
+      calls++;
+      throw new Error('down');
+    };
+    await assert.rejects(
+      translateLines(failing, ['a'], [], undefined, now),
+      /down/
+    );
+    assert.equal(calls, 4);
+  });
+});
+
+describe('lineReader', () => {
+  it('reads lines that arrive in pieces, whatever is around them', () => {
+    const got: [number, string][] = [];
+    const read = lineReader((n, text) => got.push([n, text]));
+    const reply =
+      'Sure!\n```json\n{"lines": {"1": "Zei je \\"5\\": nee?\\nJa.", "2": "42", "3": "half';
+    for (const piece of reply.match(/.{1,3}/gs)!) read(piece);
+    assert.deepEqual(got, [
+      [1, 'Zei je "5": nee?\nJa.'],
+      [2, '42'],
+    ]);
+  });
+});
+
+describe('offerTranslations', () => {
+  const offer = (settings: object, found: Subtitle[]) =>
+    offerTranslations(user(settings), 'series', 'tt1:1:2', found);
+
+  it('translates from English when there is no subtitle in the language', async () => {
+    const [first, ...more] = await offer({}, [sub('fre'), sub('eng')]);
+    assert.equal(more.length, 0);
+    assert.equal(first.lang, 'dut');
+    assert.equal(first.label, 'Translated from English');
+    const file = new URL(first.url).pathname.split('/').at(-1)!;
+    assert.deepEqual(readTranslation(file.slice(0, -4)), {
+      type: 'series',
+      id: 'tt1:1:2',
+      language: 'Dutch',
+      url: 'https://subs.example/eng.srt',
+    });
+  });
+
+  it('leaves a language alone that has a subtitle, unless asked', async () => {
+    const found = [sub('eng'), sub('nld')];
+    assert.deepEqual(await offer({}, found), []);
+    assert.equal((await offer({ always: true }, found)).length, 1);
+  });
+
+  it('tells Brazilian from European Portuguese', async () => {
+    const settings = { languages: ['Portuguese (Brazil)'] };
+    assert.equal((await offer(settings, [sub('por')]))[0].lang, 'pob');
+    assert.deepEqual(await offer(settings, [sub('pob')]), []);
+  });
+
+  it('offers nothing when off, or from forced subtitles only', async () => {
+    assert.deepEqual(await offer({ enabled: false }, [sub('eng')]), []);
+    assert.deepEqual(
+      await offer({}, [sub('eng', { label: 'English forced' })]),
+      []
+    );
+  });
+
+  it('refuses an address that is not a web address', () => {
+    const file = (url: string) =>
+      Buffer.from(
+        JSON.stringify({ type: 'movie', id: 'tt1', language: 'Dutch', url })
+      ).toString('base64url');
+    assert.ok(readTranslation(file('https://subs.example/a.srt')));
+    assert.equal(readTranslation(file('file:///etc/passwd')), undefined);
+    assert.equal(readTranslation('nonsense'), undefined);
+  });
+});
+
+describe('renderTranslation', () => {
+  it('keeps the timing, and notes what is not ready', () => {
+    const cues = ['a', 'b'].map((text, i) => ({
+      startMs: i * 1000,
+      endMs: i * 1000 + 500,
+      text,
+    }));
+    assert.equal(
+      renderTranslation(cues, ['A'], 'Busy'),
+      '1\n00:00:00,000 --> 00:00:00,500\nA\n\n2\n00:00:01,000 --> 00:00:01,500\n[Busy]\nb\n'
+    );
+  });
+});

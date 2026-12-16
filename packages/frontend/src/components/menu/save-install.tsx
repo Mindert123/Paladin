@@ -1067,7 +1067,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
       const now = new Date();
       const pad = (n: number) => n.toString().padStart(2, '0');
       const formattedDate = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
-      a.download = `aiostreams-config-${formattedDate}.json`;
+      a.download = `paladin-config-${formattedDate}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);

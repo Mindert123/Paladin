@@ -40,7 +40,15 @@ import type {
   AIOStreamsResponse,
 } from './types.js';
 import { buildStatistics } from './statistics.js';
-import { precacheCache } from './caches.js';
+import { subtitleLanguage } from '../jellyfin/enrichment.js';
+import { playedFileCache, precacheCache } from './caches.js';
+import {
+  offerTranslations,
+  prepareTranslation,
+  translationServiceOf,
+  translationSources,
+  type Translation,
+} from '../subtitles/translate.js';
 import {
   applyPosterModifications,
   withQualifiedCollection,
@@ -1144,27 +1152,92 @@ export async function getSubtitles(
       description: error.error,
     })
   );
-  let allSubtitles: Subtitle[] = [];
-
-  await Promise.all(
+  const found = await Promise.all(
     supportedAddons.map(async (addon) => {
       try {
-        const subtitles = await new Wrapper(addon).getSubtitles(
+        return await new Wrapper(addon).getSubtitles(
           type,
           id,
           parsedExtras.toString()
         );
-        if (subtitles) allSubtitles.push(...subtitles);
       } catch (error) {
         errors.push({
           title: `[❌] ${getAddonName(addon)}`,
           description: error instanceof Error ? error.message : String(error),
         });
+        return [];
       }
     })
   );
+  // In the order of the addons, so a translation keeps the same source.
+  const subtitles = found.flat();
+  if (parsedExtras.filename && translationServiceOf(ctx.userData)) {
+    const key = `${ctx.userData.uuid}:${id}`;
+    await playedFileCache.set(key, parsedExtras.filename, 6 * 60 * 60);
+  }
 
-  return { success: true, data: allSubtitles, errors };
+  return {
+    success: true,
+    data: [
+      ...subtitles,
+      ...(await offerTranslations(ctx.userData, type, id, subtitles)),
+    ],
+    errors,
+  };
+}
+
+/**
+ * Translates the next episode ahead of time, from a subtitle for the same
+ * release as far as the addons can tell.
+ */
+export async function translateNextEpisode(
+  ctx: AIOStreamsContext,
+  { type, id, language }: Pick<Translation, 'type' | 'id' | 'language'>
+): Promise<void> {
+  const service = translationServiceOf(ctx.userData);
+  const context = await StreamContext.create(type, id, ctx.userData);
+  const { parsedId } = context;
+  if (!service || !parsedId?.episode) return;
+
+  const doneKey = `translated-${type}-${id}-${language}-${userScopeKey(ctx.userData)}`;
+  if (await precacheCache.get(doneKey, false)) return;
+
+  const next = getNextEpisode(
+    parsedId.season ? Number(parsedId.season) : undefined,
+    Number(parsedId.episode),
+    await context.getMetadata()
+  );
+  const nextId = parsedId.generator(
+    parsedId.value,
+    next.season?.toString(),
+    next.episode.toString()
+  );
+  const filename = (
+    await playedFileCache.get(`${ctx.userData.uuid}:${id}`)
+  )?.replace(
+    /S(\d{1,2})(\W?)E(\d{1,3})/i,
+    (_, s: string, gap: string, e: string) =>
+      `S${String(next.season ?? s).padStart(s.length, '0')}${gap}E${String(next.episode).padStart(e.length, '0')}`
+  );
+  const { data } = await getSubtitles(
+    ctx,
+    type,
+    nextId,
+    filename && `filename=${encodeURIComponent(filename)}`
+  );
+  const wanted = data.filter((s) => !s.url.includes('/subtitles/translated/'));
+  if (
+    !ctx.userData.subtitleTranslation?.always &&
+    wanted.some((s) => subtitleLanguage(s.lang).name === language)
+  ) {
+    return;
+  }
+  const [source] = await translationSources(wanted, language);
+  if (!source) return;
+  logger.debug({ id, nextId, language }, 'translating the next episode');
+  if (await prepareTranslation(service, language, source.url)) {
+    await precacheCache.set(doneKey, true, 6 * 60 * 60);
+  }
 }
 
 export async function getAddonCatalog(

@@ -4,6 +4,9 @@ import {
   SubtitleResponse,
   createLogger,
   StremioTransformer,
+  readTranslation,
+  translateSubtitle,
+  translationServiceOf,
 } from '@aiostreams/core';
 import { trackResource } from '../../middlewares/analytics.js';
 import { rawExtras } from '../../utils/extras.js';
@@ -71,5 +74,44 @@ router.get(
     }
   }
 );
+
+/** A translation that `getSubtitles` listed. */
+router.get('/translated/:file.srt', async (req: Request, res: Response) => {
+  const { userData } = req;
+  const service = userData && translationServiceOf(userData);
+  const translation = readTranslation(String(req.params.file));
+  if (
+    !service ||
+    !translation ||
+    !userData.subtitleTranslation?.languages?.includes(translation.language)
+  ) {
+    res.status(404).end();
+    return;
+  }
+  try {
+    const { body, complete, done } = await translateSubtitle(
+      service,
+      translation.language,
+      translation.url
+    );
+    res
+      .status(200)
+      .set('Cache-Control', complete ? 'public, max-age=86400' : 'no-store')
+      .type('application/x-subrip; charset=utf-8')
+      .send(body);
+    if (userData.subtitleTranslation.nextEpisode === false) return;
+    // After this one, as both count towards the same limits.
+    await done;
+    const engine = await new AIOStreams(userData).initialise();
+    await engine.translateNextEpisode(translation);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (res.headersSent) {
+      logger.warn(`Could not translate the next episode: ${message}`);
+    } else {
+      res.status(502).type('text/plain').send(message);
+    }
+  }
+});
 
 export default router;

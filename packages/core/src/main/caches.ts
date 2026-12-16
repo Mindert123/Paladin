@@ -12,6 +12,13 @@ export const mergedCatalogCache = Cache.getInstance<
   MergedCatalogSkipState
 >('merged_catalog');
 
+/** The file an episode was last played from, by configuration and video id. */
+export const playedFileCache = Cache.getInstance<string, string>(
+  'played-file',
+  5000,
+  'memory'
+);
+
 export const precacheCache = Cache.getInstance<string, boolean>(
   'precache',
   undefined,

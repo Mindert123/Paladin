@@ -30,6 +30,7 @@ export * from './linked-accounts/index.js';
 export * from './community/index.js';
 export * from './watch-state/index.js';
 export * from './jellyfin/index.js';
+export * from './subtitles/translate.js';
 export * from './sync/index.js';
 export { requestTitleMetadata } from './media-info/lookup.js';
 export {

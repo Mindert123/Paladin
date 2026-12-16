@@ -1266,6 +1266,24 @@ export const UserDataSchema = z.object({
   mergedCatalogs: z.array(MergedCatalog).optional(),
   nuvioCollections: z.array(NuvioCollection).max(50).optional(),
   nuvioBadgePacks: z.array(NuvioBadgePack).max(10).optional(),
+  /** Subtitles translated by an AI service with OpenAI's API. */
+  subtitleTranslation: z
+    .object({
+      enabled: z.boolean().optional(),
+      languages: z.array(Languages).max(5).optional(),
+      baseUrl: z.string().optional(),
+      model: z.string().max(200).optional(),
+      /** Also for a language that has subtitles of its own. */
+      always: z.boolean().optional(),
+      /** How many subtitles to translate from, per language. */
+      choices: z.number().int().min(1).max(3).optional(),
+      /** The whole subtitle in one request, instead of in parts. */
+      whole: z.boolean().optional(),
+      /** After an episode, translate the next one ahead of time. On unless false. */
+      nextEpisode: z.boolean().optional(),
+    })
+    .optional(),
+  subtitleTranslationKey: z.string().optional(),
   externalDownloads: z.boolean().optional(),
   cacheAndPlay: CacheAndPlaySchema.optional(),
 

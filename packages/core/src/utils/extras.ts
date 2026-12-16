@@ -63,6 +63,13 @@ export class ExtrasParser {
     this.extras = { ...this.extras, genre: value };
   }
 
+  /** The file being played, sent along with a subtitle request. */
+  get filename(): string | undefined {
+    return 'filename' in this.extras && this.extras.filename
+      ? decodeURIComponent(this.extras.filename)
+      : undefined;
+  }
+
   get search(): string | undefined {
     return 'search' in this.extras ? this.extras.search : undefined;
   }

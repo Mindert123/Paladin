@@ -24,6 +24,7 @@ import { PosterServices } from '@/components/menu/services/_components/poster-se
 import { useAddonsSections } from '@/components/menu/addons';
 import { useFilterSections } from '@/components/menu/filters';
 import { Badges } from '@/components/menu/badges';
+import { Subtitles } from '@/components/menu/subtitles';
 import { HomeLayout } from '@/components/menu/nuvio';
 import { NuvioInstall } from '@/components/menu/nuvio/install';
 import { SortingContent } from '@/components/menu/sorting';
@@ -432,6 +433,7 @@ const PAGE_BODIES: Record<PageId, React.ComponentType> = {
   catalogs: CatalogsPage,
   'home-layout': HomeLayout,
   badges: Badges,
+  subtitles: Subtitles,
   filters: FiltersPage,
   results: ResultsPage,
   formatter: FormatterPage,

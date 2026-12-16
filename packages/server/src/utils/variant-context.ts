@@ -1,5 +1,9 @@
 import type { Request } from 'express';
-import { createLogger, type VariantRequestContext } from '@aiostreams/core';
+import {
+  createLogger,
+  readTranslation,
+  type VariantRequestContext,
+} from '@aiostreams/core';
 
 const logger = createLogger('server');
 
@@ -10,6 +14,9 @@ const logger = createLogger('server');
  */
 const TYPED_RESOURCE =
   /^\/(stream|meta|catalog|subtitles|addon_catalog)\/([^/]+)\/([^/]+?)(?:\/[^/]+)?\.json$/;
+
+/** A translated subtitle, which has its type and id inside its file name. */
+const TRANSLATED_SUBTITLE = /^\/subtitles\/translated\/([^/]+)\.srt$/;
 
 const CHILLLINK_STREAMS = /^\/streams\/?$/;
 
@@ -62,9 +69,12 @@ export function buildVariantRequestContext(
 
   if (!type && !id) {
     const match = req.path.match(TYPED_RESOURCE);
+    const translated = req.path.match(TRANSLATED_SUBTITLE);
     if (match) {
       type = decode(match[2]);
       id = decode(match[3]);
+    } else if (translated) {
+      ({ type, id } = readTranslation(translated[1]) ?? {});
     } else if (CHILLLINK_STREAMS.test(req.path)) {
       const query = req.query as Record<string, unknown>;
       type = firstString(query.type);

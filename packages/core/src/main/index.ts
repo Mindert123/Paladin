@@ -18,6 +18,7 @@ import {
   StreamContext,
 } from '../streams/index.js';
 import type { AIOStreamsContext, AIOStreamsOptions } from './types.js';
+import type { Translation } from '../subtitles/translate.js';
 import {
   applyPresets,
   assignPublicIps,
@@ -34,6 +35,7 @@ import {
   getMeta as _getMeta,
   getMetaCandidates,
   getSubtitles as _getSubtitles,
+  translateNextEpisode as _translateNextEpisode,
   getAddonCatalog as _getAddonCatalog,
 } from './resources.js';
 
@@ -107,6 +109,12 @@ export class AIOStreams {
 
   public async getSubtitles(type: string, id: string, extras?: string) {
     return _getSubtitles(this.ctx, type, id, extras);
+  }
+
+  public async translateNextEpisode(
+    episode: Pick<Translation, 'type' | 'id' | 'language'>
+  ) {
+    return _translateNextEpisode(this.ctx, episode);
   }
 
   public async getAddonCatalog(type: string, id: string) {

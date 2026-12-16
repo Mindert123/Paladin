@@ -44,6 +44,10 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
     title: 'Badges',
     description: 'Give streams in Nuvio badges such as 4K, Remux and Atmos.',
   },
+  subtitles: {
+    title: 'Subtitles',
+    description: 'Have subtitles translated into your language.',
+  },
   filters: {
     title: 'Filters',
     description: 'Which streams are kept, preferred or removed.',
@@ -104,7 +108,14 @@ export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
   },
   {
     label: 'Streams',
-    pages: ['filters', 'results', 'formatter', 'badges', 'playback'],
+    pages: [
+      'filters',
+      'results',
+      'formatter',
+      'badges',
+      'subtitles',
+      'playback',
+    ],
   },
   { label: 'Install', pages: ['nuvio', 'stremio', 'jellyfin', 'other-apps'] },
   {
