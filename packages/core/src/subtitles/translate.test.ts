@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { Subtitle, UserData } from '../db/schemas.js';
 import {
+  effortFor,
   errorIn,
   instructions,
   lineReader,
@@ -124,6 +125,16 @@ describe('asking a service', () => {
     ]) {
       assert.equal(serviceUrl(base, 'models'), url);
     }
+  });
+
+  it('has Gemini think briefly, its Lite models as they are', () => {
+    const google = 'https://generativelanguage.googleapis.com/v1beta/openai';
+    const effort = (baseUrl: string, model: string) =>
+      effortFor({ baseUrl, model }).reasoning_effort;
+    assert.equal(effort(google, 'gemini-3.8-flash'), 'low');
+    assert.equal(effort(google, 'gemini-3.5-flash-lite'), undefined);
+    assert.equal(effort('https://api.openai.com/v1', 'm'), undefined);
+    assert.equal(effort('http://192.168.1.10:11434', 'gemma3'), 'none');
   });
 
   it('finds the message in the errors of each service', () => {

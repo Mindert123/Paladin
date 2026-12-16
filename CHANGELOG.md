@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1 (2026-12-16)
+
+- **Gemini**: choose from the Flash and Flash-Lite models in a list, with 3.5 Flash-Lite to start with. The larger ones
+  think shorter, so they answer sooner.
+- Verify says so when the AI takes too long, and what to do about it.
+- The models of other AI services no longer include those for pictures or sound.
+
 ## 1.3.0 (2026-12-16)
 
 - **Accounts**: sign in with a username and password you choose. The guided setup starts with making one.

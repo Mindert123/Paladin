@@ -11,6 +11,7 @@ import {
 } from '@/lib/ai-services';
 
 const OWN = 'own';
+const OTHER = 'other';
 
 export interface AiAccount {
   baseUrl: string;
@@ -31,6 +32,7 @@ export function AiFields({
 }) {
   const listId = useId();
   const service = aiService(baseUrl);
+  const listed = service?.models?.some((m) => m.value === model);
   // Asked for once someone gets to the model, not on every letter of a key.
   const [asked, setAsked] = useState<{ baseUrl: string; apiKey?: string }>();
   const models = useQuery({
@@ -80,22 +82,44 @@ export function AiFields({
           }
         />
       )}
-      <TextInput
-        label="Model"
-        placeholder={service ? service.model : 'gemma3:12b'}
-        value={model}
-        onValueChange={(model) => change({ model })}
-        onFocus={() => setAsked({ baseUrl, apiKey: key.trim() || undefined })}
-        list={listId}
-        autoComplete="off"
-        help={
-          models.data?.length
-            ? `Type to choose from ${models.data.length} models.`
-            : service
+      {service?.models && (
+        <Select
+          label="Model"
+          value={listed ? model : OTHER}
+          onValueChange={(chosen) => {
+            if (chosen !== (listed ? model : OTHER)) {
+              change({ model: chosen === OTHER ? '' : chosen });
+            }
+          }}
+          options={[
+            ...service.models,
+            { value: OTHER, label: 'Another model' },
+          ]}
+          help={
+            listed
               ? 'A small, fast model is usually good enough for subtitles.'
-              : 'The name as your service shows it. A larger model translates better, but takes longer.'
-        }
-      />
+              : undefined
+          }
+        />
+      )}
+      {!listed && (
+        <TextInput
+          label={service?.models ? 'Name of the model' : 'Model'}
+          placeholder={service ? service.model : 'gemma3:12b'}
+          value={model}
+          onValueChange={(model) => change({ model })}
+          onFocus={() => setAsked({ baseUrl, apiKey: key.trim() || undefined })}
+          list={listId}
+          autoComplete="off"
+          help={
+            models.data?.length
+              ? `Type to choose from ${models.data.length} models.`
+              : service
+                ? 'A small, fast model is usually good enough for subtitles.'
+                : 'The name as your service shows it. A larger model translates better, but takes longer.'
+          }
+        />
+      )}
       <datalist id={listId}>
         {models.data?.map((id) => (
           <option key={id} value={id} />

@@ -6,6 +6,8 @@ interface AiService {
   baseUrl: string;
   /** Small and fast. Someone can fill in another. */
   model: string;
+  /** The few worth choosing from, where the service lists many. */
+  models?: { value: string; label: string }[];
   /** Where to get a key. */
   keys: string;
   note?: string;
@@ -16,7 +18,13 @@ export const AI_SERVICES: AiService[] = [
   {
     name: 'Google Gemini',
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
-    model: 'gemini-flash-lite-latest',
+    model: 'gemini-3.5-flash-lite',
+    models: [
+      { value: 'gemini-3.5-flash-lite', label: '3.5 Flash-Lite (fastest)' },
+      { value: 'gemini-3.1-flash-lite', label: '3.1 Flash-Lite' },
+      { value: 'gemini-3.6-flash', label: '3.6 Flash' },
+      { value: 'gemini-3.8-flash', label: '3.8 Flash (can be slow)' },
+    ],
     keys: 'https://aistudio.google.com/app/api-keys',
     note: 'Has a free plan with a daily limit.',
   },
@@ -135,8 +143,14 @@ export const aiMissing = (ai: {
         ? undefined
         : 'a model';
 
-export const aiModels = (service: { baseUrl: string; apiKey?: string }) =>
-  api<string[]>('POST /subtitles/models', { body: service });
+const NO_TEXT =
+  /embed|image|imagen|dall-e|tts|audio|speech|whisper|transcribe|realtime|live|moderation|rerank|ocr|sora|veo/i;
+
+/** What the service has, without the models that make pictures or sound. */
+export const aiModels = async (service: { baseUrl: string; apiKey?: string }) =>
+  (await api<string[]>('POST /subtitles/models', { body: service })).filter(
+    (id) => !NO_TEXT.test(id)
+  );
 
 /** Has the service translate a few lines, to show that and how well it works. */
 export async function verifyTranslation(

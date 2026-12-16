@@ -243,12 +243,25 @@ export async function translationModels(
   return data.map(({ id }) => id.replace(/^models\//, '')).sort();
 }
 
+/** How long a model may think first, where it would by itself take too long. */
+export function effortFor(
+  service: Pick<TranslationService, 'baseUrl' | 'model'>
+): { reasoning_effort?: string } {
+  // Thinking takes a home computer minutes, and fills what it can read.
+  if (isOwn(service)) return { reasoning_effort: 'none' };
+  // Gemini's larger models can't go without. Lite hardly does already.
+  return /\.googleapis\.com\//.test(service.baseUrl) &&
+    !service.model.includes('lite')
+    ? { reasoning_effort: 'low' }
+    : {};
+}
+
 function askOf(
   service: TranslationService,
   language: string,
   title?: string
 ): Ask {
-  return async (body, got) => {
+  const ask: Ask = async (body, got) => {
     const request = (extra: object) =>
       send(service, 'chat/completions', {
         method: 'POST',
@@ -267,10 +280,10 @@ function askOf(
           ...extra,
         }),
       });
-    // Thinking first takes a home computer minutes, and fills what it can read.
-    let res = await request(isOwn(service) ? { reasoning_effort: 'none' } : {});
-    if (res.status === 400 && isOwn(service)) {
-      // Not every program knows the setting.
+    const effort = effortFor(service);
+    let res = await request(effort);
+    if (res.status === 400 && effort.reasoning_effort) {
+      // Not every program or model knows the setting.
       await readBodyCapped(res, MAX_REPLY_BYTES);
       res = await request({});
     }
@@ -316,6 +329,14 @@ function askOf(
       throw new RefusedError('the address does not answer like an AI service');
     }
   };
+  return (body, got) =>
+    ask(body, got).catch((error) => {
+      throw (error as Error)?.name === 'TimeoutError'
+        ? new Error(
+            `${service.model} took too long to answer. Try again later, or choose a smaller model`
+          )
+        : error;
+    });
 }
 
 /** Google wraps its errors in an array, and not all use OpenAI's shape. */
