@@ -459,7 +459,7 @@ const SERVICE_DETAILS: Record<
     capabilities: ['torrents'],
     knownNames: ['RD', 'Real Debrid', 'RealDebrid', 'Real-Debrid'],
     signUpText:
-      "Don't have an account? [Sign up here](https://real-debrid.com/?id=9483829)",
+      "Don't have an account? [Sign up here](https://real-debrid.com/)",
     credentials: [
       {
         id: 'apiKey',
@@ -477,8 +477,7 @@ const SERVICE_DETAILS: Record<
     shortName: 'AD',
     capabilities: ['torrents'],
     knownNames: ['AD', 'All Debrid', 'AllDebrid', 'All-Debrid'],
-    signUpText:
-      "Don't have an account? [Sign up here](https://alldebrid.com/?uid=3n8qa&lang=en)",
+    signUpText: "Don't have an account? [Sign up here](https://alldebrid.com/)",
     credentials: [
       {
         id: 'apiKey',
@@ -516,7 +515,7 @@ const SERVICE_DETAILS: Record<
     capabilities: ['torrents'],
     knownNames: ['DL', 'Debrid Link', 'DebridLink', 'Debrid-Link'],
     signUpText:
-      "Don't have an account? [Sign up here](https://debrid-link.com/id/EY0JO)",
+      "Don't have an account? [Sign up here](https://debrid-link.com/)",
     credentials: [
       {
         id: 'apiKey',
@@ -534,8 +533,7 @@ const SERVICE_DETAILS: Record<
     shortName: 'TB',
     capabilities: ['torrents', 'usenet'],
     knownNames: ['TB', 'TorBox', 'Torbox', 'TRB'],
-    signUpText:
-      "Don't have an account? [Sign up here](https://torbox.app/subscription?referral=9ca21adb-dbcb-4fb0-9195-412a5f3519bc) or use my referral code `9ca21adb-dbcb-4fb0-9195-412a5f3519bc`.",
+    signUpText: "Don't have an account? [Sign up here](https://torbox.app/)",
     credentials: [
       {
         id: 'apiKey',
@@ -811,8 +809,7 @@ const SERVICE_DETAILS: Record<
     shortName: 'OC',
     capabilities: ['torrents'],
     knownNames: ['OC', 'Offcloud'],
-    signUpText:
-      "Don't have an account? [Sign up here](https://offcloud.com/?=06202a3d)",
+    signUpText: "Don't have an account? [Sign up here](https://offcloud.com/)",
     credentials: [
       {
         id: 'apiKey',
@@ -934,8 +931,7 @@ const SERVICE_DETAILS: Record<
     shortName: 'PKP',
     capabilities: ['torrents'],
     knownNames: ['PP', 'PikPak', 'PKP'],
-    signUpText:
-      "Don't have an account? [Sign up here](https://mypikpak.com/drive/activity/invited?invitation-code=72822731)",
+    signUpText: "Don't have an account? [Sign up here](https://mypikpak.com/)",
     credentials: [
       {
         id: 'email',
@@ -959,8 +955,7 @@ const SERVICE_DETAILS: Record<
     shortName: 'SDR',
     capabilities: ['torrents'],
     knownNames: ['SR', 'Seedr', 'SDR'],
-    signUpText:
-      "Don't have an account? [Sign up here](https://www.seedr.cc/?r=6542079)",
+    signUpText: "Don't have an account? [Sign up here](https://www.seedr.cc/)",
     credentials: [
       {
         id: 'encodedToken',
