@@ -55,6 +55,7 @@ const groupOf = ({ source }: HomeRow): Group => {
       : source.from === 'rated'
         ? 'rated'
         : 'genre';
+  if (source.from === 'lately') return 'theme';
   return source.from === 'new' ? 'start' : source.from;
 };
 

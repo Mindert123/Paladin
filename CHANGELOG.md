@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.0 (2026-12-16)
+
+- **The home page is a sign-in page**, and nothing else. After signing in, and whenever you open Paladin signed in, you
+  start at **My setups**. What used to be the home page is now the **Overview** of the setup you have open.
+- Opening one setup with its user ID, or starting without an account, is still possible from the sign-in page, unless the
+  server requires an account.
+- **New for Christmas**: a catalog of Christmas films from this year and the two before it, which keeps itself up to
+  date.
+
 ## 1.7.0 (2026-12-16)
 
 - **Add catalogs** on the Home Layout page: choose rows of titles from a list, or catalogs of your addons that are not

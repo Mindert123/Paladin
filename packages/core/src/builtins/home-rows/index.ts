@@ -102,6 +102,23 @@ async function fetchTitles({ id, type, source }: HomeRow): Promise<Title[]> {
         .filter((title) => yearOf(title) >= last)
         .sort(byPopularity);
     }
+    case 'lately': {
+      // Most are far from the top of their year, so this reads deep into it.
+      const last = new Date().getFullYear() - 2;
+      return (
+        await all(
+          years(last, 3).flatMap((year) =>
+            pages(12).map((p) => cinemeta(type, 'year', year, p))
+          )
+        )
+      )
+        .filter(
+          (title) =>
+            yearOf(title) >= last &&
+            source.about.test(`${title.name} ${title.description ?? ''}`)
+        )
+        .sort((a, b) => yearOf(b) - yearOf(a) || byPopularity(a, b));
+    }
     case 'decade':
       return (
         await all(

@@ -1,6 +1,5 @@
 import { createRoute, createRouter, redirect } from '@tanstack/react-router';
 import { rootRoute } from './routes/root';
-import { IndexPage } from './routes/index-page';
 import { LoginPage, safeNext } from './routes/login-page';
 import { DashboardLayout } from './routes/dashboard-layout';
 import {
@@ -40,7 +39,9 @@ import type { StatusResponse } from '@aiostreams/core';
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: IndexPage,
+  beforeLoad: () => {
+    throw redirect({ to: '/stremio/configure' });
+  },
 });
 
 const loginRoute = createRoute({

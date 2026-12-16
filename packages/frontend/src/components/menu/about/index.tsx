@@ -1,6 +1,7 @@
 import React from 'react';
 import type { Template } from '@aiostreams/core';
 
+import { Credits } from '@/components/shared/credits';
 import { SettingsCard } from '@/components/shared/settings-card';
 import { ConfigTemplatesModal } from '@/components/shared/templates';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
@@ -66,7 +67,6 @@ export function AboutContent() {
   const addonDescription =
     userData.addonDescription ||
     'Paladin brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and formatted your way.';
-  const version = status?.tag || 'Unknown';
   const customHtml = status?.settings?.customHtml;
 
   const hasConfig = hasWork(userData);
@@ -78,7 +78,9 @@ export function AboutContent() {
   // A first-time visitor lands straight in the setup flow rather than being
   // asked to classify themselves before they have seen anything.
   React.useEffect(() => {
-    if (isFirstTime && !uuid && !user) {
+    const asksForId =
+      new URLSearchParams(window.location.search).get('guest') === 'id';
+    if (isFirstTime && !uuid && !user && !asksForId) {
       setStartAtWelcome(true);
       templatesModal.open();
       setIsFirstTime(false);
@@ -309,30 +311,8 @@ export function AboutContent() {
           </SettingsCard>
         )}
 
-        <div className="space-y-1 border-t border-[--border] pt-6 text-sm text-[--muted]">
-          <p>
-            Paladin {version}, a modified version of AIOStreams. ©{' '}
-            {new Date().getFullYear()} Viren070.{' '}
-            <a
-              href="https://github.com/Mindert123/Paladin"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[--brand] hover:underline"
-            >
-              Source code
-            </a>
-          </p>
-          <p>
-            Parts of this interface come from{' '}
-            <a
-              href="https://seanime.rahim.app/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[--brand] hover:underline"
-            >
-              Seanime
-            </a>
-          </p>
+        <div className="border-t border-[--border] pt-6">
+          <Credits />
         </div>
       </div>
 

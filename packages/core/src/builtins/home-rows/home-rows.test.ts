@@ -29,6 +29,16 @@ describe('home rows', () => {
     }
   });
 
+  it('for Christmas know what is about it', () => {
+    const { source } = HOME_ROWS.find((r) => r.id === 'christmas-new-movies')!;
+    assert.ok(source.from === 'lately');
+    const { about } = source;
+    for (const text of ['My Secret Santa', 'A Merry Little Ex-Mas', 'Xmas'])
+      assert.match(text, about);
+    for (const text of ['A Santa Monica detective', 'Summer Holidays', 'Roma'])
+      assert.doesNotMatch(text, about);
+  });
+
   it('are listed in the order asked for, without unknown ones', () => {
     assert.deepEqual(
       HomeRows.manifest('new-series,nope,popular-movies').catalogs.map(

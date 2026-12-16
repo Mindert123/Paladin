@@ -31,6 +31,7 @@ import { Button } from '@aiostreams/ui/button';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { CommandPaletteButton } from '@/components/shared/command-palette/search-button';
 import { DraftRestoreBanner } from '@/components/shared/draft-restore-banner';
+import { LoadingOverlayWithLogo } from '@/components/shared/loading-overlay';
 import {
   NavIconButton,
   PageTitle,
@@ -54,7 +55,7 @@ import { PageWrapper } from '@/components/shared/page-wrapper';
 import { useSave } from '@/context/save';
 import { useSession } from '@/context/session';
 import { useStatus } from '@/context/status';
-import { useUserData } from '@/context/userData';
+import { hasWork, useUserData } from '@/context/userData';
 import {
   PAGE_GROUPS,
   PAGES,
@@ -202,22 +203,46 @@ function useFooterItems() {
   ];
 }
 
-/** Someone who signs in without a setup open starts at their setups. */
-function useStartAtSetups() {
-  const { user } = useSession();
+/**
+ * Home is only about an open setup, so others go on from it: to sign in, or to
+ * their setups. Opening Paladin signed in starts at the setups as well.
+ * Returns whether that is still happening.
+ */
+function useStart(): boolean {
+  const { user, loading } = useSession();
   const { restoring } = useConfigAuth();
-  const { uuid } = useUserData();
-  const { page, setPage } = useMenu();
-  const arrived = React.useRef(false);
+  const { uuid, userData } = useUserData();
+  const { page, listed, setPage } = useMenu();
+  const navigate = useNavigate();
+  const [cameFor] = React.useState(() => {
+    const params = new URLSearchParams(window.location.search);
+    return {
+      guest: params.has('guest'),
+      template: params.has('template'),
+      setup: window.location.pathname !== '/stremio/configure',
+    };
+  });
+  const [arriving, setArriving] = React.useState(true);
+  // Only once: signed out, every page that mounts asks who is there again.
+  const waiting = arriving && (loading || restoring);
+  const empty = !uuid && !hasWork(userData);
+
+  let to: 'setups' | 'login' | null = null;
+  if (!waiting && page === 'home' && !listed && !cameFor.template) {
+    if (user) {
+      if (empty || (arriving && !cameFor.setup)) to = 'setups';
+    } else if (empty && !cameFor.guest && !cameFor.setup) to = 'login';
+  }
+
   React.useEffect(() => {
-    if (!user) {
-      arrived.current = false;
-      return;
-    }
-    if (restoring || arrived.current) return;
-    arrived.current = true;
-    if (!uuid && page === 'home') setPage('setups');
-  }, [user, restoring, uuid, page, setPage]);
+    if (waiting) return;
+    setArriving(false);
+    if (to === 'setups') setPage('setups', null, true);
+    else if (to === 'login') void navigate({ to: '/login', replace: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waiting, to]);
+
+  return page === 'home' && !listed && (waiting || to !== null);
 }
 
 function SaveButton({ className }: { className?: string }) {
@@ -244,7 +269,7 @@ export function ConfigureLayout() {
   const { isSignedIn, openSignIn } = useConfigAuth();
   const { open: openSearch } = useCommandPalette();
   useConfigureQuickActions();
-  useStartAtSetups();
+  const starting = useStart();
   const wide = useMediaQuery(WIDE_LAYOUT);
   const phone = useMediaQuery(PHONE_LAYOUT);
   const groups = useNavGroups();
@@ -258,9 +283,11 @@ export function ConfigureLayout() {
   const blank = (page === 'setups' || page === 'addon-manager') && !uuid;
   const split = wide && !WIDE_PAGES.includes(page);
 
+  if (starting) return <LoadingOverlayWithLogo />;
+
   if (phone && listed) {
     return (
-      <PhoneMenu backLabel="Home" onBack={back} brand={<ConfigureBrand />}>
+      <PhoneMenu backLabel="Back" onBack={back} brand={<ConfigureBrand />}>
         <div className="flex">
           <CommandPaletteButton label="Search settings" onOpen={openSearch} />
         </div>

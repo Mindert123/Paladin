@@ -11,6 +11,8 @@ export interface HomeRow {
     | { from: 'decade'; since: number }
     /** A list of well-known titles, kept in `THEMED_TITLES` by the row's id. */
     | { from: 'theme' }
+    /** What came out lately and is about this, by its name or description. */
+    | { from: 'lately'; about: RegExp }
     /** A streaming service, or anime, by the code its own source uses. */
     | { from: 'service' | 'anime'; code: string };
 }
@@ -99,10 +101,19 @@ const THEMES: [id: string, name: string, types?: readonly HomeRow['type'][]][] =
   ['nordic-crime', 'Nordic crime', ['series']],
 ];
 
+const CHRISTMAS =
+  /\b(christmas|(e?x)-?mas|holidaze|the holidays|holiday season|santas?(?! (ana|barbara|clara|cruz|fe|maria|monica)\b))\b/i;
+
 export const HOME_ROWS: HomeRow[] = [
   ...pair('popular', 'Popular', { from: 'popular' }),
   ...pair('new', 'New', { from: 'new' }),
   ...pair('rated', 'Highly rated', { from: 'rated' }),
+  ...pair(
+    'christmas-new',
+    'New for Christmas',
+    { from: 'lately', about: CHRISTMAS },
+    ['movie']
+  ),
   ...THEMES.flatMap(([id, name, types = ['movie']]) =>
     pair(id, name, { from: 'theme' }, types)
   ),

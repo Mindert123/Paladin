@@ -32,6 +32,7 @@ const messageOf = (error: unknown) =>
 export function AccountForm({
   id,
   isNew,
+  autoFocus,
   before,
   onDone,
   onBusy,
@@ -40,6 +41,7 @@ export function AccountForm({
   /** For a submit button elsewhere. */
   id?: string;
   isNew: boolean;
+  autoFocus?: boolean;
   /** Runs signed in, but before the rest of the page knows it. */
   before?: () => Promise<void>;
   onDone?: (user: SessionUser) => void;
@@ -98,6 +100,7 @@ export function AccountForm({
         autoCapitalize="none"
         spellCheck={false}
         required
+        autoFocus={autoFocus}
         value={username}
         onValueChange={setUsername}
         help={isNew ? 'Anything you like, such as your first name.' : undefined}

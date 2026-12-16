@@ -21,8 +21,8 @@ export const WIDE_PAGES: readonly PageId[] = [
 
 export const PAGES: Record<PageId, { title: string; description: string }> = {
   home: {
-    title: 'Home',
-    description: 'Get started.',
+    title: 'Overview',
+    description: 'What this setup has so far.',
   },
   setups: {
     title: 'My setups',
@@ -99,8 +99,8 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
 };
 
 export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
-  { pages: ['home'] },
   { pages: ['setups', 'addon-manager'] },
+  { pages: ['home'] },
   {
     label: 'Sources',
     pages: ['services', 'addons', 'home-layout'],

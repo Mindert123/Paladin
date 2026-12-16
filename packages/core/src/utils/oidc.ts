@@ -93,7 +93,7 @@ export function resolveOidcPermissions(
  */
 export function sanitiseNextPath(
   raw: unknown,
-  fallback = '/dashboard/'
+  fallback = '/stremio/configure'
 ): string {
   if (typeof raw !== 'string' || raw === '') return fallback;
   let decoded: string;

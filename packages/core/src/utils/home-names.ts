@@ -68,6 +68,7 @@ const NAMES: Record<string, string> = {
 
   // Themes
   'Christmas': 'Kerst|Weihnachten|Noël|Navidad|Natale|Natal|Święta|Jul|Jul|Jul',
+  'New for Christmas': 'Nieuw voor Kerst|Neu zu Weihnachten|Nouveautés de Noël|Novedades de Navidad|Novità di Natale|Novidades de Natal|Nowości na Święta|Nytt till jul|Nyt til jul|Nytt til jul',
   'Christmas with the kids': 'Kerst met de kinderen|Weihnachten mit Kindern|Noël en famille|Navidad en familia|Natale in famiglia|Natal em família|Święta z dziećmi|Jul med barnen|Jul med børnene|Jul med barna',
   'Halloween with the kids': 'Halloween met de kinderen|Halloween mit Kindern|Halloween en famille|Halloween en familia|Halloween in famiglia|Halloween em família|Halloween z dziećmi|Halloween med barnen|Halloween med børnene|Halloween med barna',
   'Rom-coms': 'Romantische komedies|Romantische Komödien|Comédies romantiques|Comedias románticas|Commedie romantiche|Comédias românticas|Komedie romantyczne|Romantiska komedier|Romantiske komedier|Romantiske komedier',

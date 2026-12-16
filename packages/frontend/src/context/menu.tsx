@@ -9,7 +9,8 @@ import React, {
 import { useRouter } from '@tanstack/react-router';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { useStatus } from './status';
-import { useUserData } from './userData';
+import { useSession } from './session';
+import { hasWork, useUserData } from './userData';
 import { isPageId, PAGE_GROUPS, type PageId } from '@/lib/configure-pages';
 import { slide } from '@/lib/slide';
 import { PHONE_LAYOUT } from '@/components/shell/breakpoints';
@@ -21,7 +22,7 @@ type MenuContextType = {
   /** The page list, which on wider screens is the top bar instead. */
   listed: boolean;
   /** A tab only opens on a page that has tabs. */
-  setPage: (page: PageId, tab?: string | null) => void;
+  setPage: (page: PageId, tab?: string | null, replace?: boolean) => void;
   showPages: () => void;
   /** Up a level: out of what a page has open, to the page list, then Home. */
   back: () => void;
@@ -140,13 +141,17 @@ export function MenuProvider({ children }: { children: React.ReactNode }) {
   const user = useUserData();
   const statsAvailable =
     status?.settings.userAnalyticsEnabled === true && Boolean(user.uuid);
+  const { user: account } = useSession();
+  // Home is about the open setup.
+  const noSetup = !!account && !user.uuid && !hasWork(user.userData);
 
   const pages = useMemo(
     () =>
       PAGE_GROUPS.flatMap((group) => group.pages).filter(
-        (page) => page !== 'stats' || statsAvailable
+        (page) =>
+          (page !== 'stats' || statsAvailable) && (page !== 'home' || !noSetup)
       ),
-    [statsAvailable]
+    [statsAvailable, noSetup]
   );
 
   const [nav, setNav] = useState<Nav>(() =>
@@ -238,11 +243,14 @@ export function MenuProvider({ children }: { children: React.ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const setPage = (page: PageId, tab: string | null = null) =>
-    navigate({
-      page: homeless(page),
-      pageTab: PAGE_TAB_KEYS[page] ? tab : null,
-    });
+  const setPage = (page: PageId, tab: string | null = null, replace = false) =>
+    navigate(
+      {
+        page: homeless(page),
+        pageTab: PAGE_TAB_KEYS[page] ? tab : null,
+      },
+      replace
+    );
 
   const showPages = () => navigate({ page: PAGE_LIST, pageTab: null });
 

@@ -204,7 +204,9 @@ export function ConfigModal({
   const { uuid } = useUserData();
   const { setups, isLoading, open: openSetup } = useSetups();
   const [picked, setPicked] = React.useState<WayIn | null>(null);
-  const view = picked ?? (user || initialUuid ? 'id' : 'sign-in');
+  const asksForId =
+    new URLSearchParams(window.location.search).get('guest') === 'id';
+  const view = picked ?? (user || initialUuid || asksForId ? 'id' : 'sign-in');
   React.useEffect(() => {
     if (!open) setPicked(null);
   }, [open]);

@@ -78,7 +78,6 @@ export function ConfigAuthProvider({
 
   const { user, signOut: leaveAccount } = useSession();
   const isSignedIn = Boolean(uuid || user);
-  const needsSignIn = status?.settings.protected === true;
 
   const signOut = React.useCallback(
     (everywhere: boolean) => {
@@ -90,21 +89,19 @@ export function ConfigAuthProvider({
       setPassword(null);
       setEncryptedPassword(null);
       const revoke = everywhere ? endAllConfigSessions() : endConfigSession();
-      void revoke.catch(() => {
-        /* the local state is already cleared; the row expires on its own */
-      });
-      if (!user) return;
-      void leaveAccount()
-        .catch(() => toast.error('Could not sign you out. Try again.'))
-        .then(() => {
-          // Nothing to do here without a sign in.
-          if (needsSignIn) window.location.assign('/login');
-        });
+      void Promise.all([
+        revoke.catch(() => {
+          /* the local state is already cleared; the row expires on its own */
+        }),
+        user && leaveAccount(),
+      ]).then(
+        () => window.location.assign('/login'),
+        () => toast.error('Could not sign you out. Try again.')
+      );
     },
     [
       uuid,
       user,
-      needsSignIn,
       leaveAccount,
       setUserData,
       setUuid,
@@ -130,6 +127,9 @@ export function ConfigAuthProvider({
     if (typeof window === 'undefined') return;
     const match = window.location.pathname.match(CONFIGURE_URL_UUID);
     if (match) openSignIn(match[1]);
+    // From the sign in page, for someone without an account.
+    else if (new URLSearchParams(window.location.search).get('guest') === 'id')
+      openSignIn();
   }, [openSignIn]);
 
   // Failure just means signed out.
