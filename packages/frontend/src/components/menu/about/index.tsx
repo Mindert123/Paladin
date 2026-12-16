@@ -294,7 +294,7 @@ export function AboutContent() {
           logo={userData.addonLogo || '/logo.png'}
           hasConfig={hasConfig}
           onStart={() => openSetup({ welcome: true })}
-          onBrowse={() => openSetup()}
+          onGuided={() => openSetup({ welcome: true })}
           onCustomize={customizeModal.open}
         />
 

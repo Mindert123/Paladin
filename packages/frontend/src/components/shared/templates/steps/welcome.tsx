@@ -1,9 +1,5 @@
 import React from 'react';
-import {
-  LayoutTemplateIcon,
-  SlidersHorizontalIcon,
-  KeyRoundIcon,
-} from 'lucide-react';
+import { RouteIcon, SlidersHorizontalIcon, KeyRoundIcon } from 'lucide-react';
 import { cn } from '@aiostreams/ui/core/styling';
 
 interface ChoiceProps {
@@ -64,42 +60,31 @@ function Choice({
 }
 
 interface WelcomeStepProps {
-  onUseTemplate: () => void;
+  onGuided: () => void;
   onStartFresh: () => void;
   onSignIn?: () => void;
-  /** Name of the featured template, shown so the fast path is concrete. */
-  recommendedTemplateName?: string;
-  templateCount: number;
   hasExistingConfig: boolean;
 }
 
 export function WelcomeStep({
-  onUseTemplate,
+  onGuided,
   onStartFresh,
   onSignIn,
-  recommendedTemplateName,
-  templateCount,
   hasExistingConfig,
 }: WelcomeStepProps) {
   return (
     <div className="flex flex-col gap-3">
       <Choice
         recommended
-        icon={<LayoutTemplateIcon className="w-5 h-5" />}
-        title="Use a ready-made setup"
+        icon={<RouteIcon className="w-5 h-5" />}
+        title="Guided setup"
         description={
           hasExistingConfig
-            ? 'Apply a prepared configuration on top of your current one. You can still change everything afterwards.'
-            : 'Start from a configuration someone has already put together. The quickest way to a working addon.'
+            ? 'Go through the questions again, starting from what you have now.'
+            : 'Answer a few questions and Paladin sets up the rest. Every choice is explained, so you need no experience.'
         }
-        meta={
-          recommendedTemplateName
-            ? `Starting with ${recommendedTemplateName} · ${templateCount} available`
-            : templateCount > 0
-              ? `${templateCount} available`
-              : undefined
-        }
-        onClick={onUseTemplate}
+        meta="Accounts, addons, subtitles and picture quality"
+        onClick={onGuided}
       />
 
       <Choice

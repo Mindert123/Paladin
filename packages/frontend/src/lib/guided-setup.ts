@@ -1,0 +1,525 @@
+import type { Option, StatusResponse, UserData } from '@aiostreams/core';
+import type { ServiceId } from '../../../core/src/utils/constants';
+import { ACCOUNT_CATEGORY, POPULAR_ACCOUNTS } from './services';
+import { addServiceInputs } from './templates/processors';
+import type { TemplateInput } from './templates/types';
+
+type Settings = StatusResponse['settings'];
+type Preset = UserData['presets'][number];
+
+export type Way = 'debrid' | 'usenet' | 'torrents';
+export type Picture = 'best' | 'smaller' | '1080p' | '720p';
+
+export interface Answers {
+  ways: Way[];
+  accounts: ServiceId[];
+  /** Plain torrents, played by the app itself. Shows the viewer's IP address. */
+  direct: boolean;
+  /** By the key `addServiceInputs` gives each field. */
+  credentials: Record<string, string>;
+  /** Only what differs from the recommendation. */
+  addons: Record<string, boolean>;
+  indexer: { url?: string; apiKey?: string };
+  subtitles: string[];
+  picture: Picture;
+  app: 'nuvio' | 'stremio';
+}
+
+export interface Notes {
+  pros: string[];
+  cons: string[];
+}
+
+export const WAYS: ({
+  id: Way;
+  title: string;
+  description: string;
+  recommended?: boolean;
+} & Notes)[] = [
+  {
+    id: 'debrid',
+    title: 'Debrid',
+    description:
+      'A paid service downloads torrents for you, and you stream them from its servers.',
+    recommended: true,
+    pros: [
+      'Easiest to set up: one account, one key',
+      'Files it already has play right away',
+      'Other torrent users see its address, not yours',
+    ],
+    cons: [
+      'Costs a few euros a month',
+      'The service can see what you play, and can block files',
+    ],
+  },
+  {
+    id: 'usenet',
+    title: 'Usenet',
+    description:
+      'An older network of paid servers. You download straight from a provider.',
+    pros: [
+      'No sharing with other people, and nobody else sees your address',
+      'Speed does not depend on how many people share a file',
+    ],
+    cons: [
+      'More to set up: usually a provider and a separate search site, called an indexer',
+      'Both tend to cost money',
+      'Files can be taken down',
+    ],
+  },
+  {
+    id: 'torrents',
+    title: 'Torrents',
+    description: 'Straight from other people, without a service in between.',
+    pros: ['Free, and no account needed'],
+    cons: [
+      'Your IP address is visible to everyone, unless you use a VPN',
+      'You upload to others while you watch',
+      'Speed depends on how many people share the file',
+    ],
+  },
+];
+
+/** Only what could be checked; the others show their own sign-up text. */
+export const ACCOUNT_NOTES: Partial<Record<ServiceId, Notes>> = {
+  realdebrid: {
+    pros: ['Well known, and works with nearly every addon'],
+    cons: [
+      'Use it from one internet connection at a time, or it may suspend you',
+      'Users report that it blocks many files since May 2026',
+    ],
+  },
+  torbox: {
+    pros: ['Does torrents and Usenet', 'Has a free plan to try it'],
+    cons: [
+      'Usenet only with the Pro plan',
+      'The free plan stops at ten downloads a month',
+    ],
+  },
+  alldebrid: {
+    pros: ['One of the cheaper ones', 'Works with nearly every addon'],
+    cons: ['Users report short blocks when several connections use it at once'],
+  },
+  premiumize: {
+    pros: ['Traffic you do not use carries over'],
+    cons: ['Costs more than most', 'Has a monthly limit of 3 TB'],
+  },
+  easynews: {
+    pros: ['Has its own search, so you need no indexer'],
+    cons: ['Costs more than most Usenet providers'],
+  },
+  nntp: {
+    pros: ['Works with any Usenet provider', 'Nothing extra to run'],
+    cons: [
+      'Only plays in Stremio on some devices, and in the beta of Nuvio',
+      'Needs an indexer',
+    ],
+  },
+  nzbdav: {
+    pros: ['Works with any Usenet provider', 'Plays in every app'],
+    cons: ['You run it on your own server', 'Needs an indexer'],
+  },
+  qbittorrent: {
+    pros: ['Free, and the files stay on your own computer'],
+    cons: [
+      'Your IP address is visible: run it behind a VPN',
+      'You run it yourself',
+    ],
+  },
+  putio: {
+    pros: ['Downloads for you, so your address stays out of it'],
+    cons: ['Paid', 'Only a few addons work with it'],
+  },
+  seedr: {
+    pros: ['Downloads for you, so your address stays out of it'],
+    cons: ['Only a few addons work with it'],
+  },
+};
+
+const TORRENT_ADDONS: {
+  type: string;
+  description: string;
+  recommended?: boolean;
+}[] = [
+  {
+    type: 'torrentio',
+    description: 'The best known one. Finds most films and series.',
+    recommended: true,
+  },
+  {
+    type: 'comet',
+    description: 'Fast, and finds things the others miss.',
+    recommended: true,
+  },
+  {
+    type: 'mediafusion',
+    description: 'A large collection, also for less popular titles.',
+    recommended: true,
+  },
+  {
+    type: 'stremthruTorz',
+    description: 'Searches a list that its users build together.',
+    recommended: true,
+  },
+  {
+    type: 'knaben',
+    description: 'Searches many torrent sites at once.',
+    recommended: true,
+  },
+  {
+    type: 'anime-tosho-new',
+    description: 'Only for anime. Turn it on if you watch that.',
+  },
+];
+const EASYNEWS_ADDON = 'easynews-search';
+const INDEXER_ADDON = 'newznab';
+const SUBTITLE_ADDON = 'opensubtitles-v3-plus';
+
+export const PICTURES: { id: Picture; title: string; description: string }[] = [
+  {
+    id: 'best',
+    title: 'Best picture',
+    description:
+      'Up to 4K, with the largest files first. For fast internet and a good TV.',
+  },
+  {
+    id: 'smaller',
+    title: '4K, without the largest files',
+    description:
+      'Leaves out untouched Blu-ray copies, which can be over 50 GB.',
+  },
+  {
+    id: '1080p',
+    title: 'Full HD',
+    description:
+      'Up to 1080p. Safe for most TVs, TV sticks and normal internet.',
+  },
+  {
+    id: '720p',
+    title: 'HD',
+    description: 'Up to 720p. For slow internet, or to save data on a phone.',
+  },
+];
+
+const ABOVE: Partial<Record<Picture, string[]>> = {
+  '1080p': ['2160p', '1440p'],
+  '720p': ['2160p', '1440p', '1080p'],
+};
+const ALL_ABOVE = ABOVE['720p']!;
+const REMUX = 'BluRay REMUX';
+
+const can = (settings: Settings, id: ServiceId, kind: 'torrents' | 'usenet') =>
+  !!settings.services[id]?.capabilities.includes(kind);
+
+/** The accounts to offer for one way, popular ones first. */
+export function accountsFor(
+  way: Way,
+  ways: Way[],
+  settings: Settings
+): ServiceId[] {
+  const rank = (id: ServiceId) => {
+    const at = POPULAR_ACCOUNTS.indexOf(id);
+    return at === -1 ? POPULAR_ACCOUNTS.length : at;
+  };
+  return (Object.keys(settings.services) as ServiceId[])
+    .filter(
+      (id) =>
+        !settings.services[id]?.disabled &&
+        (ACCOUNT_CATEGORY[id] === way ||
+          // TorBox does Usenet too. With debrid picked it is already listed there.
+          (way === 'usenet' &&
+            !ways.includes('debrid') &&
+            ACCOUNT_CATEGORY[id] === 'debrid' &&
+            can(settings, id, 'usenet')))
+    )
+    .sort((a, b) => rank(a) - rank(b));
+}
+
+/** Without what was picked for a way that is no longer picked. */
+export const activeAccounts = (a: Answers, settings: Settings) =>
+  a.accounts.filter((id) =>
+    a.ways.some((way) => accountsFor(way, a.ways, settings).includes(id))
+  );
+
+export const isDirect = (a: Answers) => a.direct && a.ways.includes('torrents');
+
+/** The picked ways that cannot play anything yet. */
+export function waysWithoutAccount(a: Answers, settings: Settings): Way[] {
+  const accounts = activeAccounts(a, settings);
+  return a.ways.filter((way) =>
+    way === 'torrents'
+      ? !a.direct && !accounts.some((id) => ACCOUNT_CATEGORY[id] === way)
+      : way === 'usenet'
+        ? !accounts.some((id) => can(settings, id, 'usenet'))
+        : !accounts.some((id) => ACCOUNT_CATEGORY[id] === way)
+  );
+}
+
+export const credentialInputs = (
+  a: Answers,
+  settings: Settings,
+  userData: UserData
+): TemplateInput[] =>
+  addServiceInputs(
+    activeAccounts(a, settings),
+    { settings } as StatusResponse,
+    userData
+  );
+
+const presetOf = (settings: Settings, type: string) =>
+  settings.presets.find((p) => p.ID === type && !p.DISABLED);
+
+/** The addons that work with these answers. */
+export function addonsFor(a: Answers, settings: Settings) {
+  const accounts = activeAccounts(a, settings);
+  const torrents =
+    a.ways.includes('debrid') || a.ways.includes('torrents')
+      ? TORRENT_ADDONS.filter(({ type }) => {
+          const preset = presetOf(settings, type);
+          return (
+            !!preset &&
+            (accounts.some(
+              (id) =>
+                can(settings, id, 'torrents') &&
+                preset.SUPPORTED_SERVICES.includes(id)
+            ) ||
+              (isDirect(a) && preset.SUPPORTED_STREAM_TYPES.includes('p2p')))
+          );
+        })
+      : [];
+  const easynews =
+    accounts.includes('easynews') && presetOf(settings, EASYNEWS_ADDON)
+      ? [
+          {
+            type: EASYNEWS_ADDON,
+            description: 'Searches your Easynews account.',
+            recommended: true,
+          },
+        ]
+      : [];
+  return [...torrents, ...easynews].map((addon) => ({
+    ...addon,
+    name: presetOf(settings, addon.type)!.NAME,
+    selected: a.addons[addon.type] ?? !!addon.recommended,
+  }));
+}
+
+/** The field for a Usenet search site, when these answers need one. */
+export function indexerOption(
+  a: Answers,
+  settings: Settings
+): Option | undefined {
+  const needed =
+    a.ways.includes('usenet') &&
+    activeAccounts(a, settings).some(
+      (id) => id !== 'easynews' && can(settings, id, 'usenet')
+    );
+  return needed
+    ? presetOf(settings, INDEXER_ADDON)?.OPTIONS.find((o) => o.id === 'api')
+    : undefined;
+}
+
+export const subtitleOption = (settings: Settings) =>
+  presetOf(settings, SUBTITLE_ADDON)?.OPTIONS.find((o) => o.id === 'language');
+
+/** What is set up already, as answers, so running it again starts from there. */
+export function answersFrom(userData: UserData, settings: Settings): Answers {
+  const accounts = (userData.services ?? [])
+    .filter((s) => s.enabled && settings.services[s.id])
+    .map((s) => s.id);
+  const excluded: string[] = userData.excludedResolutions ?? [];
+  const direct = userData.presets.some((p) => p.options.includeP2P === true);
+  const has = (type: string) =>
+    userData.presets.some((p) => p.type === type && p.enabled);
+  return {
+    ways: WAYS.map((w) => w.id).filter(
+      (way) =>
+        accounts.some((id) => ACCOUNT_CATEGORY[id] === way) ||
+        (way === 'torrents' && direct)
+    ),
+    accounts,
+    direct,
+    credentials: {},
+    addons: TORRENT_ADDONS.some(({ type }) => has(type))
+      ? Object.fromEntries(TORRENT_ADDONS.map(({ type }) => [type, has(type)]))
+      : {},
+    indexer: {},
+    subtitles:
+      userData.presets.find((p) => p.type === SUBTITLE_ADDON)?.options
+        .language ?? [],
+    picture: excluded.includes('1080p')
+      ? '720p'
+      : excluded.includes('2160p')
+        ? '1080p'
+        : userData.excludedQualities?.includes(REMUX)
+          ? 'smaller'
+          : 'best',
+    app: 'nuvio',
+  };
+}
+
+export const defaultOptions = (preset: {
+  OPTIONS?: Option[];
+}): Record<string, any> =>
+  Object.fromEntries(
+    (preset.OPTIONS ?? []).map((opt) => [
+      opt.id,
+      opt.forced ?? opt.default ?? undefined,
+    ])
+  );
+
+/** Pins plain torrents below everything else, and excludes nothing. */
+const P2P_LAST = "pin(type(streams, 'p2p'), 'bottom')";
+
+/**
+ * The configuration these answers lead to. Addons and settings the guide does
+ * not ask about stay as they were.
+ */
+export function applyAnswers(
+  prev: UserData,
+  a: Answers,
+  settings: Settings,
+  /** Nothing set up yet, so defaults beyond the questions are welcome. */
+  fresh: boolean
+): UserData {
+  const accounts = activeAccounts(a, settings);
+  const direct = isDirect(a);
+
+  const inputs = credentialInputs(a, settings, prev);
+  const saved = prev.services ?? [];
+  const services = [
+    ...accounts.map((id) => {
+      const credentials = {
+        ...saved.find((s) => s.id === id)?.credentials,
+      };
+      for (const input of inputs) {
+        const [, service, field] = (input.path as string).split('.');
+        const value = (a.credentials[input.key] ?? input.value).trim();
+        if (service !== id) continue;
+        if (value) credentials[field] = value;
+        else delete credentials[field];
+      }
+      return {
+        ...saved.find((s) => s.id === id),
+        id,
+        enabled: true,
+        credentials,
+      };
+    }),
+    ...saved
+      .filter((s) => !accounts.includes(s.id))
+      .map((s) => ({ ...s, enabled: false })),
+  ];
+
+  const used = new Set(prev.presets.map((p) => p.instanceId));
+  const create = (type: string, options: Record<string, any>): Preset => {
+    let id: string;
+    do {
+      id = Math.floor(Math.random() * 0xfff)
+        .toString(16)
+        .padStart(3, '0');
+    } while (used.has(id));
+    used.add(id);
+    const preset = presetOf(settings, type)!;
+    return {
+      type,
+      instanceId: id,
+      enabled: true,
+      options: { ...defaultOptions(preset), ...options },
+    } as Preset;
+  };
+
+  const chosen = new Map<string, Record<string, any>>();
+  for (const { type, selected } of addonsFor(a, settings)) {
+    if (!selected) continue;
+    const asks = presetOf(settings, type)!.OPTIONS.some(
+      (o) => o.id === 'includeP2P'
+    );
+    chosen.set(type, {
+      ...(asks ? { includeP2P: direct } : {}),
+      ...(type === EASYNEWS_ADDON ? { services: ['easynews'] } : {}),
+      ...(type === 'anime-tosho-new' ? { mediaTypes: ['anime'] } : {}),
+    });
+  }
+  if (a.subtitles.length > 0 && presetOf(settings, SUBTITLE_ADDON)) {
+    chosen.set(SUBTITLE_ADDON, { language: a.subtitles });
+  }
+  const asked = new Set([
+    ...TORRENT_ADDONS.map((addon) => addon.type),
+    EASYNEWS_ADDON,
+    SUBTITLE_ADDON,
+  ]);
+  const presets = prev.presets
+    .filter((p) => !asked.has(p.type) || chosen.has(p.type))
+    .map((p) =>
+      asked.has(p.type)
+        ? {
+            ...p,
+            enabled: true,
+            options: { ...p.options, ...chosen.get(p.type) },
+          }
+        : p
+    );
+  for (const [type, options] of chosen) {
+    if (!presets.some((p) => p.type === type)) {
+      presets.push(create(type, options));
+    }
+  }
+  const { url, apiKey } = a.indexer;
+  const indexer = indexerOption(a, settings);
+  if (
+    indexer &&
+    url &&
+    !presets.some((p) => p.type === INDEXER_ADDON && p.options.api?.url === url)
+  ) {
+    const known = (indexer.subOptions as Option[] | undefined)
+      ?.find((o) => o.id === 'url')
+      ?.options?.find((o) => o.value === url);
+    presets.push(
+      create(INDEXER_ADDON, {
+        api: { url, apiKey },
+        ...(known ? { name: known.label } : {}),
+      })
+    );
+  }
+
+  const without = <T extends string>(list: T[] | undefined, drop: string[]) =>
+    (list ?? []).filter((value) => !drop.includes(value));
+
+  return {
+    ...prev,
+    services,
+    presets,
+    excludedResolutions: [
+      ...without(prev.excludedResolutions, ALL_ABOVE),
+      ...(ABOVE[a.picture] ?? []),
+    ] as UserData['excludedResolutions'],
+    excludedQualities: [
+      ...without(prev.excludedQualities, [REMUX]),
+      ...(a.picture === 'best' ? [] : [REMUX]),
+    ] as UserData['excludedQualities'],
+    // Some addons fall back to plain torrents when no account fits them, which
+    // would show the viewer's address without them having chosen that.
+    excludedStreamTypes: [
+      ...without(prev.excludedStreamTypes, ['p2p']),
+      ...(direct ? [] : (['p2p'] as const)),
+    ],
+    // With an account as well, the first stream should not be one that shows
+    // the viewer's address.
+    excludedStreamExpressions: [
+      ...(prev.excludedStreamExpressions ?? []).filter(
+        (e) => e.expression !== P2P_LAST
+      ),
+      ...(direct ? [{ expression: P2P_LAST, enabled: true }] : []),
+    ],
+    ...(fresh
+      ? {
+          formatter: { id: 'prism' },
+          seasonEpisodeMatching: {
+            ...prev.seasonEpisodeMatching,
+            enabled: true,
+          },
+        }
+      : {}),
+  };
+}

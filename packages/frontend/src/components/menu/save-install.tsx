@@ -738,6 +738,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
     userData,
     setUserData,
     uuid,
+    setBaseline,
     setUuid,
     password,
     setPassword,
@@ -869,6 +870,7 @@ export function useSaveInstall({ offerStremio = true } = {}) {
           'Keep its UUID and password somewhere safe: neither can be recovered. Copy the UUID from the Configuration page.',
         duration: 10_000,
       });
+      setBaseline(userData);
       setUuid(result.uuid);
       setEncryptedPassword((result as CreateUserResponse).encryptedPassword);
       setPassword(newPassword);

@@ -24,6 +24,7 @@ import { useTemplateWizard } from '@/hooks/templates/wizard';
 import { useTemplateImport } from '@/hooks/templates/import';
 
 import { SetupShell, SetupFooter } from './setup-shell';
+import { GuidedSetup } from './guided-setup';
 import { WelcomeStep } from './steps/welcome';
 import { TemplateBrowseStep } from './steps/browse';
 import { TemplateServiceSelectionStep } from './steps/service-selection';
@@ -33,7 +34,11 @@ import { ReviewStep } from './steps/review';
 import { TemplateValidationModal } from './validation-modal';
 import { TemplateImportModal } from './import-modal';
 
-import type { ConfigTemplatesModalProps } from '@/lib/templates/types';
+import {
+  WIZARD_STEP_LABELS,
+  type ConfigTemplatesModalProps,
+} from '@/lib/templates/types';
+import type { Answers } from '@/lib/guided-setup';
 
 export function ConfigTemplatesModal({
   open,
@@ -54,6 +59,9 @@ export function ConfigTemplatesModal({
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedSource, setSelectedSource] = useState<string>('all');
   const [pendingDetailId, setPendingDetailId] = useState<string | null>(null);
+
+  // Kept while the dialog is closed, so a click outside it loses nothing.
+  const [answers, setAnswers] = useState<Answers | null>(null);
 
   const deepLinkFetchedRef = React.useRef<string | null>(null);
   const wasOpenRef = React.useRef(false);
@@ -238,15 +246,6 @@ export function ConfigTemplatesModal({
     [userData?.services]
   );
 
-  const recommendedTemplate = useMemo(() => {
-    const ids = status?.settings?.featuredTemplateIds ?? [];
-    for (const id of ids) {
-      const match = loader.templates.find((t) => t.metadata.id === id);
-      if (match) return match;
-    }
-    return loader.templates[0];
-  }, [status?.settings?.featuredTemplateIds, loader.templates]);
-
   const step = wizard.currentStep;
   const canGoBack = wizard.wizardHistory.length > 0;
 
@@ -255,18 +254,12 @@ export function ConfigTemplatesModal({
       case 'welcome':
         return {
           title: 'Set up Paladin',
-          description: 'Two minutes to a working addon. Pick a starting point.',
+          description:
+            'A few minutes to a working addon. Pick a starting point.',
           body: (
             <WelcomeStep
-              recommendedTemplateName={recommendedTemplate?.metadata.name}
-              templateCount={loader.templates.length}
-              hasExistingConfig={!!uuid}
-              onUseTemplate={() => {
-                // The card promised a specific setup, so open it rather than
-                // dropping the user into an undifferentiated list.
-                setPendingDetailId(recommendedTemplate?.metadata.id ?? null);
-                wizard.goToStep('browse');
-              }}
+              hasExistingConfig={hasExistingConfig}
+              onGuided={() => wizard.goToStep('guided')}
               onStartFresh={() => {
                 wizard.handleCancel();
                 onStartFresh?.();
@@ -419,7 +412,7 @@ export function ConfigTemplatesModal({
             'These are stored in your configuration and never shared with other users.',
           body: (
             <TemplateCredentialInputsStep
-              processedTemplate={processed}
+              inputs={processed.inputs}
               inputValues={wizard.inputValues}
               onInputValuesChange={wizard.setInputValues}
               status={status}
@@ -491,7 +484,7 @@ export function ConfigTemplatesModal({
   return (
     <>
       <Modal
-        open={open && shell !== null}
+        open={open && (shell !== null || step === 'guided')}
         onOpenChange={(isOpen) => {
           if (!isOpen) wizard.handleCancel();
         }}
@@ -499,12 +492,29 @@ export function ConfigTemplatesModal({
         // A fixed height, not a max, so the dialog never resizes between steps.
         contentClass="max-w-5xl w-full !flex flex-col overflow-hidden h-[100svh] sm:h-[min(46rem,calc(100svh-2rem))]"
       >
+        {step === 'guided' && (
+          <GuidedSetup
+            answers={answers}
+            onAnswersChange={setAnswers}
+            onBack={wizard.handleBack}
+            onDone={(app) => {
+              setAnswers(null);
+              wizard.handleCancel();
+              setPage(app);
+            }}
+          />
+        )}
         {shell && (
           <SetupShell
             // Before a setup is picked the real length is unknowable, and a
             // rail that grows is worse than no rail.
             steps={
-              step === 'welcome' || step === 'browse' ? [] : wizard.plannedSteps
+              step === 'welcome' || step === 'browse'
+                ? []
+                : wizard.plannedSteps.map((id) => ({
+                    id,
+                    label: WIZARD_STEP_LABELS[id],
+                  }))
             }
             current={step}
             title={shell.title}

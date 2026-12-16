@@ -1,10 +1,11 @@
 import React from 'react';
 import { toast } from 'sonner';
-import { LuCheck, LuRefreshCw } from 'react-icons/lu';
+import { LuRefreshCw } from 'react-icons/lu';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { Alert } from '@aiostreams/ui/alert';
 import { Select } from '@aiostreams/ui/select';
+import { TextInput } from '@aiostreams/ui/text-input';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   linkedAccountPlatformsQuery,
@@ -18,6 +19,7 @@ import {
   platformLinkInput,
   type PlatformCredentialState,
 } from '@/components/shared/linked-accounts/platform-credential-fields';
+import { copy } from './nuvio/nuvio-link';
 
 export const LINK_OFFER_DISMISSED_KEY =
   'aiostreams:linked-accounts:offer-dismissed';
@@ -122,30 +124,9 @@ export function LinkOfferModal({
               
             "
           />
-          <Button
-            intent="primary"
-            className="w-full"
-            onClick={() => dismiss(false)}
-          >
-            Done
-          </Button>
         </div>
       ) : (
         <div className="min-w-0 space-y-4">
-          <div className="flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800/40 p-3">
-            {platform.logo && (
-              <img
-                src={platform.logo}
-                alt={platform.name}
-                className="h-8 w-8 shrink-0 object-contain"
-              />
-            )}
-            <p className="text-xs text-gray-400">
-              This is optional. You can close it and install from the links on
-              this page instead.
-            </p>
-          </div>
-
           {clients.length > 1 && (
             <Select
               label="Install to"
@@ -166,47 +147,50 @@ export function LinkOfferModal({
             />
           )}
 
-          <Alert
-            intent="info-basic"
-            description={
-              <div>
-                Installing somewhere else, want to install manually or not sure
-                yet? Skip this. Your install links are on this page whenever you
-                need them.
-              </div>
-            }
-          />
-
-          <div className="flex flex-col gap-2">
-            <Button
-              intent="primary"
-              className="w-full"
-              disabled={!state || !platformCredentialsComplete(platform, state)}
-              loading={linking}
-              onClick={handleLink}
-              leftIcon={<LuRefreshCw className="h-4 w-4" />}
-            >
-              Install to {platform.name}
-            </Button>
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => dismiss(false)}
-                className="text-xs text-gray-400 hover:text-white"
-              >
-                Not now
-              </button>
-              <button
-                type="button"
-                onClick={() => dismiss(true)}
-                className="text-xs text-gray-500 hover:text-white"
-              >
-                Don&apos;t show this again
-              </button>
-            </div>
-          </div>
+          <Button
+            intent="primary"
+            className="w-full"
+            disabled={!state || !platformCredentialsComplete(platform, state)}
+            loading={linking}
+            onClick={handleLink}
+            leftIcon={<LuRefreshCw className="h-4 w-4" />}
+          >
+            Install to {platform.name}
+          </Button>
         </div>
       )}
+
+      <div className="min-w-0 space-y-4 border-t border-[--border] pt-4">
+        <TextInput
+          label={linked ? 'Install link' : 'Or use the link yourself'}
+          help="Paste it under Addons in your app. Keep it to yourself: whoever has it can use your accounts."
+          value={manifestUrl}
+          readOnly
+          onFocus={(e) => e.currentTarget.select()}
+        />
+        <div className="flex items-center justify-between gap-3">
+          {!linked && (
+            <button
+              type="button"
+              onClick={() => dismiss(true)}
+              className="text-xs text-gray-500 hover:text-white"
+            >
+              Don&apos;t show this again
+            </button>
+          )}
+          <div className="ml-auto flex gap-2">
+            <Button
+              intent="gray-outline"
+              onClick={() => void copy(manifestUrl, 'Link')}
+            >
+              Copy link
+            </Button>
+            <Button intent="white" onClick={() => dismiss(false)}>
+              Done
+            </Button>
+          </div>
+        </div>
+      </div>
     </Modal>
   );
 }

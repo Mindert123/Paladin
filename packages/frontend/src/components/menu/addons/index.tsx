@@ -22,6 +22,7 @@ import { MdOutlineDataset, MdSubtitles } from 'react-icons/md';
 import { RiFolderDownloadFill } from 'react-icons/ri';
 import { APIError, fetchCatalogs } from '@/lib/api';
 import { toast } from 'sonner';
+import { defaultOptions } from '@/lib/guided-setup';
 import * as constants from '../../../../../core/src/utils/constants';
 
 import { AddonCard } from './_components/addon-card';
@@ -629,15 +630,6 @@ export function useAddonsSections({ catalogsShown = false } = {}) {
     </>
   );
   return { installed, catalogs, marketplace, modals };
-}
-
-function defaultOptions(preset: any): Record<string, any> {
-  return Object.fromEntries(
-    (preset.OPTIONS || []).map((opt: any) => [
-      opt.id,
-      opt.forced ?? opt.default ?? undefined,
-    ])
-  );
 }
 
 // Helper to generate a key based on an addons id and options

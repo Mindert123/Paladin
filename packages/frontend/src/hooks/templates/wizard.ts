@@ -171,7 +171,6 @@ export function useTemplateWizard({
   const planSteps = (template: Template, processed: ProcessedTemplate) => {
     const hasOptions = (template.metadata.inputs?.length ?? 0) > 0;
     const widestCredentials = addServiceInputs(
-      processed,
       processed.services,
       status,
       userData
@@ -354,7 +353,6 @@ export function useTemplateWizard({
     if (processed.skipServiceSelection) {
       if (processed.services.length === 1) {
         const serviceInputs = addServiceInputs(
-          processed,
           processed.services,
           status,
           userData
@@ -512,12 +510,7 @@ export function useTemplateWizard({
 
     pushHistory();
 
-    const serviceInputs = addServiceInputs(
-      processedTemplate,
-      selectedServices,
-      status,
-      userData
-    );
+    const serviceInputs = addServiceInputs(selectedServices, status, userData);
     const allInputs = [...serviceInputs, ...processedTemplate.inputs];
     processedTemplate.inputs = allInputs;
 

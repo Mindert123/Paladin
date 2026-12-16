@@ -4,11 +4,11 @@ import { TextInput } from '@aiostreams/ui/text-input';
 import { PasswordInput } from '@aiostreams/ui/password-input';
 import MarkdownLite from '../../markdown-lite';
 import { ServiceLogo } from '../../service-logo';
-import { ProcessedTemplate, TemplateInput } from '@/lib/templates/types';
+import { TemplateInput } from '@/lib/templates/types';
 import { NNTPServersInput } from '../../template-option';
 
 interface TemplateCredentialInputsStepProps {
-  processedTemplate: ProcessedTemplate;
+  inputs: TemplateInput[];
   inputValues: Record<string, string>;
   onInputValuesChange: React.Dispatch<
     React.SetStateAction<Record<string, string>>
@@ -30,14 +30,14 @@ function stripServicePrefix(label: string): string {
 }
 
 export function TemplateCredentialInputsStep({
-  processedTemplate,
+  inputs: allInputs,
   inputValues,
   onInputValuesChange,
   status,
 }: TemplateCredentialInputsStepProps) {
   const groups = React.useMemo(() => {
     const byService = new Map<string | null, TemplateInput[]>();
-    for (const input of processedTemplate.inputs) {
+    for (const input of allInputs) {
       const id = serviceIdOf(input);
       const bucket = byService.get(id);
       if (bucket) bucket.push(input);
@@ -47,9 +47,9 @@ export function TemplateCredentialInputsStep({
     return [...byService.entries()].sort(([a], [b]) =>
       a === null ? 1 : b === null ? -1 : 0
     );
-  }, [processedTemplate.inputs]);
+  }, [allInputs]);
 
-  if (processedTemplate.inputs.length === 0) {
+  if (allInputs.length === 0) {
     return (
       <p className="text-sm text-[--muted] py-6 text-center">
         Nothing to enter for this setup.

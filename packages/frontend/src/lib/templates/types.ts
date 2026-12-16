@@ -86,6 +86,7 @@ export interface ProcessedTemplate {
 
 export type WizardStep =
   | 'welcome'
+  | 'guided'
   | 'browse'
   | 'selectService'
   | 'templateInputs'
@@ -95,6 +96,7 @@ export type WizardStep =
 /** Labels for the setup rail, keyed by step. `welcome` never appears in it. */
 export const WIZARD_STEP_LABELS: Record<WizardStep, string> = {
   welcome: 'Get started',
+  guided: 'Guided setup',
   browse: 'Choose a setup',
   selectService: 'Services',
   templateInputs: 'Options',

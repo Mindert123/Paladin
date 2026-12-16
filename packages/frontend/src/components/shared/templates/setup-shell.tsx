@@ -3,12 +3,16 @@ import { motion } from 'framer-motion';
 import { CheckIcon } from 'lucide-react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { Button } from '@aiostreams/ui/button';
-import { WizardStep, WIZARD_STEP_LABELS } from '@/lib/templates/types';
+
+export interface SetupStep {
+  id: string;
+  label: string;
+}
 
 interface SetupShellProps {
   /** Every step this run will visit, in order. */
-  steps: WizardStep[];
-  current: WizardStep;
+  steps: SetupStep[];
+  current: string;
   title: string;
   description?: React.ReactNode;
   children: React.ReactNode;
@@ -27,7 +31,7 @@ export function SetupShell({
   children,
   footer,
 }: SetupShellProps) {
-  const index = steps.indexOf(current);
+  const index = steps.findIndex((step) => step.id === current);
   const showRail = index !== -1 && steps.length > 1;
 
   return (
@@ -62,7 +66,7 @@ export function SetupShell({
   );
 }
 
-function StepRail({ steps, index }: { steps: WizardStep[]; index: number }) {
+function StepRail({ steps, index }: { steps: SetupStep[]; index: number }) {
   return (
     <>
       {/* Desktop: the full list, so the remaining work is visible at a glance. */}
@@ -74,7 +78,7 @@ function StepRail({ steps, index }: { steps: WizardStep[]; index: number }) {
           const done = i < index;
           const active = i === index;
           return (
-            <div key={step} className="flex items-stretch gap-3">
+            <div key={step.id} className="flex items-stretch gap-3">
               <div className="flex flex-col items-center">
                 <span
                   className={cn(
@@ -102,7 +106,7 @@ function StepRail({ steps, index }: { steps: WizardStep[]; index: number }) {
                   active ? 'text-white font-medium' : 'text-gray-500'
                 )}
               >
-                {WIZARD_STEP_LABELS[step]}
+                {step.label}
               </span>
             </div>
           );
@@ -113,7 +117,7 @@ function StepRail({ steps, index }: { steps: WizardStep[]; index: number }) {
       <div className="md:hidden mb-4 pr-10">
         <div className="flex items-center justify-between gap-3 mb-1.5">
           <span className="text-xs font-medium text-white">
-            {WIZARD_STEP_LABELS[steps[index]]}
+            {steps[index].label}
           </span>
           <span className="text-xs text-gray-500">
             Step {index + 1} of {steps.length}

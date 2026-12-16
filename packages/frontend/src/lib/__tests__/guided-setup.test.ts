@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest';
+import type { StatusResponse, UserData } from '@aiostreams/core';
+import { SERVICE_DETAILS } from '../../../../core/src/utils/constants';
+import {
+  addonsFor,
+  answersFrom,
+  applyAnswers,
+  indexerOption,
+  waysWithoutAccount,
+  type Answers,
+} from '../guided-setup';
+
+const preset = (
+  ID: string,
+  services: string[],
+  types: string[],
+  options: object[] = []
+) => ({
+  ID,
+  NAME: ID,
+  SUPPORTED_SERVICES: services,
+  SUPPORTED_STREAM_TYPES: types,
+  OPTIONS: options,
+});
+const p2p = { id: 'includeP2P', type: 'boolean', default: false };
+const settings = {
+  services: SERVICE_DETAILS,
+  presets: [
+    preset('torrentio', ['realdebrid', 'torbox'], ['p2p', 'debrid']),
+    preset('comet', ['realdebrid', 'torbox'], ['p2p', 'debrid'], [p2p]),
+    preset('knaben', ['realdebrid', 'qbittorrent'], ['debrid']),
+    preset('easynews-search', ['easynews', 'nzbdav'], ['usenet']),
+    preset(
+      'newznab',
+      ['torbox', 'nzbdav'],
+      ['usenet'],
+      [
+        {
+          id: 'api',
+          type: 'nab-endpoint',
+          subOptions: [
+            { id: 'url', options: [{ label: 'Geek', value: 'https://geek' }] },
+          ],
+        },
+      ]
+    ),
+    preset(
+      'opensubtitles-v3-plus',
+      [],
+      [],
+      [{ id: 'language', type: 'multi-select' }]
+    ),
+  ],
+} as unknown as StatusResponse['settings'];
+
+const own = { type: 'custom', instanceId: '001', enabled: true, options: {} };
+const empty = { presets: [], services: [] } as unknown as UserData;
+const answers = (change: Partial<Answers>): Answers => ({
+  ...answersFrom(empty, settings),
+  ...change,
+});
+const types = (data: UserData) => data.presets.map((p) => p.type);
+
+describe('guided setup', () => {
+  it('never shows plain torrents unless they were picked', () => {
+    const debrid = answers({ ways: ['debrid'], accounts: ['realdebrid'] });
+    const safe = applyAnswers(empty, debrid, settings, true);
+    expect(safe.excludedStreamTypes).toEqual(['p2p']);
+    expect(
+      safe.presets.find((p) => p.type === 'comet')?.options.includeP2P
+    ).toBe(false);
+
+    // Left on from before, but torrents are no longer picked.
+    const changed = applyAnswers(
+      empty,
+      { ...debrid, direct: true },
+      settings,
+      true
+    );
+    expect(changed.excludedStreamTypes).toEqual(['p2p']);
+    expect(changed.excludedStreamExpressions).toEqual([]);
+
+    const open = applyAnswers(
+      safe,
+      answers({ ways: ['torrents'], direct: true }),
+      settings,
+      false
+    );
+    expect(open.excludedStreamTypes).toEqual([]);
+    expect(open.excludedStreamExpressions).toHaveLength(1);
+    expect(
+      open.presets.find((p) => p.type === 'comet')?.options.includeP2P
+    ).toBe(true);
+  });
+
+  it('only offers addons the picked accounts can use', () => {
+    const names = (a: Answers) => addonsFor(a, settings).map((x) => x.type);
+    expect(names(answers({ ways: ['torrents'], direct: true }))).toEqual([
+      'torrentio',
+      'comet',
+    ]);
+    expect(
+      names(answers({ ways: ['torrents'], accounts: ['qbittorrent'] }))
+    ).toEqual(['knaben']);
+    expect(
+      names(answers({ ways: ['usenet'], accounts: ['easynews'] }))
+    ).toEqual(['easynews-search']);
+  });
+
+  it('asks for an indexer unless Easynews does the searching', () => {
+    const usenet = (accounts: Answers['accounts']) =>
+      indexerOption(answers({ ways: ['usenet'], accounts }), settings);
+    expect(usenet(['easynews'])).toBeUndefined();
+    expect(usenet(['nzbdav'])?.id).toBe('api');
+    expect(usenet(['torbox'])?.id).toBe('api');
+  });
+
+  it('wants an account for every way, and lets TorBox cover two', () => {
+    const ways: Answers['ways'] = ['debrid', 'usenet'];
+    expect(
+      waysWithoutAccount(answers({ ways, accounts: ['realdebrid'] }), settings)
+    ).toEqual(['usenet']);
+    expect(
+      waysWithoutAccount(answers({ ways, accounts: ['torbox'] }), settings)
+    ).toEqual([]);
+  });
+
+  it('keeps what it does not ask about', () => {
+    const before = {
+      presets: [own],
+      services: [
+        { id: 'alldebrid', enabled: true, credentials: { apiKey: 'old' } },
+      ],
+      excludedQualities: ['CAM'],
+      excludedResolutions: ['144p'],
+    } as unknown as UserData;
+    const after = applyAnswers(
+      before,
+      answers({
+        ways: ['debrid', 'usenet'],
+        accounts: ['torbox'],
+        credentials: { service_torbox_apiKey: ' new ' },
+        indexer: { url: 'https://geek', apiKey: 'k' },
+        subtitles: ['en'],
+        picture: '1080p',
+      }),
+      settings,
+      false
+    );
+    expect(types(after)).toEqual([
+      'custom',
+      'torrentio',
+      'comet',
+      'opensubtitles-v3-plus',
+      'newznab',
+    ]);
+    expect(after.presets.at(-1)?.options).toMatchObject({
+      name: 'Geek',
+      api: { url: 'https://geek', apiKey: 'k' },
+    });
+    expect(after.services).toEqual([
+      { id: 'torbox', enabled: true, credentials: { apiKey: 'new' } },
+      { id: 'alldebrid', enabled: false, credentials: { apiKey: 'old' } },
+    ]);
+    expect(after.excludedQualities).toEqual(['CAM', 'BluRay REMUX']);
+    expect(after.excludedResolutions).toEqual(['144p', '2160p', '1440p']);
+    expect(after.formatter).toBeUndefined();
+
+    // Running it again starts from these answers and changes nothing.
+    const again = answersFrom(after, settings);
+    expect(again.picture).toBe('1080p');
+    expect(
+      applyAnswers(
+        after,
+        { ...again, ways: ['debrid', 'usenet'] },
+        settings,
+        false
+      )
+    ).toEqual(after);
+  });
+});

@@ -11,6 +11,9 @@ The first version of Paladin as a project of its own, based on AIOStreams 2.39.2
   you like, with the next episode ready ahead of time. OpenSubtitles V3 Pro is in every new setup.
 - **Services**: accounts grouped as Debrid, Usenet and Torrents, with the popular ones first and the ones you use in a
   Priority list.
+- **Guided setup**: a few questions for new users about accounts, addons, subtitles and picture quality, with the
+  benefits and downsides of each choice, and a warning that plain torrents show your IP address. Plain torrents stay off
+  unless you pick them.
 - **Nuvio**: one page to install the addon, the layout and the badges.
 - Removed: the Jellyfin and Profiles pages (the Jellyfin server is off by default), the AIOStreams app, its documentation
   site, update checks and community site, and the Seanime and Aniyomi extensions.

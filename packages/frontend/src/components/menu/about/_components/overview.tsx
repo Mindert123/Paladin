@@ -67,7 +67,7 @@ export function Overview({
   logo,
   hasConfig,
   onStart,
-  onBrowse,
+  onGuided,
   onCustomize,
 }: {
   name: string;
@@ -76,7 +76,7 @@ export function Overview({
   /** Whether anything has been configured yet, which picks the actions shown. */
   hasConfig: boolean;
   onStart: () => void;
-  onBrowse: () => void;
+  onGuided: () => void;
   onCustomize: () => void;
 }) {
   const { setPage } = useMenu();
@@ -121,14 +121,16 @@ export function Overview({
             >
               {hasConfig ? 'Continue setup' : 'Start setup'}
             </Button>
-            <Button
-              size="lg"
-              intent="gray-outline"
-              className="text-base"
-              onClick={hasConfig ? () => setPage('nuvio') : onBrowse}
-            >
-              {hasConfig ? 'Install' : 'Browse setups'}
-            </Button>
+            {hasConfig && (
+              <Button
+                size="lg"
+                intent="gray-outline"
+                className="text-base"
+                onClick={() => setPage('nuvio')}
+              >
+                Install
+              </Button>
+            )}
           </div>
         </div>
         <Covers folders={folders} />
@@ -146,10 +148,10 @@ export function Overview({
             {hasConfig && (
               <button
                 type="button"
-                onClick={onBrowse}
+                onClick={onGuided}
                 className="text-[--brand] hover:underline"
               >
-                Browse ready-made setups
+                Run the guided setup again
               </button>
             )}
             <button

@@ -282,7 +282,6 @@ export const processTemplate = (
 
 /** Build credential inputs for the selected services. */
 export const addServiceInputs = (
-  processed: ProcessedTemplate,
   selectedServiceIds: string[],
   status: StatusResponse | null,
   userData: any
