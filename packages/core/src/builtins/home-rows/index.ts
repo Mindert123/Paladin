@@ -12,6 +12,7 @@ import {
 } from '../../utils/index.js';
 import { filteredTitles, listedTitles } from './own-titles.js';
 import { THEMED_TITLES } from './themed-titles.js';
+import { withLoveTitles } from './with-love.js';
 
 const logger = createLogger('home-rows');
 
@@ -142,6 +143,8 @@ async function fetchTitles({ id, type, source }: HomeRow): Promise<Title[]> {
     }
     case 'list':
       return listedTitles(source.list, type, (id) => title(type, id));
+    case 'withlove':
+      return withLoveTitles(type, (id) => title(type, id));
     case 'filters':
       return filteredTitles(source, type);
     case 'anime': {
@@ -233,6 +236,12 @@ export const HomeRows = {
         ...{ id, name, poster },
       })),
     };
+  },
+
+  /** Every title of a row. */
+  async titles(id: string): Promise<MetaPreview[]> {
+    const row = homeRow(id);
+    return row ? contents(row) : [];
   },
 
   async catalog(ids: string, id: string, extras?: string) {

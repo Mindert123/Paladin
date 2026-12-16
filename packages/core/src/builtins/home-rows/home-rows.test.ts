@@ -1,3 +1,5 @@
+import { pickNamed } from './with-love.js';
+import { WITH_LOVE_TITLES } from './with-love-titles.js';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -137,5 +139,40 @@ describe('a layout by a model', () => {
       ...{ from: 'filters', sort: 'top', genre: 'crm', madeIn: 'SE' },
       ...{ minRating: 7.5, region: 'NL' },
     });
+  });
+});
+
+describe('WithLove', () => {
+  const film = (title: string, year: number, imdbId?: string) => ({
+    title,
+    originalReleaseYear: year,
+    externalIds: { imdbId },
+  });
+
+  it('finds a new title by its exact name, a romance and the latest first', () => {
+    const found = [
+      film('Love & Sunshine Again', 2025, 'tt1'),
+      film('Love & Sunshine', 2019, 'tt2'),
+      film("Love and Sunshine's", 2026, 'tt3'),
+      film('Love and Sunshine', 2023, 'tt4'),
+      film('Love and Sunshine', 2026),
+    ];
+    assert.equal(pickNamed('love-and-sunshine', found), 'tt4');
+    assert.equal(pickNamed('something-else', found), undefined);
+    const romance = {
+      ...film('Love & Sunshine', 2001, 'tt5'),
+      genres: [{ shortName: 'rma' }],
+    };
+    const later = film('Love & Sunshine', 9999, 'tt6');
+    assert.equal(
+      pickNamed('love-and-sunshine', [...found, later, romance]),
+      'tt5'
+    );
+  });
+
+  it('has an id or a dash for every title', () => {
+    for (const list of Object.values(WITH_LOVE_TITLES))
+      for (const entry of list.trim().split(/\s+/))
+        assert.match(entry, /^[\w-]+:(tt\d+|-)$/);
   });
 });

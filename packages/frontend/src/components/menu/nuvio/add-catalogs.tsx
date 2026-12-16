@@ -63,6 +63,7 @@ const groupOf = ({ source }: HomeRow): Group => {
         ? 'rated'
         : 'genre';
   if (source.from === 'new') return 'start';
+  if (source.from === 'withlove') return 'service';
   return source.from === 'decade' ||
     source.from === 'service' ||
     source.from === 'anime'

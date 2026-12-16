@@ -27,7 +27,19 @@ interface Listed {
 
 const known = Cache.getInstance<string, Title>('home-titles', 20000);
 /** Cinemeta is asked for each title of a list by itself. */
-const limit = pLimit(20);
+export const limit = pLimit(20);
+
+/** What Cinemeta has on a title, which hardly changes. */
+export async function listedTitle(
+  id: string,
+  find: (id: string) => Promise<Title | undefined>
+): Promise<Title | undefined> {
+  const before = await known.get(id);
+  if (before) return before;
+  const found = await find(id).catch(() => undefined);
+  if (found) await known.set(id, found, 7 * DAY);
+  return found;
+}
 
 /** The titles of a public list on MDBList, in its own order. */
 export async function listedTitles(
@@ -52,13 +64,9 @@ export async function listedTitles(
       .map(({ imdb_id, title, release_year }) =>
         limit(async (): Promise<Title> => {
           const id = imdb_id!;
-          const before = await known.get(id);
-          if (before) return before;
-          const found = await find(id).catch(() => undefined);
-          if (found) await known.set(id, found, 7 * DAY);
           // What the list itself has is enough to open it.
           return (
-            found ?? {
+            (await listedTitle(id, find)) ?? {
               ...{ id, type, name: title },
               poster: `${POSTERS}${id}/img`,
               releaseInfo: release_year?.toString(),

@@ -67,6 +67,7 @@ const C = {
   tubi: ['tubi', '#7408ff', '#1c0240', '#fff200'],
   crave: ['CRAVE', '#00a5e0', '#02283a', '#ffffff'],
   stan: ['Stan.', '#0a72e8', '#021c3d', '#ffffff'],
+  withlove: ['WithLove', '#c8203a', '#2c040c', '#ffffff'],
 };
 
 const MOVE = {
@@ -103,6 +104,7 @@ const MOVE = {
   tubi: 'bars',
   crave: 'rays',
   stan: 'tilt',
+  withlove: 'wave',
 };
 // id: [name, from, to, icon]
 const THEMES = {

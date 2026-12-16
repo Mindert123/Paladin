@@ -202,7 +202,10 @@ export function OwnCatalog({
   };
 
   const services = NUVIO_SERVICES.filter(
-    (s) => nuvioServiceRegion(s, region) === region || s.id === filters.service
+    (s) =>
+      // JustWatch knows nothing of one that Paladin lists itself.
+      !s.listed &&
+      (nuvioServiceRegion(s, region) === region || s.id === filters.service)
   ).map((s) => ({ value: s.id, label: s.name }));
 
   return (

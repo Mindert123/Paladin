@@ -10,6 +10,8 @@ export interface NuvioService {
   networks?: number[];
   /** The countries it runs in, its own first. Everywhere when left out. */
   regions?: string[];
+  /** TMDB doesn't know it, so Paladin keeps its titles and always lists them. */
+  listed?: boolean;
   /** In a new streaming collection. */
   preset?: boolean;
 }
@@ -55,6 +57,7 @@ export const NUVIO_SERVICES: NuvioService[] = [
   { id: 'tubi', name: 'Tubi', providers: [73], regions: ['US', 'AU', 'CA', 'GB', 'MX'] },
   { id: 'crave', name: 'Crave', providers: [230], regions: ['CA'] },
   { id: 'stan', name: 'Stan', providers: [21], regions: ['AU'] },
+  { id: 'withlove', name: 'WithLove', providers: [], regions: ['NL', 'BE'], listed: true },
 ];
 
 /** TMDB's genres, by id. */
@@ -170,17 +173,25 @@ export function nuvioServiceRows({
   id: service,
   name,
   networks,
+  listed,
 }: NuvioService): NuvioServiceSource[] {
   // prettier-ignore
   return [
+    ...(listed
+      ? [{ service, title: `${name} Christmas movies`, type: 'movie', sort: 'popular', christmas: true } as const]
+      : []),
     { service, title: `${name} movies`, type: 'movie', sort: 'popular' },
     { service, title: `${name} series`, type: 'tv', sort: 'popular' },
     { service, title: `Latest ${name} movies`, type: 'movie', sort: 'new' },
     { service, title: `Latest ${name} series`, type: 'tv', sort: 'new' },
     { service, title: `Top rated ${name} movies`, type: 'movie', sort: 'top' },
     { service, title: `Top rated ${name} series`, type: 'tv', sort: 'top' },
-    { service, title: `${name} family movies`, type: 'movie', sort: 'popular', genre: 10751 },
-    { service, title: `${name} kids series`, type: 'tv', sort: 'popular', genre: 10762 },
+    ...(listed
+      ? []
+      : [
+          { service, title: `${name} family movies`, type: 'movie', sort: 'popular', genre: 10751 } as const,
+          { service, title: `${name} kids series`, type: 'tv', sort: 'popular', genre: 10762 } as const,
+        ]),
     ...(networks
       ? [{ service, title: `${name} originals`, type: 'tv', sort: 'popular', originals: true } as const]
       : []),

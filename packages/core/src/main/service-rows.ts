@@ -1,7 +1,10 @@
+import { HomeRows } from '../builtins/home-rows/index.js';
 import { NuvioServiceSource } from '../db/schemas.js';
 import type { Manifest, MetaPreview, UserData } from '../db/schemas.js';
 import { TMDB_IMAGES, tmdbFor } from '../jellyfin/tmdb-titles.js';
+import { CHRISTMAS } from '../utils/home-rows.js';
 import {
+  NUVIO_GENRES,
   nuvioService,
   nuvioServiceQuery,
   SERVICE_ROW,
@@ -22,13 +25,41 @@ export const servesServiceRows = (userData: UserData): boolean =>
   (hasPosterService(userData) || !!userData.homeLanguage) &&
   !!tmdbFor(userData);
 
+/**
+ * The titles that fit a row of a service whose titles Paladin keeps itself, out
+ * of everything it has, best known first.
+ */
+export function pickListed(
+  titles: MetaPreview[],
+  source: NuvioServiceSource
+): MetaPreview[] {
+  const { sort, genre, minRating = 0, since, until, christmas } = source;
+  // Cinemeta has "Action" and "Adventure" apart, TMDB has series of both.
+  const words = genre && NUVIO_GENRES[source.type][genre]?.split(' & ');
+  const rating = (title: MetaPreview) => Number(title.imdbRating) || 0;
+  const year = (title: MetaPreview) =>
+    parseInt(String(title.releaseInfo), 10) || 0;
+  const fitting = titles.filter(
+    (title) =>
+      (!words || words.some((word) => title.genres?.includes(word))) &&
+      rating(title) >= minRating &&
+      (!since || year(title) >= since) &&
+      (!until || year(title) <= until) &&
+      (!christmas || CHRISTMAS.test(`${title.name} ${title.description ?? ''}`))
+  );
+  if (sort === 'top') return fitting.sort((a, b) => rating(b) - rating(a));
+  if (sort === 'new') return fitting.sort((a, b) => year(b) - year(a));
+  return fitting;
+}
+
 /** Every row of a streaming service on the home screen, as the manifest has it. */
 export function serviceRowCatalogs(userData: UserData): Manifest['catalogs'] {
-  if (!servesServiceRows(userData)) return [];
+  const all = servesServiceRows(userData);
   const rows = new Map<string, Manifest['catalogs'][number]>();
   for (const { folders, region } of userData.nuvioCollections ?? []) {
     for (const source of folders.flatMap((folder) => folder.sources)) {
-      if (!('service' in source) || !nuvioService(source.service)) continue;
+      const service = 'service' in source && nuvioService(source.service);
+      if (!service || !(all || service.listed)) continue;
       const id = serviceRowId(source, region);
       rows.set(id, {
         id,
@@ -65,6 +96,7 @@ export function parseServiceRow(id: string) {
     until: number(row.until),
     company: number(row.company),
     originals: row.originals === 'true' || undefined,
+    christmas: row.christmas === 'true' || undefined,
   });
   return (
     data && {
@@ -81,6 +113,17 @@ export async function getServiceRow(
   skip = 0
 ): Promise<MetaPreview[]> {
   const row = parseServiceRow(id);
+  if (row && nuvioService(row.source.service)?.listed) {
+    const { service, type } = row.source;
+    const all = await HomeRows.titles(
+      `${service}-${type === 'movie' ? 'movies' : 'series'}`
+    );
+    return applyPosterModifications(
+      { userData, addons: [], manifests: {}, manifestUrl: '' },
+      pickListed(all, row.source).slice(skip, skip + PAGE),
+      type === 'movie' ? 'movie' : 'series'
+    );
+  }
   const query = row && nuvioServiceQuery(row.source, row.region);
   const tmdb = tmdbFor(userData);
   if (!query || !tmdb) return [];

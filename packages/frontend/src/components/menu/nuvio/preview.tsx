@@ -34,7 +34,10 @@ import {
   isCollection,
   nuvioCatalogs,
 } from '../../../../../core/src/utils/nuvio';
-import { nuvioFolderArt } from '../../../../../core/src/utils/nuvio-services';
+import {
+  nuvioFolderArt,
+  nuvioService,
+} from '../../../../../core/src/utils/nuvio-services';
 import { hasPosterService } from '../../../../../core/src/utils/posters';
 import {
   catalogSource,
@@ -1012,7 +1015,11 @@ export function NuvioPreview({
       ? 'Save to see the titles and posters of what you changed.'
       : !hasTmdb &&
           collections.some((c) =>
-            c.folders.some((f) => f.sources.some((s) => 'service' in s))
+            c.folders.some((f) =>
+              f.sources.some(
+                (s) => 'service' in s && !nuvioService(s.service)?.listed
+              )
+            )
           )
         ? hasPosterService(userData)
           ? 'Add a TMDB key on the Services page to see streaming services here, and to use your poster service for them in Nuvio.'

@@ -5,6 +5,7 @@ import { toNuvioJson } from '../utils/nuvio.js';
 import { serviceRowId } from '../utils/nuvio-services.js';
 import {
   parseServiceRow,
+  pickListed,
   serviceRowCatalogs,
   servesServiceRows,
 } from './service-rows.js';
@@ -77,6 +78,50 @@ describe('rows of streaming services', () => {
         catalogId: catalog.id,
       },
     ]);
+  });
+
+  it('lists a service TMDB does not know, whatever is set up', () => {
+    const source = {
+      ...{ service: 'withlove', title: 'A', type: 'movie', sort: 'popular' },
+      christmas: true,
+    } as const;
+    const [collection] = config.nuvioCollections!;
+    const plain = {
+      nuvioCollections: [
+        {
+          ...collection,
+          folders: [{ ...collection.folders[0], sources: [source, row] }],
+        },
+      ],
+    } as unknown as UserData;
+    const catalogs = serviceRowCatalogs(plain);
+    assert.equal(catalogs.length, 1);
+    assert.deepEqual(parseServiceRow(catalogs[0].id)?.source.christmas, true);
+    const [first, second] = toNuvioJson(plain, 'addon.id', '')[0].folders[0]
+      .sources as { provider: string }[];
+    assert.equal(first.provider, 'addon');
+    assert.equal(second.provider, 'tmdb');
+
+    const title = (name: string, releaseInfo: string, imdbRating: string) => ({
+      ...{ id: name, type: 'movie', name, releaseInfo, imdbRating },
+      genres: ['Romance'],
+    });
+    const all = [
+      title('Summer Love', '2020', '6'),
+      title('A Christmas Kiss', '2011', '5'),
+      title('Christmas Again', '2024', '7'),
+    ];
+    const names = (patch: object) =>
+      pickListed(all, { ...source, christmas: undefined, ...patch }).map(
+        (t) => t.name
+      );
+    assert.deepEqual(names({ christmas: true }), [all[1].name, all[2].name]);
+    assert.deepEqual(names({ sort: 'new', since: 2015 }), [
+      all[2].name,
+      all[0].name,
+    ]);
+    assert.equal(names({ sort: 'top' })[0], all[2].name);
+    assert.deepEqual(names({ genre: 27 }), []);
   });
 
   it('leaves them to Nuvio without a poster service or a language', () => {

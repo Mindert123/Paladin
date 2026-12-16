@@ -15,6 +15,8 @@ export interface HomeRow {
     | { from: 'lately'; about: RegExp }
     /** A streaming service, or anime, by the code its own source uses. */
     | { from: 'service' | 'anime'; code: string }
+    /** What is on WithLove, by its own sitemap. */
+    | { from: 'withlove' }
     /** A public list on MDBList, as `user/name`. */
     | { from: 'list'; list: string }
     /** What someone chose to see. */
@@ -123,7 +125,8 @@ const THEMES: [id: string, name: string, types?: readonly HomeRow['type'][]][] =
   ['nordic-crime', 'Nordic crime', ['series']],
 ];
 
-const CHRISTMAS =
+/** What is about Christmas, by its name or description. */
+export const CHRISTMAS =
   /\b(christmas|(e?x)-?mas|holidaze|the holidays|holiday season|santas?(?! (ana|barbara|clara|cruz|fe|maria|monica)\b))\b/i;
 
 export const HOME_ROWS: HomeRow[] = [
@@ -159,6 +162,7 @@ export const HOME_ROWS: HomeRow[] = [
   ...Object.entries(SERVICE_CODES).flatMap(([id, code]) =>
     pair(id, `Popular on ${nuvioService(id)!.name}`, { from: 'service', code })
   ),
+  ...pair('withlove', 'Popular on WithLove', { from: 'withlove' }),
   ...pair('netflix-kids', 'For kids on Netflix', {
     from: 'service',
     code: 'nfk',

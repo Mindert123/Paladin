@@ -623,6 +623,7 @@ export const NuvioServiceSource = z.object({
     .optional(), // the one it was made in
   company: z.number().int().positive().optional(), // TMDB's id of a studio
   originals: z.boolean().optional(), // only what the service made itself
+  christmas: z.boolean().optional(), // only for a service Paladin lists itself
 });
 
 const NuvioFolder = z.object({

@@ -142,6 +142,14 @@ function ServiceSettings({
           onValueChange={(on) => set({ originals: on || undefined })}
         />
       )}
+      {service?.listed && (
+        <Switch
+          side="right"
+          label="Only Christmas"
+          value={source.christmas ?? false}
+          onValueChange={(on) => set({ christmas: on || undefined })}
+        />
+      )}
     </>
   );
 }
@@ -361,6 +369,7 @@ export function FolderSources({
                           source.since,
                           source.until,
                           source.originals,
+                          source.christmas,
                         ].filter(Boolean).length
                       }
                       problem={!source.title}

@@ -156,6 +156,7 @@ const PATTERNS: [
     /^(Popular|New|Latest|Top rated) (.+) (movies|series)$/,
     (sort, word, type) => [`${sort === 'Latest' ? 'New' : sort} ${type}`, word],
   ],
+  [/^(.+) Christmas movies$/, (service) => ['Christmas', service]],
   [/^(.+) family movies$/, (service) => ['Family movies', service]],
   [/^(.+) kids series$/, (service) => ['Kids series', service]],
   [/^(.+) originals$/, (service) => ['Originals', service]],

@@ -6,6 +6,7 @@ import type {
 } from '../db/schemas.js';
 import {
   nuvioFolderArt,
+  nuvioService,
   nuvioServiceQuery,
   serviceRowId,
 } from './nuvio-services.js';
@@ -153,7 +154,7 @@ export function toNuvioJson(
   ) => {
     if ('service' in source) {
       const query = nuvioServiceQuery(source, region);
-      if (query && serveRows) {
+      if (query && (serveRows || nuvioService(source.service)?.listed)) {
         return {
           provider: 'addon',
           addonId,

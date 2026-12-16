@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0 (2026-12-16)
+
+- **WithLove** is among the streaming services, for the Netherlands and Belgium, with a row of Christmas films. Paladin
+  reads what is on it from WithLove itself, so titles come and go by themselves. It needs no key. Push your layout to
+  Nuvio again after adding it.
+
 ## 1.9.2 (2026-12-16)
 
 - A catalog from an MDBList list now has up to 1000 titles of it, instead of the first 200.
