@@ -12,5 +12,5 @@ The first version of Paladin as a project of its own, based on AIOStreams 2.39.2
 - **Services**: accounts grouped as Debrid, Usenet and Torrents, with the popular ones first and the ones you use in a
   Priority list.
 - **Nuvio**: one page to install the addon, the layout and the badges.
-- Removed: the AIOStreams app, its documentation site, update checks and community site, and the Seanime and Aniyomi
-  extensions.
+- Removed: the Jellyfin and Profiles pages (the Jellyfin server is off by default), the AIOStreams app, its documentation
+  site, update checks and community site, and the Seanime and Aniyomi extensions.

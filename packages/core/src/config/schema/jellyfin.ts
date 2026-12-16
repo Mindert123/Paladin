@@ -10,10 +10,10 @@ import type { RuntimeConfigSection } from '../types.js';
 export const jellyfinSchema = {
   enabled: {
     schema: z.boolean(),
-    default: true,
+    default: false,
     label: 'Enable media server',
     description:
-      'Presents every configuration as a Jellyfin-compatible server at /jellyfin, for Jellyfin apps. Apps sign in with the configuration UUID or alias and its password, or approve a Quick Connect code from the configuration page.',
+      'Presents every configuration as a Jellyfin-compatible server at /jellyfin, for Jellyfin apps. Apps sign in with the configuration UUID or alias and its password.',
     env: 'JELLYFIN_ENABLED',
     requiresRestart: false,
     secret: false,

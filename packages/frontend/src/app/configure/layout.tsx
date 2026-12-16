@@ -15,7 +15,6 @@ import {
   BiExtension,
   BiFilterAlt,
   BiGridAlt,
-  BiGroup,
   BiHome,
   BiListOl,
   BiLogInCircle,
@@ -25,7 +24,6 @@ import {
   BiSave,
   BiSearch,
   BiSlider,
-  BiTv,
 } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
 import { Button } from '@aiostreams/ui/button';
@@ -79,10 +77,8 @@ const ICONS: Record<PageId, IconType> = {
   results: BiListOl,
   formatter: BiPen,
   playback: BiPlayCircle,
-  profiles: BiGroup,
   nuvio: BiDevices,
   stremio: SiStremio,
-  jellyfin: BiTv,
   'other-apps': BiGridAlt,
   configuration: BiCog,
   advanced: BiSlider,

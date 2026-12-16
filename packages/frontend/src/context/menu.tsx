@@ -135,18 +135,12 @@ export function MenuProvider({ children }: { children: React.ReactNode }) {
   const statsAvailable =
     status?.settings.userAnalyticsEnabled === true && Boolean(user.uuid);
 
-  // Without the media server, profiles only shape Stremio install links.
-  const profilesAvailable =
-    status?.settings?.jellyfin?.enabled === true ||
-    (user.userData.profiles ?? []).some((p) => p.id !== '');
   const pages = useMemo(
     () =>
       PAGE_GROUPS.flatMap((group) => group.pages).filter(
-        (page) =>
-          (page !== 'stats' || statsAvailable) &&
-          (page !== 'profiles' || profilesAvailable)
+        (page) => page !== 'stats' || statsAvailable
       ),
-    [statsAvailable, profilesAvailable]
+    [statsAvailable]
   );
 
   const [nav, setNav] = useState<Nav>(() =>

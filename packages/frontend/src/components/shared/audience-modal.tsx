@@ -111,48 +111,26 @@ export function AudienceModal({
   if (!target) return null;
   const states = who.states(target.toggles);
   const conditional = who.conditional(target.toggles);
-  const groups = [
-    {
-      title: 'Profiles',
-      rows: who.audiences.flatMap((a, i) => (a.kind === 'user' ? [i] : [])),
-    },
-    {
-      title: 'Install links',
-      rows: who.audiences.flatMap((a, i) => (a.kind === 'user' ? [] : [i])),
-    },
-  ].filter((group) => group.rows.length);
-
   return (
     <Modal
       open
       onOpenChange={(open) => !open && onClose()}
       title={target.title}
-      description={`Turn ${target.toggles.length > 1 ? 'them' : 'it'} on or off for each user and install link.`}
+      description={`Turn ${target.toggles.length > 1 ? 'them' : 'it'} on or off for each install link.`}
     >
       <div className="space-y-4">
-        {groups.map((group) => (
-          <section key={group.title} className="space-y-1.5">
-            <h3 className="text-xs font-medium text-[--muted]">
-              {group.title}
-            </h3>
-            <ul className="divide-y divide-gray-800 overflow-hidden rounded-md border border-gray-800">
-              {group.rows.map((i) => (
-                <AudienceRow
-                  key={who.audiences[i].key}
-                  audience={who.audiences[i]}
-                  state={states[i]}
-                  onToggle={() =>
-                    who.assign(
-                      target.toggles,
-                      who.audiences[i].key,
-                      states[i] !== true
-                    )
-                  }
-                />
-              ))}
-            </ul>
-          </section>
-        ))}
+        <ul className="divide-y divide-gray-800 overflow-hidden rounded-md border border-gray-800">
+          {who.audiences.map((audience, i) => (
+            <AudienceRow
+              key={audience.key}
+              audience={audience}
+              state={states[i]}
+              onToggle={() =>
+                who.assign(target.toggles, audience.key, states[i] !== true)
+              }
+            />
+          ))}
+        </ul>
         {conditional.length > 0 && (
           <p className="text-xs text-[--muted]">
             {conditional.join(', ')} can also change this, on the requests their

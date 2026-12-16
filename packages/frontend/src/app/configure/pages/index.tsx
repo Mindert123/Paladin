@@ -45,8 +45,6 @@ import {
 } from '@/components/menu/save-install';
 import { LinkedAccountsSection } from '@/components/menu/linked-accounts';
 import { ProfileCard } from '@/components/menu/profile-card';
-import { ProfileList } from '@/components/menu/profiles/profile-list';
-import { JellyfinTrackers } from '@/components/menu/profiles/trackers';
 import { FiltersPage } from './filters-page';
 import { DrillIn } from './rows';
 
@@ -89,11 +87,6 @@ function Row({
       {children}
     </div>
   );
-}
-
-function useAppsEnabled() {
-  const { status } = useStatus();
-  return status?.settings?.jellyfin?.enabled ?? false;
 }
 
 function ServicesPage() {
@@ -211,75 +204,6 @@ function PlaybackPage() {
         <Group title="Next episode">
           <PlaybackBehavior />
         </Group>
-      )}
-    </>
-  );
-}
-
-function JellyfinPage() {
-  const { uuid } = useUserData();
-  const apps = useAppsEnabled();
-  const {
-    account,
-    jellyfinConnect,
-    jellyfinVersions,
-    jellyfinMarkers,
-    modals,
-  } = useSaveInstall({ offerStremio: false });
-  if (!uuid) return account;
-  if (!apps) {
-    return (
-      <SettingsCard>
-        <p className="text-sm text-[--muted]">
-          This is turned off here. Turn it on in the dashboard, under Settings,
-          Media server.
-        </p>
-      </SettingsCard>
-    );
-  }
-  return (
-    <>
-      <Group title="Connect" id="connect">
-        <SettingsCard description="For apps such as Infuse, Swiftfin and Findroid.">
-          {jellyfinConnect}
-        </SettingsCard>
-      </Group>
-      {jellyfinMarkers && (
-        <Group title="Skip markers">
-          <SettingsCard>{jellyfinMarkers}</SettingsCard>
-        </Group>
-      )}
-      <Group title="Versions" id="jellyfin">
-        <SettingsCard description="What Jellyfin apps get for each title.">
-          {jellyfinVersions}
-        </SettingsCard>
-      </Group>
-      {modals}
-    </>
-  );
-}
-
-function ProfilesPage() {
-  const apps = useAppsEnabled();
-  return (
-    <>
-      <SettingsCard
-        id="profiles"
-        title="Profiles"
-        description="Each signs in to Jellyfin apps with their own history. Addons chosen for a profile also reach Stremio through an install link for that profile."
-      >
-        <ProfileList />
-      </SettingsCard>
-      {apps && (
-        <SettingsCard id="trackers" title="Trackers">
-          <JellyfinTrackers
-            onChooseTrackers={() =>
-              document
-                .getElementById('profiles')
-                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-            }
-          />
-        </SettingsCard>
       )}
     </>
   );
@@ -440,8 +364,6 @@ const PAGE_BODIES: Record<PageId, React.ComponentType> = {
   playback: PlaybackPage,
   nuvio: NuvioPage,
   stremio: StremioPage,
-  jellyfin: JellyfinPage,
-  profiles: ProfilesPage,
   'other-apps': OtherAppsPage,
   configuration: ConfigurationPage,
   advanced: AdvancedPage,

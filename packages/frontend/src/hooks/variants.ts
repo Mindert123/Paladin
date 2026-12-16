@@ -42,19 +42,12 @@ export function useAudiences(): Audiences {
   const access = status?.settings.variants.access;
   const allowed =
     access !== 'none' && (access !== 'trusted' || !!userData.trusted);
-  const jellyfinEnabled = status?.settings.jellyfin?.enabled ?? false;
-  const {
-    variants,
-    profiles,
-    addonName,
-    presets,
-    catalogModifications,
-    mergedCatalogs,
-  } = userData;
+  const { variants, addonName, presets, catalogModifications, mergedCatalogs } =
+    userData;
 
   const audiences = useMemo(
-    () => listAudiences({ variants, profiles, addonName }, jellyfinEnabled),
-    [variants, profiles, addonName, jellyfinEnabled]
+    () => listAudiences({ variants, addonName }, false),
+    [variants, addonName]
   );
   const available =
     allowed && audiences.some((a) => a.kind === 'link' || !!a.userId);

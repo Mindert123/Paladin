@@ -66,14 +66,6 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
     description:
       'Proxying, preloading, what happens when you press play and what plays next.',
   },
-  jellyfin: {
-    title: 'Jellyfin',
-    description: 'Use this configuration as a server in Jellyfin apps.',
-  },
-  profiles: {
-    title: 'Profiles',
-    description: 'Everyone who watches, with their own history and trackers.',
-  },
   nuvio: {
     title: 'Nuvio',
     description: 'Install the addon, your home layout and your badges.',
@@ -117,10 +109,10 @@ export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
       'playback',
     ],
   },
-  { label: 'Install', pages: ['nuvio', 'stremio', 'jellyfin', 'other-apps'] },
+  { label: 'Install', pages: ['nuvio', 'stremio', 'other-apps'] },
   {
     label: 'Manage',
-    pages: ['profiles', 'configuration', 'advanced', 'stats'],
+    pages: ['configuration', 'advanced', 'stats'],
   },
 ];
 

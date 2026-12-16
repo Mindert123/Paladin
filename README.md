@@ -5,7 +5,7 @@ formatted your way. It is made with Nuvio and Stremio in mind:
 
 - **Home Layout** builds the collections and covers of Nuvio's home screen, with a preview.
 - **Badges** makes badge packs, such as 4K, Remux and Atmos, for the streams in Nuvio.
-- **Nuvio** and **Stremio**, under Install, put it in your app. Jellyfin apps such as Infuse and Swiftfin work too.
+- **Nuvio** and **Stremio**, under Install, put it in your app.
 
 ## Run it
 
