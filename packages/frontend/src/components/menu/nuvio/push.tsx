@@ -49,13 +49,19 @@ const messageOf = (error: unknown) =>
     ? error.message
     : 'Something went wrong. Try again.';
 
-function Avatar({ profile }: { profile: NuvioProfile }) {
+export function Avatar({
+  profile,
+  style,
+}: {
+  profile: Pick<NuvioProfile, 'name' | 'color' | 'avatar'>;
+  style?: React.CSSProperties;
+}) {
   const [broken, setBroken] = React.useState(false);
   return (
     <span
       aria-hidden
       className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gray-700 text-sm font-medium text-white"
-      style={{ backgroundColor: profile.color }}
+      style={{ backgroundColor: profile.color, ...style }}
     >
       {profile.avatar && !broken ? (
         <img

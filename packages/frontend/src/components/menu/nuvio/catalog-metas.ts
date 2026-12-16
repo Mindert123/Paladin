@@ -13,6 +13,9 @@ export interface PreviewMeta {
   description?: string;
   releaseInfo?: string | number;
   imdbRating?: string | number;
+  type?: string;
+  genres?: string[];
+  runtime?: string;
 }
 
 /** Reads from the saved configuration, the way Nuvio does. */

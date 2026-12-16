@@ -1,4 +1,5 @@
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type {
   CatalogModification,
   NuvioCollection,
@@ -14,8 +15,17 @@ import {
   LuSmartphone,
   LuX,
 } from 'react-icons/lu';
+import {
+  MdCalendarMonth,
+  MdHome,
+  MdSearch,
+  MdSettings,
+  MdVideoLibrary,
+} from 'react-icons/md';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
+import { fetchNuvioProfiles } from '@/lib/api';
+import { linkedAccountsQuery } from '@/lib/queries';
 import { onHome } from '../addons/_components/sortable-catalog-item';
 import { nuvioFolderArt } from '../../../../../core/src/utils/nuvio-services';
 import {
@@ -26,21 +36,45 @@ import {
   type PreviewMeta,
   type Source,
 } from './catalog-metas';
+import { Avatar } from './push';
 
 type Device = 'tv' | 'mobile';
 
-/** Sizes in dp, from Nuvio's own defaults (TV: Modern layout). */
+/**
+ * Sizes in dp, from the source of Nuvio's own apps with their default settings.
+ * `sidebar` is how far it moves the TV's home screen over.
+ */
 const DEVICES = {
-  tv: { width: 960, height: 540, poster: 126, gap: 16, inset: 52, radius: 12 },
+  tv: {
+    width: 960,
+    height: 540,
+    poster: 114.3,
+    wide: 209.4,
+    square: 171.5,
+    gap: 12,
+    inset: 52,
+    radius: 12,
+    sidebar: 54,
+    title: 16,
+    rowGap: 24,
+  },
   mobile: {
     width: 390,
     height: 780,
-    poster: 110,
+    poster: 126,
+    wide: 206,
+    square: 126,
     gap: 10,
     inset: 16,
     radius: 12,
+    sidebar: 0,
+    title: 20,
+    rowGap: 20,
   },
 } as const;
+
+/** How much of the TV the rows take, under the hero. */
+const ROWS_HEIGHT = 281;
 
 /** Every catalog row loads its posters, so only the first ones are drawn. */
 const MAX_CATALOG_ROWS = 8;
@@ -61,13 +95,23 @@ const DeviceContext = React.createContext<{
   focus: (focus: Focus) => void;
 }>({ device: 'tv', dp: String, focus: () => {} });
 
+const typeName = (type: string) =>
+  type.slice(0, 1).toUpperCase() + type.slice(1);
+
 const focusOf = (meta: PreviewMeta): Focus => ({
   title: meta.name ?? '',
   image: meta.background ?? meta.poster,
   logo: meta.logo,
-  facts: [meta.imdbRating && `★ ${meta.imdbRating}`, meta.releaseInfo]
+  facts: [
+    [meta.type && typeName(meta.type), meta.genres?.[0]]
+      .filter(Boolean)
+      .join(' • '),
+    meta.runtime,
+    meta.releaseInfo,
+    meta.imdbRating && `★ ${meta.imdbRating}`,
+  ]
     .filter(Boolean)
-    .join(' · '),
+    .join('  ·  '),
   text: meta.description,
 });
 
@@ -181,8 +225,8 @@ function Row({
               className={cn(
                 'absolute inset-y-0 flex items-center px-2 text-white opacity-0 group-hover/row:opacity-100',
                 side === 'left'
-                  ? 'left-0 bg-gradient-to-r from-[#0c0d0f] to-transparent'
-                  : 'right-0 bg-gradient-to-l from-[#0c0d0f] to-transparent'
+                  ? 'left-0 bg-gradient-to-r from-[#0d0d0d] to-transparent'
+                  : 'right-0 bg-gradient-to-l from-[#0d0d0d] to-transparent'
               )}
             >
               {side === 'left' ? (
@@ -205,19 +249,19 @@ function Shelf({
   children: React.ReactNode;
 }) {
   const { device, dp } = React.useContext(DeviceContext);
-  const { inset, gap } = DEVICES[device];
+  const { inset, gap, title: titleSize, rowGap } = DEVICES[device];
   return (
     <div
       // Phones scroll the hero along, so there a row moves only if it has to.
       data-shelf={device === 'tv' ? 'start' : 'nearest'}
-      style={{ paddingBottom: dp(20) }}
+      style={{ paddingBottom: dp(rowGap) }}
     >
       <p
         className="truncate font-semibold text-white"
         style={{
-          fontSize: dp(18),
-          lineHeight: 1.3,
-          padding: `0 ${dp(inset)} ${dp(10)}`,
+          fontSize: dp(titleSize),
+          lineHeight: 1.5,
+          padding: `0 ${dp(inset)} ${dp(11)}`,
         }}
       >
         {title}
@@ -240,6 +284,8 @@ function Poster({
 }) {
   const { device, dp, focus } = React.useContext(DeviceContext);
   const { poster, radius } = DEVICES[device];
+  // Nuvio's TV home screen shows posters without their titles.
+  const labels = fluid || device === 'mobile';
   return (
     <div
       data-tile
@@ -250,7 +296,7 @@ function Poster({
       onFocus={() => meta && focus(focusOf(meta))}
     >
       <div
-        className="overflow-hidden bg-[#20242a] group-focus:ring-2 group-focus:ring-white"
+        className="overflow-hidden bg-[#222222] group-focus:ring-2 group-focus:ring-white"
         style={{ aspectRatio: 0.675, borderRadius: dp(radius) }}
       >
         {meta?.poster && (
@@ -262,18 +308,22 @@ function Poster({
           />
         )}
       </div>
-      <p
-        className="truncate text-white"
-        style={{ fontSize: dp(13), lineHeight: 1.4, paddingTop: dp(6) }}
-      >
-        {meta?.name ?? '\u00a0'}
-      </p>
-      <p
-        className="truncate text-white/60"
-        style={{ fontSize: dp(11), lineHeight: 1.4 }}
-      >
-        {meta?.releaseInfo ?? '\u00a0'}
-      </p>
+      {labels && (
+        <>
+          <p
+            className="truncate text-white"
+            style={{ fontSize: dp(13), lineHeight: 1.4, paddingTop: dp(6) }}
+          >
+            {meta?.name ?? '\u00a0'}
+          </p>
+          <p
+            className="truncate text-white/60"
+            style={{ fontSize: dp(11), lineHeight: 1.4 }}
+          >
+            {meta?.releaseInfo ?? '\u00a0'}
+          </p>
+        </>
+      )}
     </div>
   );
 }
@@ -293,6 +343,232 @@ function SourceShelf({ source }: { source: Source }) {
   );
 }
 
+/** Where the example titles of Continue watching were left. */
+const WATCHED = [
+  { done: 0.62, left: '43m left' },
+  { done: 0.3, left: '1h 24m left' },
+  { done: 0, left: 'Next Up' },
+  { done: 0.85, left: '12m left' },
+  { done: 0.48, left: '31m left' },
+  { done: 0.15, left: '1h 38m left' },
+];
+
+/** Nuvio's first row once someone has watched something. */
+function ContinueWatching({ metas }: { metas: PreviewMeta[] }) {
+  const { device, dp, focus } = React.useContext(DeviceContext);
+  const { wide, radius } = DEVICES[device];
+  return (
+    <Shelf title="Continue Watching">
+      {WATCHED.map(({ done, left }, i) => {
+        const meta = metas[i];
+        const series = meta?.type === 'series';
+        // Only a series has a next one.
+        const progress = done || (series ? 0 : 0.5);
+        return (
+          <div
+            key={i}
+            data-tile
+            tabIndex={-1}
+            className="relative shrink-0 overflow-hidden bg-[#222222] text-white outline-none focus:ring-2 focus:ring-white"
+            style={{
+              width: dp(wide * (device === 'tv' ? 1 : 1.2)),
+              aspectRatio: 1.77,
+              borderRadius: dp(radius),
+            }}
+            onMouseMove={focusOnMove}
+            onFocus={() => meta && focus(focusOf(meta))}
+          >
+            {meta && (
+              <>
+                <img
+                  src={meta.background}
+                  alt=""
+                  loading="lazy"
+                  className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-x-0 bottom-0 top-[45%] bg-gradient-to-t from-[#0d0d0d]/95 via-[#0d0d0d]/70 to-transparent" />
+                <span
+                  className="absolute rounded bg-[#0d0d0d]/80 font-medium"
+                  style={{
+                    top: dp(8),
+                    right: dp(8),
+                    fontSize: dp(10),
+                    padding: `${dp(3)} ${dp(8)}`,
+                  }}
+                >
+                  {progress && !done ? '52m left' : left}
+                </span>
+                <div
+                  className="absolute inset-x-0 bottom-0"
+                  style={{ padding: dp(12), lineHeight: 1.35 }}
+                >
+                  {series && (
+                    <p className="font-medium" style={{ fontSize: dp(12) }}>
+                      S1 E{i + 2}
+                    </p>
+                  )}
+                  <p
+                    className="truncate font-medium"
+                    style={{ fontSize: dp(14) }}
+                  >
+                    {meta.name}
+                  </p>
+                </div>
+                {!!progress && (
+                  <div
+                    className="absolute overflow-hidden rounded-full bg-black/30"
+                    style={{
+                      left: dp(10),
+                      right: dp(10),
+                      bottom: dp(4),
+                      height: dp(3),
+                    }}
+                  >
+                    <div
+                      className="h-full rounded-full bg-[#f5f5f5]"
+                      style={{ width: `${progress * 100}%` }}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        );
+      })}
+    </Shelf>
+  );
+}
+
+type Profile = React.ComponentProps<typeof Avatar>['profile'];
+
+/** The linked Nuvio account's profile, the one pushed to last if there is one. */
+function useProfile(): Profile {
+  const { uuid, password } = useUserData();
+  const credentials = uuid && password ? { uuid, password } : null;
+  const account = useQuery(linkedAccountsQuery(credentials)).data?.find(
+    (a) => a.platform === 'nuvio'
+  );
+  const { data } = useQuery({
+    queryKey: ['nuvio-profiles', account?.id],
+    queryFn: () => fetchNuvioProfiles(credentials!, account!.id),
+    enabled: !!(credentials && account),
+    retry: false,
+    staleTime: Infinity,
+  });
+  const last = account?.config.nuvio?.profiles;
+  return (
+    data?.find((profile) => last?.includes(profile.id)) ??
+    data?.[0] ?? { name: 'You', color: '#1e88e5' }
+  );
+}
+
+const NAV = [
+  { name: 'Home', icon: MdHome },
+  { name: 'Search', icon: MdSearch },
+  { name: 'Library', icon: MdVideoLibrary },
+  { name: 'Calendar', icon: MdCalendarMonth },
+  { name: 'Settings', icon: MdSettings },
+];
+
+/** The TV's menu: icons, and the profile and names when pointed at. */
+function Sidebar({ profile }: { profile: Profile }) {
+  const { dp } = React.useContext(DeviceContext);
+  const label =
+    'invisible whitespace-nowrap font-medium group-hover/nav:visible';
+  return (
+    <div
+      aria-hidden
+      className="group/nav absolute inset-y-0 left-0 z-10 w-[--closed] overflow-hidden bg-[#0d0d0d] text-[#b3b3b3] hover:w-[--open]"
+      style={
+        {
+          '--closed': dp(72),
+          '--open': dp(196),
+          fontSize: dp(14),
+        } as React.CSSProperties
+      }
+    >
+      <div
+        className={cn('absolute flex items-center', label)}
+        style={{ top: dp(42), left: dp(30), gap: dp(12) }}
+      >
+        <Avatar
+          profile={profile}
+          style={{ width: dp(34), height: dp(34), fontSize: dp(14) }}
+        />
+        {profile.name}
+      </div>
+      <div
+        className="absolute inset-x-0 top-1/2 flex flex-col"
+        style={{
+          gap: dp(10),
+          padding: `0 ${dp(24)}`,
+          transform: `translateY(calc(-50% + ${dp(28)}))`,
+        }}
+      >
+        {NAV.map(({ name, icon: Icon }, i) => (
+          <div
+            key={name}
+            className={cn(
+              'flex items-center rounded-full',
+              i === 0
+                ? 'text-[#f5f5f5] group-hover/nav:bg-[#f5f5f5] group-hover/nav:text-[#111111]'
+                : 'text-[#808080] group-hover/nav:text-[#b3b3b3]'
+            )}
+            style={{ height: dp(48), gap: dp(19), paddingLeft: dp(13) }}
+          >
+            <Icon
+              className="shrink-0"
+              style={{ width: dp(22), height: dp(22) }}
+            />
+            <span className={label}>{name}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** The phone's floating bar; its last tab is the profile. */
+function BottomBar({ profile }: { profile: Profile }) {
+  const { dp } = React.useContext(DeviceContext);
+  return (
+    <div
+      aria-hidden
+      className="absolute flex justify-evenly rounded-full bg-[#1c1c1e]/80 text-[#b3b3b3] backdrop-blur-xl"
+      style={{
+        left: dp(28),
+        right: dp(28),
+        bottom: dp(20),
+        padding: `${dp(4)} ${dp(6)}`,
+        fontSize: dp(10),
+      }}
+    >
+      {[...NAV.slice(0, 3), { name: 'Profile', icon: null }].map(
+        ({ name, icon: Icon }, i) => (
+          <div
+            key={name}
+            className={cn(
+              'flex flex-1 flex-col items-center rounded-full',
+              i === 0 && 'bg-white/10 font-semibold text-white'
+            )}
+            style={{ gap: dp(2), padding: `${dp(6)} 0` }}
+          >
+            {Icon ? (
+              <Icon style={{ width: dp(28), height: dp(28) }} />
+            ) : (
+              <Avatar
+                profile={profile}
+                style={{ width: dp(28), height: dp(28), fontSize: dp(13) }}
+              />
+            )}
+            {name}
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
 const tileId = (collection: NuvioCollection, folder: NuvioFolder) =>
   `${collection.id}/${folder.id}`;
 
@@ -308,9 +584,8 @@ function FolderTile({
   const { device, dp, focus } = React.useContext(DeviceContext);
   const [focused, setFocused] = React.useState(false);
   const art = nuvioFolderArt(folder);
-  const { poster, radius } = DEVICES[device];
+  const sizes = DEVICES[device];
   const tv = device === 'tv';
-  const wide = folder.shape === 'landscape';
   // Nuvio's phone app plays the GIF in place of the cover; TV only on focus.
   const image = ((!tv || focused) && art.focusGifUrl) || art.coverImageUrl;
   const title = !folder.hideTitle && (
@@ -335,7 +610,13 @@ function FolderTile({
       data-tile={tileId(collection, folder)}
       aria-label={`Open ${folder.title}`}
       className="group shrink-0 text-left outline-none"
-      style={{ width: dp(wide ? poster * (16 / 9) : poster) }}
+      style={{
+        width: dp(
+          sizes[
+            folder.shape === 'landscape' ? 'wide' : (folder.shape ?? 'poster')
+          ]
+        ),
+      }}
       onMouseMove={focusOnMove}
       onFocus={() => {
         setFocused(true);
@@ -345,12 +626,12 @@ function FolderTile({
     >
       <span
         className={cn(
-          'relative flex items-center justify-center overflow-hidden bg-[#20242a]',
+          'relative flex items-center justify-center overflow-hidden bg-[#222222]',
           'group-focus:ring-2 group-focus:ring-white'
         )}
         style={{
           aspectRatio: ratioOf(folder.shape),
-          borderRadius: dp(radius),
+          borderRadius: dp(sizes.radius),
           boxShadow:
             tv && focused && collection.focusGlow !== false
               ? `0 0 0 2px white, 0 0 ${dp(24)} rgb(255 255 255 / 0.35)`
@@ -448,7 +729,7 @@ function OpenFolder({
                     'shrink-0 rounded-full',
                     i === active
                       ? 'bg-white text-black'
-                      : 'bg-[#20242a] text-white/70'
+                      : 'bg-[#222222] text-white/70'
                   )}
                   style={{ fontSize: dp(13), padding: `${dp(6)} ${dp(14)}` }}
                 >
@@ -478,81 +759,120 @@ function OpenFolder({
 function Hero({ focus }: { focus: Focus | null }) {
   const { device, dp } = React.useContext(DeviceContext);
   const tv = device === 'tv';
+  const media = cn(
+    'h-full w-full object-cover',
+    tv ? 'object-right-top' : 'object-center'
+  );
   return (
     <div
-      className="relative shrink-0 overflow-hidden"
-      style={{ height: dp(tv ? 270 : 330) }}
-    >
-      {focus?.video && tv ? (
-        <video
-          key={focus.video}
-          src={focus.video}
-          autoPlay
-          muted
-          loop
-          playsInline
-          className="absolute inset-y-0 right-0 h-full object-cover"
-          style={{ width: '68%' }}
-        />
-      ) : (
-        focus?.image && (
-          <img
-            src={focus.image}
-            alt=""
-            className="absolute inset-y-0 right-0 h-full object-cover object-top"
-            style={{ width: tv ? '68%' : '100%' }}
-          />
-        )
+      className={cn(
+        'overflow-hidden',
+        tv ? 'absolute inset-x-0 top-0' : 'relative'
       )}
+      style={{ height: dp(tv ? 297 : 554) }}
+    >
       <div
-        className="absolute inset-0"
-        style={{
-          background: tv
-            ? 'linear-gradient(to right, #0c0d0f 32%, transparent 75%), linear-gradient(to top, #0c0d0f, transparent 35%)'
-            : 'linear-gradient(to top, #0c0d0f 5%, transparent 70%)',
-        }}
-      />
+        className="absolute inset-y-0"
+        // Nuvio lets the TV's picture run off the right edge.
+        style={tv ? { right: dp(-56), width: '72%' } : { inset: 0 }}
+      >
+        {focus?.video && tv ? (
+          <video
+            key={focus.video}
+            src={focus.video}
+            autoPlay
+            muted
+            loop
+            playsInline
+            className={media}
+          />
+        ) : (
+          focus?.image && <img src={focus.image} alt="" className={media} />
+        )}
+        <div
+          className="absolute inset-0"
+          style={{
+            background: tv
+              ? 'linear-gradient(to right, #0d0d0d, rgb(13 13 13 / 0.86) 10%, rgb(13 13 13 / 0.56) 21%, rgb(13 13 13 / 0.16) 34%, transparent 45%), linear-gradient(to top, #0d0d0d, rgb(13 13 13 / 0.65) 4.5%, rgb(13 13 13 / 0.25) 11%, transparent 18%)'
+              : 'linear-gradient(to top, #0d0d0d, transparent 40%), linear-gradient(to top, rgb(13 13 13 / 0.78), rgb(13 13 13 / 0.02))',
+          }}
+        />
+      </div>
       {focus && (
         <div
           className={cn(
-            'absolute bottom-0 text-white',
+            'absolute text-white',
             !tv && 'inset-x-0 flex flex-col items-center text-center'
           )}
-          style={{
-            padding: `0 ${dp(tv ? 52 : 20)} ${dp(16)}`,
-            width: tv ? dp(480) : undefined,
-          }}
+          style={
+            tv
+              ? {
+                  left: dp(DEVICES.tv.inset),
+                  width: dp(338),
+                  bottom: dp(297 - (540 - ROWS_HEIGHT - 16)),
+                }
+              : { padding: `0 ${dp(24)}`, bottom: dp(16) }
+          }
         >
           {focus.logo ? (
             <img
               src={focus.logo}
               alt={focus.title}
-              className="max-w-full object-contain object-left"
-              style={{ height: dp(64) }}
+              className={cn(
+                'max-w-full object-contain',
+                tv ? 'object-left' : 'object-center'
+              )}
+              style={
+                tv
+                  ? { height: dp(100), maxWidth: dp(220) }
+                  : { width: '62%', aspectRatio: 2.6 }
+              }
             />
           ) : (
             <p
-              className="line-clamp-2 font-bold"
-              style={{ fontSize: dp(28), lineHeight: 1.15 }}
+              className={cn(
+                'line-clamp-2',
+                tv ? 'font-semibold' : 'font-black'
+              )}
+              style={{ fontSize: dp(tv ? 26 : 36), lineHeight: 1.25 }}
             >
               {focus.title}
             </p>
           )}
           {focus.facts && (
             <p
-              className="text-white/70"
-              style={{ fontSize: dp(13), paddingTop: dp(8) }}
+              className="truncate font-medium text-[#b3b3b3]"
+              style={{
+                fontSize: dp(tv ? 12 : 14),
+                paddingTop: dp(tv ? 8 : 12),
+              }}
             >
               {focus.facts}
             </p>
           )}
-          {focus.text && (
+          {tv && focus.text && (
             <p
-              className="line-clamp-3 text-white/70"
-              style={{ fontSize: dp(13), lineHeight: 1.4, paddingTop: dp(6) }}
+              className="line-clamp-4 text-[#b3b3b3]"
+              style={{
+                fontSize: dp(12.6),
+                lineHeight: 1.43,
+                marginTop: dp(8),
+              }}
             >
               {focus.text}
             </p>
+          )}
+          {!tv && (
+            <span
+              className="rounded-full bg-[#f5f5f5] font-bold text-[#0d0d0d]"
+              style={{
+                marginTop: dp(14),
+                padding: `${dp(11)} ${dp(28)}`,
+                fontSize: dp(16),
+              }}
+            >
+              View Details
+            </span>
           )}
         </div>
       )}
@@ -605,7 +925,13 @@ export function NuvioPreview({
     if (opened) last.current = tileId(opened.collection, opened.folder);
     const tile = [
       ...(screen.current?.querySelectorAll<HTMLElement>('[data-tile]') ?? []),
-    ].find((el) => opened || el.dataset.tile === last.current);
+    ].find(
+      (el) =>
+        opened ||
+        // A TV always has something focused, a phone never.
+        (device === 'tv' && !last.current) ||
+        el.dataset.tile === last.current
+    );
     if (tile) goTo(tile, 'instant');
   }, [opened, device]);
   const { width, height, inset } = DEVICES[device];
@@ -620,12 +946,22 @@ export function NuvioPreview({
   );
 
   const homeRows = catalogs.filter(onHome);
-  const drawn = homeRows
-    .slice(0, MAX_CATALOG_ROWS)
-    .map((catalog) => catalogSource(catalog));
-  // Until something is pointed at, the first title there is fills the hero.
-  const first = useMetas(drawn[0]).data?.[0];
-  const hero = focus ?? (first ? focusOf(first) : null);
+  const drawn = homeRows.slice(0, MAX_CATALOG_ROWS).map((catalog) => ({
+    ...catalogSource(catalog),
+    title: `${catalog.name ?? catalog.id} - ${typeName(catalog.overrideType ?? catalog.type)}`,
+  }));
+  const profile = useProfile();
+  // Paladin can't see what someone watched, so titles of their own stand in.
+  const top = [useMetas(drawn[0]).data, useMetas(drawn[1]).data];
+  const watching = [1, 2, 3, 4, 5, 6, 7]
+    .flatMap((i) => top.flatMap((metas) => metas?.[i] ?? []))
+    .filter(
+      (m, i, all) => m.background && all.findIndex((o) => o.id === m.id) === i
+    );
+  // Until something is pointed at, the first title there is fills the hero. A
+  // phone's hero does not follow the rows.
+  const first = tv ? (watching[0] ?? top[0]?.[0]) : top[0]?.[0];
+  const hero = (tv && focus) || (first ? focusOf(first) : null);
 
   const tmdb = status?.settings?.metadata?.tmdb;
   const noTmdb =
@@ -642,7 +978,7 @@ export function NuvioPreview({
       ? 'Streaming services show posters here once you add a TMDB key on the Services page. Nuvio doesn’t need one.'
       : changedFields.some((f) => f === 'presets' || f.startsWith('tmdb'))
         ? 'Save to see posters from what you changed.'
-        : 'Drawn with Nuvio’s default layout and card size. The arrow keys work like a remote.';
+        : 'Drawn with Nuvio’s default settings. Continue Watching shows example titles. The arrow keys work like a remote.';
 
   const shelves = (pinned: boolean) =>
     collections
@@ -683,7 +1019,7 @@ export function NuvioPreview({
             : screen.current.querySelector<HTMLElement>('[data-tile]');
         if (tile) goTo(tile);
       }}
-      className="!m-0 h-dvh max-h-none w-screen max-w-none flex-col bg-[#0c0d0f] p-0 text-white open:flex"
+      className="!m-0 h-dvh max-h-none w-screen max-w-none flex-col bg-[#1b1c1f] p-0 text-white open:flex"
     >
       <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4">
         <p className="line-clamp-2 min-w-0 text-xs text-white/60 sm:text-sm">
@@ -722,13 +1058,14 @@ export function NuvioPreview({
         <div
           ref={screen}
           className={cn(
-            'overflow-hidden [container-type:inline-size]',
-            !tv && 'rounded-[2rem] border border-white/15'
+            'relative overflow-clip border border-white/15 bg-[#0d0d0d] shadow-2xl [container-type:inline-size]',
+            tv ? 'rounded-xl' : 'rounded-[2rem]'
           )}
           style={{
             aspectRatio: `${width} / ${height}`,
-            // As large as the window allows, in the device's own proportions.
-            width: `min(100vw, calc((100dvh - ${tv ? 3.5 : 5.5}rem) * ${width / height}))`,
+            // The whole device in view. No larger than it looks from the couch,
+            // or than a phone is.
+            width: `min(${tv ? 'calc(100vw - 2rem), 1120px' : '100vw, 390px'}, calc((100dvh - 6rem) * ${width / height}))`,
           }}
         >
           <DeviceContext.Provider key={device} value={context}>
@@ -746,39 +1083,53 @@ export function NuvioPreview({
                 />
               </div>
             ) : (
-              <div
-                className={cn(
-                  'h-full [scrollbar-width:none]',
-                  // On TV the hero stays put while the rows move under it.
-                  tv ? 'flex flex-col' : 'overflow-y-auto'
-                )}
-              >
-                <Hero focus={hero} />
+              <>
                 <div
                   className={cn(
                     '[scrollbar-width:none]',
-                    tv && 'min-h-0 flex-1 overflow-y-auto'
+                    tv ? 'absolute inset-y-0 right-0' : 'h-full overflow-y-auto'
                   )}
-                  style={{ paddingTop: context.dp(8) }}
+                  style={{ left: context.dp(DEVICES[device].sidebar) }}
                 >
-                  {shelves(true)}
-                  {drawn.map((source) => (
-                    <SourceShelf key={source.path} source={source} />
-                  ))}
-                  {homeRows.length > drawn.length && (
-                    <p
-                      className="text-white/50"
-                      style={{
-                        fontSize: context.dp(13),
-                        padding: `0 ${context.dp(inset)} ${context.dp(20)}`,
-                      }}
-                    >
-                      {homeRows.length - drawn.length} more catalog rows
-                    </p>
-                  )}
-                  {shelves(false)}
+                  {(tv || hero) && <Hero focus={hero} />}
+                  <div
+                    className={cn(
+                      '[scrollbar-width:none]',
+                      // On TV the hero stays put while the rows move under it.
+                      tv && 'absolute inset-x-0 bottom-0 overflow-y-auto'
+                    )}
+                    style={{
+                      height: tv ? context.dp(ROWS_HEIGHT) : undefined,
+                      paddingTop: tv ? undefined : context.dp(hero ? 12 : 48),
+                      // Room to bring the last row up, and for the phone's bar.
+                      paddingBottom: context.dp(tv ? 70 : 90),
+                    }}
+                  >
+                    <ContinueWatching metas={watching} />
+                    {shelves(true)}
+                    {drawn.map((source) => (
+                      <SourceShelf key={source.path} source={source} />
+                    ))}
+                    {homeRows.length > drawn.length && (
+                      <p
+                        className="text-white/50"
+                        style={{
+                          fontSize: context.dp(13),
+                          padding: `0 ${context.dp(inset)} ${context.dp(20)}`,
+                        }}
+                      >
+                        {homeRows.length - drawn.length} more catalog rows
+                      </p>
+                    )}
+                    {shelves(false)}
+                  </div>
                 </div>
-              </div>
+                {tv ? (
+                  <Sidebar profile={profile} />
+                ) : (
+                  <BottomBar profile={profile} />
+                )}
+              </>
             )}
           </DeviceContext.Provider>
         </div>
