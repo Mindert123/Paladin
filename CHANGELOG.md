@@ -9,6 +9,8 @@ The first version of Paladin as a project of its own, based on AIOStreams 2.39.2
 - **Badges**: badge packs for the streams in Nuvio.
 - **Subtitles**: subtitles translated into your language with your own AI account, a whole film or episode in one go if
   you like, with the next episode ready ahead of time. OpenSubtitles V3 Pro is in every new setup.
+- **Services**: accounts grouped as Debrid, Usenet and Torrents, with the popular ones first and the ones you use in a
+  Priority list.
 - **Nuvio**: one page to install the addon, the layout and the badges.
 - Removed: the AIOStreams app, its documentation site, update checks and community site, and the Seanime and Aniyomi
   extensions.

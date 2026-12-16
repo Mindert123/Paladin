@@ -5,7 +5,12 @@ import {
   ServiceCapability,
   ServiceId,
 } from '../../../../../../core/src/utils/constants';
-import { SERVICE_GROUPS } from '@/lib/services';
+import {
+  ACCOUNT_CATEGORIES,
+  ACCOUNT_CATEGORY,
+  POPULAR_ACCOUNTS,
+  SERVICE_GROUPS,
+} from '@/lib/services';
 import { ServiceLogo } from '../../../shared/service-logo';
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import {
@@ -36,7 +41,7 @@ import TemplateOption, {
 } from '../../../shared/template-option';
 import MarkdownLite from '../../../shared/markdown-lite';
 import { Tooltip } from '@aiostreams/ui/tooltip';
-import { BiTestTube } from 'react-icons/bi';
+import { BiChevronDown, BiTestTube } from 'react-icons/bi';
 import type {
   QbittorrentTest,
   StatusResponse,
@@ -46,6 +51,10 @@ import { api } from '@/lib/api';
 
 type ConfiguredService = Exclude<UserData['services'], undefined>[number];
 type CapabilityToggles = NonNullable<ConfiguredService['capabilities']>;
+
+/** Turned off, an account stays on the list as long as it has its credentials. */
+const isMine = (service: ConfiguredService) =>
+  service.enabled || Object.values(service.credentials ?? {}).some(Boolean);
 
 export function StreamServices() {
   const { status } = useStatus();
@@ -59,9 +68,7 @@ export function StreamServices() {
   >();
   const [isDragging, setIsDragging] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<
-    'all' | ServiceCapability
-  >('all');
+  const [expanded, setExpanded] = useState<string[]>([]);
 
   function handleDragEnd(event: any) {
     const { active, over } = event;
@@ -102,20 +109,44 @@ export function StreamServices() {
     capabilities: CapabilityToggles | undefined
   ) => {
     setUserData((prev) => {
-      const newUserData = { ...prev };
-      newUserData.services = (newUserData.services ?? []).map((service) => {
-        if (service.id === modalService) {
-          return {
-            ...service,
-            enabled: true,
-            credentials: values,
-            capabilities,
-          };
-        }
-        return service;
-      });
-      return newUserData;
+      const services = prev.services ?? [];
+      const saved = services.find((s) => s.id === modalService);
+      if (!saved) return prev;
+      const next = {
+        ...saved,
+        enabled: true,
+        credentials: values,
+        capabilities,
+      };
+      if (isMine(saved)) {
+        return {
+          ...prev,
+          services: services.map((s) => (s === saved ? next : s)),
+        };
+      }
+      // A new one joins at the bottom of the priority list.
+      const others = services.filter((s) => s !== saved);
+      return {
+        ...prev,
+        services: [
+          ...others.filter(isMine),
+          next,
+          ...others.filter((s) => !isMine(s)),
+        ],
+      };
     });
+    handleModalClose();
+  };
+
+  const handleRemove = () => {
+    setUserData((prev) => ({
+      ...prev,
+      services: (prev.services ?? []).map((s) =>
+        s.id === modalService
+          ? { id: s.id, enabled: false, credentials: {} }
+          : s
+      ),
+    }));
     handleModalClose();
   };
 
@@ -185,27 +216,35 @@ export function StreamServices() {
       })
       .map((service) => status.settings.services[service.id]?.name) ?? [];
 
-  const allServiceIds = userData.services?.map((s) => s.id) || [];
+  const services = (userData.services ?? []).filter(
+    (service) => status.settings.services[service.id]
+  );
+  const mine = services.filter(isMine);
 
-  const isFiltering = searchQuery.trim() !== '' || categoryFilter !== 'all';
-
-  const filteredServices = (userData.services ?? []).filter((service) => {
-    const svcMeta = status.settings.services[service.id];
-    if (!svcMeta) return false;
-    if (
-      categoryFilter !== 'all' &&
-      !svcMeta.capabilities.includes(categoryFilter)
-    ) {
-      return false;
-    }
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const name = (svcMeta.name ?? '').toLowerCase();
-      const shortName = (svcMeta.shortName ?? '').toLowerCase();
-      if (!name.includes(q) && !shortName.includes(q)) return false;
-    }
-    return true;
+  const query = searchQuery.trim().toLowerCase();
+  const found = services.filter((service) => {
+    const meta = status.settings.services[service.id]!;
+    return [meta.name, meta.shortName].some((name) =>
+      name?.toLowerCase().includes(query)
+    );
   });
+
+  const rowProps = (service: ConfiguredService): ServiceItemProps => ({
+    service,
+    meta: status.settings.services[service.id]!,
+    added: isMine(service),
+    onEdit: () => handleServiceClick(service.id),
+    onToggleEnabled: (enabled) =>
+      setUserData((prev) => ({
+        ...prev,
+        services: (prev.services ?? []).map((s) =>
+          s.id === service.id ? { ...s, enabled } : s
+        ),
+      })),
+  });
+
+  const listClass =
+    'divide-y divide-[--border] overflow-hidden rounded-xl bg-gray-950';
 
   return (
     <>
@@ -229,140 +268,110 @@ export function StreamServices() {
         />
       )}
 
-      {/* Filter bar */}
-      <div className="flex flex-col sm:flex-row gap-2 items-start sm:items-center">
-        <TextInput
-          className="flex-1 w-full sm:w-auto"
-          placeholder="Search services..."
-          leftIcon={<FiSearch className="w-4 h-4 text-[--muted]" />}
-          value={searchQuery}
-          onValueChange={setSearchQuery}
-        />
-        <div className="flex gap-1.5 shrink-0">
-          {[{ id: 'all' as const, label: 'All' }, ...SERVICE_GROUPS].map(
-            ({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setCategoryFilter(id)}
-                className={cn(
-                  'h-8 rounded-lg border px-3 text-sm transition-colors',
-                  categoryFilter !== id
-                    ? 'border-[--border] text-[--muted] hover:bg-[--subtle]'
-                    : 'border-transparent bg-[--subtle-highlight] text-white'
-                )}
+      <TextInput
+        placeholder="Search accounts"
+        leftIcon={<FiSearch className="w-4 h-4 text-[--muted]" />}
+        value={searchQuery}
+        onValueChange={setSearchQuery}
+      />
+
+      {query ? (
+        found.length > 0 ? (
+          <ul className={listClass}>
+            {found.map((service) => (
+              <li key={service.id}>
+                <ServiceItemRow {...rowProps(service)} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="py-8 text-center text-sm text-[--muted]">
+            No account with that name.
+          </p>
+        )
+      ) : (
+        <>
+          {mine.length > 0 && (
+            <AccountSection
+              title="Priority"
+              description={
+                mine.length > 1
+                  ? 'When several accounts have the same file, the top one is used. Drag to change the order.'
+                  : 'The accounts you use. Add another to choose which goes first.'
+              }
+            >
+              <DndContext
+                modifiers={[restrictToVerticalAxis]}
+                onDragEnd={handleDragEnd}
+                onDragStart={handleDragStart}
+                sensors={sensors}
               >
-                {label}
-              </button>
-            )
+                <SortableContext
+                  items={mine.map((service) => service.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <ul className={listClass}>
+                    {mine.map((service) => (
+                      <SortableServiceItem
+                        key={service.id}
+                        {...rowProps(service)}
+                        sortable={mine.length > 1}
+                      />
+                    ))}
+                  </ul>
+                </SortableContext>
+              </DndContext>
+            </AccountSection>
           )}
-        </div>
-      </div>
 
-      {isFiltering ? (
-        <p className="text-sm text-[--muted]">
-          Showing {filteredServices.length} of {userData.services?.length ?? 0}{' '}
-          services.{' '}
-          <button
-            type="button"
-            className="underline hover:text-[--foreground] transition-colors"
-            onClick={() => {
-              setSearchQuery('');
-              setCategoryFilter('all');
-            }}
-          >
-            Clear filters
-          </button>{' '}
-          to reorder.
-        </p>
-      ) : (
-        <p className="text-sm text-[--muted]">
-          Drag to reorder by priority. Enable a service and click{' '}
-          <strong>Configure</strong> to enter credentials.
-        </p>
-      )}
-
-      {isFiltering ? (
-        <ul className="divide-y divide-[--border] overflow-hidden rounded-xl bg-gray-950">
-          {filteredServices.length === 0 ? (
-            <li>
-              <div className="flex flex-col items-center justify-center py-12">
-                <span className="text-lg text-[--muted] font-semibold text-center">
-                  No services match your search.
-                </span>
-              </div>
-            </li>
-          ) : (
-            filteredServices.map((service) => {
-              const svcMeta = status.settings.services[service.id] as
-                StatusResponse['settings']['services'][ServiceId] | undefined;
-              if (!svcMeta) return null;
-              return (
-                <PlainServiceItem
-                  key={service.id}
-                  service={service}
-                  meta={svcMeta}
-                  onEdit={() => handleServiceClick(service.id)}
-                  onToggleEnabled={(v: boolean) => {
-                    setUserData((prev) => ({
-                      ...prev,
-                      services: (prev.services ?? []).map((s) =>
-                        s.id === service.id ? { ...s, enabled: v } : s
-                      ),
-                    }));
-                  }}
-                />
-              );
-            })
-          )}
-        </ul>
-      ) : (
-        <DndContext
-          modifiers={[restrictToVerticalAxis]}
-          onDragEnd={handleDragEnd}
-          onDragStart={handleDragStart}
-          sensors={sensors}
-        >
-          <SortableContext
-            items={allServiceIds}
-            strategy={verticalListSortingStrategy}
-          >
-            <ul className="divide-y divide-[--border] overflow-hidden rounded-xl bg-gray-950">
-              {(userData.services?.length ?? 0) === 0 ? (
-                <li>
-                  <div className="flex flex-col items-center justify-center py-12">
-                    <span className="text-lg text-[--muted] font-semibold text-center">
-                      No services found.
-                    </span>
-                  </div>
-                </li>
-              ) : (
-                userData.services?.map((service) => {
-                  const svcMeta = status.settings.services[service.id] as
-                    | StatusResponse['settings']['services'][ServiceId]
-                    | undefined;
-                  if (!svcMeta) return null;
-                  return (
-                    <SortableServiceItem
-                      key={service.id}
-                      service={service}
-                      meta={svcMeta}
-                      onEdit={() => handleServiceClick(service.id)}
-                      onToggleEnabled={(v: boolean) => {
-                        setUserData((prev) => ({
-                          ...prev,
-                          services: (prev.services ?? []).map((s) =>
-                            s.id === service.id ? { ...s, enabled: v } : s
-                          ),
-                        }));
-                      }}
-                    />
-                  );
-                })
-              )}
-            </ul>
-          </SortableContext>
-        </DndContext>
+          {ACCOUNT_CATEGORIES.map(({ id, label, description }) => {
+            const others = services.filter(
+              (service) =>
+                ACCOUNT_CATEGORY[service.id] === id && !isMine(service)
+            );
+            if (others.length === 0) return null;
+            // One that can't be used here is not worth a first look.
+            const popular = POPULAR_ACCOUNTS.flatMap((popularId) =>
+              others.filter(
+                (service) =>
+                  service.id === popularId &&
+                  !status.settings.services[popularId]?.disabled
+              )
+            );
+            const rest = others.filter((service) => !popular.includes(service));
+            const open = expanded.includes(id) || popular.length === 0;
+            return (
+              <AccountSection key={id} title={label} description={description}>
+                <ul className={listClass}>
+                  {[...popular, ...(open ? rest : [])].map((service) => (
+                    <li key={service.id}>
+                      <ServiceItemRow {...rowProps(service)} />
+                    </li>
+                  ))}
+                  {popular.length > 0 && rest.length > 0 && (
+                    <li>
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        className="flex w-full items-center justify-center gap-1.5 px-3 py-3 text-sm text-[--muted] transition-colors hover:bg-[--subtle] hover:text-white"
+                        onClick={() =>
+                          setExpanded((prev) =>
+                            open ? prev.filter((e) => e !== id) : [...prev, id]
+                          )
+                        }
+                      >
+                        {open ? 'See less' : `See ${rest.length} more`}
+                        <BiChevronDown
+                          className={cn('text-lg', open && 'rotate-180')}
+                        />
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </AccountSection>
+            );
+          })}
+        </>
       )}
 
       <ServiceModal
@@ -372,23 +381,51 @@ export function StreamServices() {
         values={modalValues}
         capabilities={modalCapabilities}
         onSubmit={handleModalSubmit}
+        onRemove={
+          services.some((s) => s.id === modalService && isMine(s))
+            ? handleRemove
+            : undefined
+        }
         onClose={handleModalClose}
       />
     </>
   );
 }
 
+function AccountSection({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="space-y-3 pt-2">
+      <div>
+        <h3 className="text-sm font-medium text-white">{title}</h3>
+        {description && <p className="text-sm text-[--muted]">{description}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 type ServiceItemProps = {
   service: ConfiguredService;
   meta: Exclude<StatusResponse['settings']['services'][ServiceId], undefined>;
+  /** In use or filled in, rather than one to choose. */
+  added: boolean;
   onEdit: () => void;
   onToggleEnabled: (v: boolean) => void;
-  dragHandleProps?: { attributes: any; listeners: any } | null;
+  dragHandleProps?: { attributes: any; listeners: any };
 };
 
 function ServiceItemRow({
   service,
   meta,
+  added,
   onEdit,
   onToggleEnabled,
   dragHandleProps,
@@ -400,14 +437,12 @@ function ServiceItemRow({
 
   return (
     <div className="relative flex items-center gap-3 bg-gray-950 px-3 py-3">
-      {dragHandleProps ? (
+      {dragHandleProps && (
         <Grip
           aria-label={`Move ${meta.name}`}
           {...dragHandleProps.attributes}
           {...dragHandleProps.listeners}
         />
-      ) : (
-        <div className="w-6 flex-shrink-0" />
       )}
       <ServiceLogo serviceId={service.id} shortName={meta.shortName} />
       <div className="flex-1 flex flex-col justify-center min-w-0">
@@ -415,8 +450,9 @@ function ServiceItemRow({
           <span className="truncate text-sm font-medium text-white">
             {meta?.name || service.id}
           </span>
-          {SERVICE_GROUPS.filter(({ id }) =>
-            meta.capabilities.includes(id)
+          {SERVICE_GROUPS.filter(
+            ({ id }) =>
+              meta.capabilities.length > 1 && meta.capabilities.includes(id)
           ).map(({ id, label }) => {
             const turnedOff = service.capabilities?.[id] === false;
             return (
@@ -433,58 +469,55 @@ function ServiceItemRow({
             );
           })}
         </div>
-        <span
-          className={cn(
-            'text-xs text-[--muted] font-normal',
-            unavailable ? 'line-clamp-2' : 'line-clamp-1'
-          )}
-        >
-          <MarkdownLite>{meta.disabled ?? meta.signUpText}</MarkdownLite>
-        </span>
+        {(meta.disabled || !added) && (
+          <span
+            className={cn(
+              'text-xs text-[--muted] font-normal',
+              unavailable ? 'line-clamp-2' : 'line-clamp-1'
+            )}
+          >
+            <MarkdownLite>{meta.disabled ?? meta.signUpText}</MarkdownLite>
+          </span>
+        )}
       </div>
       <div className="flex items-center gap-2 shrink-0">
-        <Switch
-          value={!unavailable && !!service.enabled}
-          onValueChange={onToggleEnabled}
-          disabled={credentialsForced || unavailable}
-        />
-        <IconButton
-          intent="gray-outline"
-          size="sm"
-          onClick={onEdit}
-          disabled={disableEdit}
-          icon={<FiSettings />}
-        />
+        {added ? (
+          <>
+            <Switch
+              aria-label={`Use ${meta.name}`}
+              value={!unavailable && !!service.enabled}
+              onValueChange={onToggleEnabled}
+              disabled={credentialsForced || unavailable}
+            />
+            <IconButton
+              aria-label={`Configure ${meta.name}`}
+              intent="gray-outline"
+              size="sm"
+              onClick={onEdit}
+              disabled={disableEdit}
+              icon={<FiSettings />}
+            />
+          </>
+        ) : (
+          <Button
+            aria-label={`Add ${meta.name}`}
+            intent="gray-outline"
+            size="sm"
+            onClick={onEdit}
+            disabled={disableEdit}
+          >
+            Add
+          </Button>
+        )}
       </div>
     </div>
   );
 }
 
-function PlainServiceItem({
-  service,
-  meta,
-  onEdit,
-  onToggleEnabled,
-}: Omit<ServiceItemProps, 'dragHandleProps'>) {
-  return (
-    <li>
-      <ServiceItemRow
-        service={service}
-        meta={meta}
-        onEdit={onEdit}
-        onToggleEnabled={onToggleEnabled}
-        dragHandleProps={null}
-      />
-    </li>
-  );
-}
-
 function SortableServiceItem({
-  service,
-  meta,
-  onEdit,
-  onToggleEnabled,
-}: Omit<ServiceItemProps, 'dragHandleProps'>) {
+  sortable,
+  ...row
+}: ServiceItemProps & { sortable: boolean }) {
   const {
     attributes,
     listeners,
@@ -492,7 +525,7 @@ function SortableServiceItem({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id: service.id });
+  } = useSortable({ id: row.service.id, disabled: !sortable });
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -502,11 +535,8 @@ function SortableServiceItem({
   return (
     <li ref={setNodeRef} style={style}>
       <ServiceItemRow
-        service={service}
-        meta={meta}
-        onEdit={onEdit}
-        onToggleEnabled={onToggleEnabled}
-        dragHandleProps={{ attributes, listeners }}
+        {...row}
+        dragHandleProps={sortable ? { attributes, listeners } : undefined}
       />
     </li>
   );
@@ -587,6 +617,7 @@ function ServiceModal({
   values,
   capabilities,
   onSubmit,
+  onRemove,
   onClose,
 }: {
   open: boolean;
@@ -598,6 +629,7 @@ function ServiceModal({
     v: Record<string, any>,
     capabilities: CapabilityToggles | undefined
   ) => void;
+  onRemove?: () => void;
   onClose: () => void;
 }) {
   const { status } = useStatus();
@@ -734,6 +766,16 @@ function ServiceModal({
             Save
           </Button>
         </div>
+        {onRemove && (
+          <Button
+            type="button"
+            className="w-full"
+            intent="alert-subtle"
+            onClick={onRemove}
+          >
+            Remove account
+          </Button>
+        )}
       </form>
     </Modal>
   );

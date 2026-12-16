@@ -44,6 +44,64 @@ export const SERVICE_GROUPS: readonly {
   { id: 'usenet', label: 'Usenet' },
 ];
 
+/** The accounts by what people call them; a debrid service may do Usenet as well. */
+export const ACCOUNT_CATEGORIES = [
+  {
+    id: 'debrid',
+    label: 'Debrid',
+    description: 'Downloads torrents for you, so they play right away.',
+  },
+  {
+    id: 'usenet',
+    label: 'Usenet',
+    description: 'Plays from your Usenet provider.',
+  },
+  {
+    id: 'torrents',
+    label: 'Torrents',
+    description: 'Your own torrent client, or online storage that downloads.',
+  },
+] as const;
+
+export const ACCOUNT_CATEGORY: Record<
+  ServiceId,
+  (typeof ACCOUNT_CATEGORIES)[number]['id']
+> = {
+  realdebrid: 'debrid',
+  torbox: 'debrid',
+  alldebrid: 'debrid',
+  premiumize: 'debrid',
+  debridlink: 'debrid',
+  offcloud: 'debrid',
+  easydebrid: 'debrid',
+  debrider: 'debrid',
+  torrin: 'debrid',
+  easynews: 'usenet',
+  nntp: 'usenet',
+  nzbdav: 'usenet',
+  altmount: 'usenet',
+  stremthru_newz: 'usenet',
+  aiostreams: 'usenet',
+  qbittorrent: 'torrents',
+  putio: 'torrents',
+  seedr: 'torrents',
+  pikpak: 'torrents',
+};
+
+/** Shown before "See more", in this order. */
+export const POPULAR_ACCOUNTS: readonly ServiceId[] = [
+  'realdebrid',
+  'torbox',
+  'alldebrid',
+  'premiumize',
+  'easynews',
+  'nntp',
+  'nzbdav',
+  'qbittorrent',
+  'putio',
+  'seedr',
+];
+
 export function usesCapability(
   service: ConfiguredService,
   details: ServiceDetails | undefined,
