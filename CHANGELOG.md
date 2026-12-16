@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.9.2 (2026-12-16)
+
+- A catalog from an MDBList list now has up to 1000 titles of it, instead of the first 200.
+
 ## 1.9.1 (2026-12-16)
 
 - Checking an AI key in the layout maker no longer shows the test for translated subtitles.

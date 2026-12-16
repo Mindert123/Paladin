@@ -13,6 +13,8 @@ type Type = HomeRow['type'];
 
 const DAY = 24 * 60 * 60;
 /** How many titles of a list are shown. */
+const MOST_LISTED = 1000;
+/** How many titles that fit someone's choices are shown. */
 const MOST = 200;
 const POSTERS = 'https://images.metahub.space/poster/medium/';
 
@@ -23,7 +25,7 @@ interface Listed {
   release_year?: number | null;
 }
 
-const known = Cache.getInstance<string, Title>('home-titles', 5000);
+const known = Cache.getInstance<string, Title>('home-titles', 20000);
 /** Cinemeta is asked for each title of a list by itself. */
 const limit = pLimit(20);
 
@@ -34,7 +36,7 @@ export async function listedTitles(
   find: (id: string) => Promise<Title | undefined>
 ): Promise<Title[]> {
   const response = await makeRequest(
-    `https://mdblist.com/lists/${list}/json?limit=1000`,
+    `https://mdblist.com/lists/${list}/json?limit=${MOST_LISTED}`,
     { timeout: 15000, ignoreRecursion: true }
   );
   if (!response.ok) throw new Error(`MDBList: HTTP ${response.status}`);
@@ -47,7 +49,6 @@ export async function listedTitles(
           (mediatype === 'show' ? 'series' : 'movie') === type &&
           imdb_id?.startsWith('tt')
       )
-      .slice(0, MOST)
       .map(({ imdb_id, title, release_year }) =>
         limit(async (): Promise<Title> => {
           const id = imdb_id!;
