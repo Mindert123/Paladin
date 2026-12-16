@@ -67,7 +67,7 @@ The frontend uses rsbuild (not Vite/webpack directly) — `pnpm -F frontend dev`
 
 ### Release flow
 
-- The version is the one in the root `package.json`. Raise it, add an entry to `CHANGELOG.md`, and `pnpm metadata` puts it in the app. There is no CI. `docker compose build` builds the image.
+- The version is the one in the root `package.json`. Raise it, add an entry to `CHANGELOG.md`, and `pnpm metadata` puts it in the app. A push to `main` makes GitHub build the image and put it on GHCR (`.github/workflows/image.yml`); the tests only run locally. `docker compose build` builds it yourself.
 
 ## Conventions
 

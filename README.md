@@ -7,7 +7,33 @@ formatted your way. It is made with Nuvio and Stremio in mind:
 - **Badges** makes badge packs, such as 4K, Remux and Atmos, for the streams in Nuvio.
 - **Nuvio** and **Stremio**, under Install, put it in your app.
 
-## Run it
+## Run it with Docker
+
+Each change on `main` becomes an image on GitHub, for 64-bit Intel and AMD computers. Replace `OWNER` with the owner of
+this repository, in lowercase:
+
+```yaml
+services:
+  paladin:
+    image: ghcr.io/OWNER/paladin:latest
+    restart: unless-stopped
+    ports:
+      - 3000:3000
+    environment:
+      # The address your TV and phone reach it at.
+      BASE_URL: https://paladin.example.com
+      # 64 hex characters, from `openssl rand -hex 32`. Never change it later: saved setups become unreadable.
+      SECRET_KEY: ''
+      # Only people who sign in can make a setup. More users: separate them with commas.
+      AIOSTREAMS_AUTH: user:password
+      AIOSTREAMS_AUTH_REQUIRED: 'true'
+    volumes:
+      - ./data:/app/data
+```
+
+Then open `/stremio/configure`. Every other setting is in [.env.sample](.env.sample).
+
+## Run it from source
 
 Needs Node 24 or newer and pnpm 11 or newer.
 
