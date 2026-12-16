@@ -310,7 +310,15 @@ export function AboutContent() {
         <div className="space-y-1 border-t border-[--border] pt-6 text-sm text-[--muted]">
           <p>
             Paladin {version}, a modified version of AIOStreams. ©{' '}
-            {new Date().getFullYear()} Viren070.
+            {new Date().getFullYear()} Viren070.{' '}
+            <a
+              href="https://github.com/Mindert123/Paladin"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[--brand] hover:underline"
+            >
+              Source code
+            </a>
           </p>
           <p>
             Parts of this interface come from{' '}

@@ -9,13 +9,12 @@ formatted your way. It is made with Nuvio and Stremio in mind:
 
 ## Run it with Docker
 
-Each change on `main` becomes an image on GitHub, for 64-bit Intel and AMD computers. Replace `OWNER` with the owner of
-this repository, in lowercase:
+Each change on `main` becomes an image on GitHub, for 64-bit Intel and AMD computers:
 
 ```yaml
 services:
   paladin:
-    image: ghcr.io/OWNER/paladin:latest
+    image: ghcr.io/mindert123/paladin:latest
     restart: unless-stopped
     ports:
       - 3000:3000
