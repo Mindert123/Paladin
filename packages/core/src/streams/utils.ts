@@ -80,3 +80,32 @@ class StreamUtils {
 }
 
 export default StreamUtils;
+
+const TRAILER = /(?:^|[\W_])(?:trailer|teaser|tlr|featurette)s?(?=$|[\W_\d])/i;
+const MINUTE = 60_000;
+
+/**
+ * Whether it is a trailer and not the film: by its name, or because it is over
+ * in minutes. `titles` are what was asked for, as a title can hold the word.
+ */
+export function isTrailer(
+  stream: Pick<ParsedStream, 'filename' | 'duration' | 'type'>,
+  titles: string[],
+  /** Of the film, in minutes. */
+  runtime?: number
+): boolean {
+  if (
+    stream.filename &&
+    TRAILER.test(stream.filename) &&
+    !titles.some((title) => TRAILER.test(title))
+  ) {
+    return true;
+  }
+  // What looks like the length of a Usenet result can be how old it is.
+  return (
+    !!stream.duration &&
+    stream.type !== 'usenet' &&
+    !!runtime &&
+    stream.duration < Math.min(runtime / 4, 10) * MINUTE
+  );
+}

@@ -1,10 +1,21 @@
 import type { Option, StatusResponse, UserData } from '@aiostreams/core';
 import type { ServiceId } from '../../../core/src/utils/constants';
+import {
+  HOME_ROWS_HASH,
+  HOME_ROWS_PRESET,
+  homeRow,
+} from '../../../core/src/utils/home-rows';
 import { LANGUAGES } from '../../../core/src/utils/language-list';
+import {
+  catalogKey,
+  hasPosterKey,
+  presetOf as presetOfCatalog,
+} from '../components/menu/addons/_components/catalog-order';
 import {
   LAYOUTS,
   layoutCollections,
   ownRegion,
+  type Layout,
 } from '../components/menu/nuvio/layouts';
 import { AI_SERVICES } from './ai-services';
 import { ACCOUNT_CATEGORY, POPULAR_ACCOUNTS } from './services';
@@ -188,6 +199,7 @@ const TORRENT_ADDONS: {
 ];
 const EASYNEWS_ADDON = 'easynews-search';
 const INDEXER_ADDON = 'newznab';
+export const MAX_COLLECTIONS = 50;
 const SUBTITLE_ADDON = 'opensubtitles-v3-plus';
 
 export const PICTURES: { id: Picture; title: string; description: string }[] = [
@@ -473,6 +485,94 @@ export const defaultOptions = (preset: {
     ])
   );
 
+/** An id for a new addon that none of these has. */
+const freeId = (presets: Pick<Preset, 'instanceId'>[]): string => {
+  const used = new Set(presets.map((p) => p.instanceId));
+  let id: string;
+  do {
+    id = Math.floor(Math.random() * 0xfff)
+      .toString(16)
+      .padStart(3, '0');
+  } while (used.has(id));
+  return id;
+};
+
+/**
+ * A ready-made home screen: its collections, and the rows of titles between
+ * them. `keep` leaves the collections and rows there were, above the new ones.
+ */
+export function withLayout(
+  prev: UserData,
+  layout: Layout,
+  region: string,
+  settings: Settings,
+  keep = false
+): UserData {
+  const nuvioCollections = [
+    ...(keep ? (prev.nuvioCollections ?? []) : []),
+    ...layoutCollections(layout, region),
+  ].slice(0, MAX_COLLECTIONS);
+  const addon = presetOf(settings, HOME_ROWS_PRESET);
+  if (!addon) return { ...prev, nuvioCollections };
+
+  const mine = prev.presets.find((p) => p.type === HOME_ROWS_PRESET);
+  const instanceId = mine?.instanceId ?? freeId(prev.presets);
+  const before: string[] = mine?.enabled ? (mine.options.rows ?? []) : [];
+  const rows = [
+    ...new Set([...(keep ? before : []), ...layout.titles(region)]),
+  ];
+  const home = {
+    type: HOME_ROWS_PRESET,
+    instanceId,
+    enabled: true,
+    options: { ...defaultOptions(addon), ...mine?.options, rows },
+  } as Preset;
+  // These list the files in a debrid account by name, which is no home screen.
+  const files = new Set(
+    prev.presets.filter((p) => p.type === 'torrentio').map((p) => p.instanceId)
+  );
+
+  const mods = prev.catalogModifications ?? [];
+  const known = new Map(mods.map((m) => [catalogKey(m), m]));
+  const listed = rows.flatMap((id) => {
+    const row = homeRow(id);
+    if (!row) return [];
+    const { name, type } = row;
+    const catalog = { id: `${instanceId}${HOME_ROWS_HASH}.${id}`, type };
+    return [
+      known.get(catalogKey(catalog)) ?? {
+        ...catalog,
+        name,
+        enabled: true,
+        usePosterService: hasPosterKey(prev),
+        hideable: true,
+        addonName: home.options.name,
+      },
+    ];
+  });
+  const others = mods.filter((m) => {
+    const preset = presetOfCatalog(m.id);
+    return preset !== instanceId && !files.has(preset);
+  });
+  return {
+    ...prev,
+    nuvioCollections,
+    presets: [
+      ...prev.presets.map((p) =>
+        p === mine
+          ? home
+          : files.has(p.instanceId)
+            ? { ...p, options: { ...p.options, resources: ['stream'] } }
+            : p
+      ),
+      ...(mine ? [] : [home]),
+    ],
+    catalogModifications: keep
+      ? [...others, ...listed]
+      : [...listed, ...others],
+  };
+}
+
 /** Pins plain torrents below everything else, and excludes nothing. */
 const P2P_LAST = "pin(type(streams, 'p2p'), 'bottom')";
 
@@ -516,19 +616,11 @@ export function applyAnswers(
       .map((s) => ({ ...s, enabled: false })),
   ];
 
-  const used = new Set(prev.presets.map((p) => p.instanceId));
   const create = (type: string, options: Record<string, any>): Preset => {
-    let id: string;
-    do {
-      id = Math.floor(Math.random() * 0xfff)
-        .toString(16)
-        .padStart(3, '0');
-    } while (used.has(id));
-    used.add(id);
     const preset = presetOf(settings, type)!;
     return {
       type,
-      instanceId: id,
+      instanceId: freeId([...prev.presets, ...presets]),
       enabled: true,
       options: { ...defaultOptions(preset), ...options },
     } as Preset;
@@ -602,7 +694,7 @@ export function applyAnswers(
   const without = <T extends string>(list: T[] | undefined, drop: string[]) =>
     (list ?? []).filter((value) => !drop.includes(value));
 
-  return {
+  const next: UserData = {
     ...prev,
     services,
     presets,
@@ -627,9 +719,6 @@ export function applyAnswers(
         : {}),
     posterService: a.poster.service,
     ...(posterField ? { [posterField]: a.poster.key.trim() } : {}),
-    ...(layout
-      ? { nuvioCollections: layoutCollections(layout, a.region) }
-      : {}),
     excludedResolutions: [
       ...without(prev.excludedResolutions, ALL_ABOVE),
       ...(ABOVE[a.picture] ?? []),
@@ -662,4 +751,5 @@ export function applyAnswers(
         }
       : {}),
   };
+  return layout ? withLayout(next, layout, a.region, settings) : next;
 }

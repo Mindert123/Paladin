@@ -63,7 +63,7 @@ export function Subtitles() {
         {settings.enabled && (
           <Combobox
             label="Your languages"
-            help={`Up to ${MAX_LANGUAGES}.`}
+            help={`The languages to translate into, up to ${MAX_LANGUAGES}. Nuvio hides a language when “Show Only Preferred Languages” is on and it isn’t one of your two there.`}
             multiple
             emptyMessage="No such language"
             placeholder="Choose a language"
@@ -74,6 +74,13 @@ export function Subtitles() {
             options={LANGUAGES.filter((l) => !NOT_A_LANGUAGE.includes(l)).map(
               (l) => ({ value: l, label: l, textValue: l })
             )}
+          />
+        )}
+        {settings.enabled && !languages.length && (
+          <Alert
+            intent="warning"
+            title="Choose a language first"
+            description="Until then nothing is translated."
           />
         )}
         {settings.enabled && !hasSubtitles && (

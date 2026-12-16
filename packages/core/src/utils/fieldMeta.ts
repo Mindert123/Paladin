@@ -13,6 +13,7 @@ export type FieldGroup =
 export const PAGE_IDS = [
   'home',
   'setups',
+  'addon-manager',
   'services',
   'addons',
   'catalogs',
@@ -179,6 +180,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   enableSeadex: { label: 'SeaDex', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'miscellaneous', keywords: ['anime', 'seadex.moe'] },
   remuxDb: { label: 'RemuxDB', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'miscellaneous', keywords: ['probe', 'media info'] },
   excludeSeasonPacks: { label: 'Exclude Season Packs', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'miscellaneous', ignoreForCommandPalette: true },
+  excludeTrailers: { label: 'Hide Trailers', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'miscellaneous', keywords: ['trailer', 'teaser'] },
 
   excludeCached: { label: 'Exclude Cached Streams', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'cache' },
   excludeCachedFromAddons: { label: 'Exclude Cached — From Addons', group: 'filters', type: 'list', page: 'filters', filterTab: 'cache', sectionId: 'excludeCached' },
@@ -251,6 +253,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   catalogModifications: { label: 'Catalog Modifications', group: 'misc', type: 'scalar', page: 'catalogs', sectionId: 'catalogs' },
   newCatalogsDisabled: { label: 'New Catalogs Disabled', group: 'misc', type: 'scalar', page: 'catalogs', sectionId: 'catalogs' },
   upstreamCatalogOrder: { label: 'Upstream Catalog Order', group: 'misc', type: 'scalar', page: 'catalogs', sectionId: 'catalogs' },
+  excludeCinemaFilms: { label: 'Hide Films Without Sources', group: 'misc', type: 'scalar', page: 'catalogs', sectionId: 'catalogs', keywords: ['cinema', 'unreleased', 'available'] },
   mergedCatalogs: { label: 'Merged Catalogs', group: 'misc', type: 'scalar', page: 'catalogs', sectionId: 'catalogs' },
   nuvioCollections: { label: 'Home Layout', group: 'misc', type: 'scalar', page: 'home-layout', keywords: ['nuvio', 'collections', 'folders', 'home', 'covers'] },
   nuvioBadgePacks: { label: 'Nuvio Badge Packs', group: 'misc', type: 'scalar', page: 'badges', keywords: ['badges', 'logos', 'tags', 'quality'] },

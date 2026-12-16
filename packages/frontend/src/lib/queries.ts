@@ -4,6 +4,7 @@ import {
   getSession,
   listConfigProfiles,
   fetchLinkedAccounts,
+  fetchNuvioAccounts,
   fetchLinkedAccountPlatforms,
   api,
   type LinkedAccount,
@@ -30,6 +31,13 @@ export const configProfilesQuery = queryOptions({
   queryKey: ['config-profiles'] as const,
   queryFn: listConfigProfiles,
   staleTime: 30_000,
+  retry: false,
+});
+
+// People change things in Nuvio too, so it is read anew on every visit.
+export const nuvioAccountsQuery = queryOptions({
+  queryKey: ['nuvio-accounts'] as const,
+  queryFn: fetchNuvioAccounts,
   retry: false,
 });
 

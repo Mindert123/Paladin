@@ -11,6 +11,7 @@ export type { PageId };
 export const WIDE_PAGES: readonly PageId[] = [
   'home',
   'setups',
+  'addon-manager',
   'addons',
   'catalogs',
   'formatter',
@@ -26,6 +27,10 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
   setups: {
     title: 'My setups',
     description: 'One for every person, language or TV.',
+  },
+  'addon-manager': {
+    title: 'Addon manager',
+    description: 'Every addon on your Nuvio profiles, in one place.',
   },
   services: {
     title: 'Services',
@@ -99,7 +104,7 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
 
 export const PAGE_GROUPS: { label?: string; pages: PageId[] }[] = [
   { pages: ['home'] },
-  { pages: ['setups'] },
+  { pages: ['setups', 'addon-manager'] },
   {
     label: 'Sources',
     pages: ['services', 'addons', 'catalogs', 'home-layout'],

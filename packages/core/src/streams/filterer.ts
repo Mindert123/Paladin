@@ -16,6 +16,7 @@ import {
 import StreamUtils, {
   shouldPassthroughStage,
   isServiceWrapEligibleP2PStream,
+  isTrailer,
 } from './utils.js';
 import { applyReleaseBlocklist } from '../release-blocklist/filter.js';
 import {
@@ -59,6 +60,7 @@ export interface FilterStatistics {
     seasonEpisodeMatching: Reason;
     episodeTitleMatching: Reason;
     excludeSeasonPacks: Reason;
+    trailer: Reason;
     noDigitalRelease: Reason;
     resultPredatesRelease: Reason;
     excludedStreamType: Reason;
@@ -177,6 +179,7 @@ class StreamFilterer {
         seasonEpisodeMatching: { total: 0, details: {} },
         episodeTitleMatching: { total: 0, details: {} },
         excludeSeasonPacks: { total: 0, details: {} },
+        trailer: { total: 0, details: {} },
         noDigitalRelease: { total: 0, details: {} },
         resultPredatesRelease: { total: 0, details: {} },
         excludedStreamType: { total: 0, details: {} },
@@ -2145,6 +2148,15 @@ class StreamFilterer {
         ) === false
       ) {
         this.incrementRemovalReason('excludedUncached');
+        return false;
+      }
+
+      if (
+        this.userData.excludeTrailers !== false &&
+        type === 'movie' &&
+        isTrailer(stream, requestedTitleStrings, runtimeToUse)
+      ) {
+        this.incrementRemovalReason('trailer', stream.filename);
         return false;
       }
 

@@ -493,6 +493,16 @@ export function CatalogSettingsCard({
         />
       }
     >
+      <Switch
+        id="excludeCinemaFilms"
+        side="right"
+        label="Hide films you can't watch yet"
+        help="New films are looked up, and left out of your catalogs until there is a source for them other than a recording from the cinema. Films in cinemas that are also out at home stay. A catalog that is mostly films without a source, such as one with what is in cinemas, stays whole."
+        value={userData.excludeCinemaFilms ?? true}
+        onValueChange={(value) =>
+          setUserData((prev) => ({ ...prev, excludeCinemaFilms: value }))
+        }
+      />
       {!userData.catalogModifications?.length ? (
         <p className="text-[--muted] text-base text-center my-8">
           Your addons don't have any catalogs... or you haven't fetched them yet

@@ -43,6 +43,7 @@ const MenuContext = createContext<MenuContextType>({
 const PAGE_TAB_KEYS: Partial<Record<PageId, string>> = {
   filters: 'filter',
   addons: 'view',
+  'addon-manager': 'profile',
 };
 /** Old addresses' menus and tab keys. */
 const LEGACY_MENU_PAGES = new Map<string, PageId>([
@@ -87,7 +88,7 @@ function navOf(search: string, legacy = false): Nav {
 
 function hrefOf(nav: Nav): string {
   const url = new URL(window.location.href);
-  for (const key of ['menu', 'page', 'view', ...LEGACY_TAB_KEYS]) {
+  for (const key of ['menu', 'page', 'view', 'profile', ...LEGACY_TAB_KEYS]) {
     url.searchParams.delete(key);
   }
   if (nav.page) url.searchParams.set('page', nav.page);

@@ -1,0 +1,187 @@
+import { config as appConfig } from '../../config/index.js';
+import type { Manifest, MetaPreview } from '../../db/schemas.js';
+import {
+  Cache,
+  HOME_ROWS,
+  createLogger,
+  ExtrasParser,
+  homeRow,
+  makeRequest,
+  type HomeRow,
+} from '../../utils/index.js';
+
+const logger = createLogger('home-rows');
+
+const PAGE = 100;
+/** How many titles Cinemeta gives at a time. */
+const STEP = 50;
+const RATED = 7.5;
+const HOURS = 60 * 60;
+interface Title extends MetaPreview {
+  released?: string | null;
+  popularity?: number | null;
+}
+
+const cache = Cache.getInstance<string, MetaPreview[]>('home-rows', 500);
+const building = new Map<string, Promise<MetaPreview[]>>();
+
+async function titles(url: string): Promise<Title[]> {
+  const response = await makeRequest(url, {
+    timeout: 15000,
+    ignoreRecursion: true,
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const { metas } = (await response.json()) as { metas?: Title[] };
+  return Array.isArray(metas) ? metas : [];
+}
+
+/** Every page that could be read. One that fails only makes the row shorter. */
+async function all(urls: string[]): Promise<Title[]> {
+  const pages = await Promise.allSettled(urls.map(titles));
+  const read = pages.flatMap((p) =>
+    p.status === 'fulfilled' ? [p.value] : []
+  );
+  if (!read.length) throw (pages[0] as PromiseRejectedResult).reason;
+  return read.flat();
+}
+
+const cinemeta = (type: string, list: string, genre?: string, page = 0) => {
+  const extras = [
+    genre && `genre=${encodeURIComponent(genre)}`,
+    page && `skip=${page * STEP}`,
+  ].filter(Boolean);
+  return `${appConfig.presets.cinemeta.url[0]}/catalog/${type}/${[list, extras.join('&')].filter(Boolean).join('/')}.json`;
+};
+
+const pages = (count: number) => Array.from({ length: count }, (_, i) => i);
+const years = (from: number, count: number) =>
+  Array.from({ length: count }, (_, i) => String(from + i));
+
+const yearOf = (title: Title) => parseInt(String(title.releaseInfo), 10);
+const byPopularity = (a: Title, b: Title) =>
+  (b.popularity ?? 0) - (a.popularity ?? 0);
+
+async function fetchTitles({ type, source }: HomeRow): Promise<Title[]> {
+  switch (source.from) {
+    case 'popular':
+      return all(pages(4).map((p) => cinemeta(type, 'top', source.genre, p)));
+    case 'rated':
+      return (
+        await all(pages(8).map((p) => cinemeta(type, 'top', source.genre, p)))
+      ).filter((title) => Number(title.imdbRating) >= RATED);
+    case 'new': {
+      const last = new Date().getFullYear() - 1;
+      return (
+        await all(
+          years(last, 2).flatMap((year) =>
+            pages(3).map((p) => cinemeta(type, 'year', year, p))
+          )
+        )
+      )
+        .filter((title) => yearOf(title) >= last)
+        .sort(byPopularity);
+    }
+    case 'decade':
+      return (
+        await all(
+          years(source.since, 10).flatMap((year) =>
+            pages(2).map((p) => cinemeta(type, 'year', year, p))
+          )
+        )
+      )
+        .filter(
+          (title) =>
+            yearOf(title) >= source.since && yearOf(title) < source.since + 10
+        )
+        .sort(byPopularity);
+    case 'service': {
+      const config = Buffer.from(source.code).toString('base64');
+      return titles(
+        `${appConfig.presets.streamingCatalogs.url[0]}/${config}/catalog/${type}/${source.code}.json`
+      );
+    }
+    case 'anime': {
+      const config = encodeURIComponent(
+        JSON.stringify({ cinemeta: 'on', [source.code]: 'on' })
+      );
+      return titles(
+        `${appConfig.presets.animeCatalogs.url[0]}/${config}/catalog/anime/${source.code}.json`
+      );
+    }
+  }
+}
+
+/** The titles that can be opened and are out, without doubles. */
+export function tidy(found: Title[], type: string, now = Date.now()) {
+  const seen = new Set<string>();
+  return found.flatMap((title): MetaPreview[] => {
+    const { id, name, poster, background, logo, description } = title;
+    if (
+      !id?.startsWith('tt') ||
+      (title.type && title.type !== type) ||
+      seen.has(id) ||
+      (title.released && Date.parse(title.released) > now)
+    )
+      return [];
+    seen.add(id);
+    const { releaseInfo, released, imdbRating, genres } = title;
+    return [
+      {
+        ...{ id, type, name, poster, background, logo, description },
+        ...{ releaseInfo, released, imdbRating, genres },
+      },
+    ];
+  });
+}
+
+/** Everyone sees the same rows, so they are made once for all. */
+async function contents(row: HomeRow): Promise<MetaPreview[]> {
+  const cached = await cache.get(row.id);
+  if (cached) return cached;
+  let pending = building.get(row.id);
+  if (!pending) {
+    pending = fetchTitles(row)
+      .then(async (found) => {
+        const metas = tidy(found, row.type);
+        if (metas.length) await cache.set(row.id, metas, 6 * HOURS);
+        return metas;
+      })
+      .finally(() => building.delete(row.id));
+    building.set(row.id, pending);
+  }
+  return pending;
+}
+
+const rowsOf = (ids: string) =>
+  ids.split(',').flatMap((id) => homeRow(id) ?? []);
+
+/** Rows for the home screen, so there is something on it without any setup. */
+export const HomeRows = {
+  manifest: (ids: string): Manifest => ({
+    id: 'paladin.home-rows',
+    name: 'Home rows',
+    version: '1.0.0',
+    description: 'Rows of titles for the home screen.',
+    types: ['movie', 'series'],
+    resources: ['catalog'],
+    catalogs: rowsOf(ids).map(({ id, name, type }) => ({
+      ...{ id, name, type },
+      extra: [{ name: 'skip' }],
+    })),
+  }),
+
+  async catalog(ids: string, id: string, extras?: string) {
+    const row = rowsOf(ids).find((r) => r.id === id);
+    if (!row) return [];
+    try {
+      const skip = new ExtrasParser(extras).skip ?? 0;
+      return (await contents(row)).slice(skip, skip + PAGE);
+    } catch (error) {
+      logger.warn(
+        { row: id, error: error instanceof Error ? error.message : error },
+        'could not make a home row'
+      );
+      throw error;
+    }
+  },
+};

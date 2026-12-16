@@ -108,7 +108,8 @@ function SetupCard({
   );
 }
 
-function SignedOut() {
+/** What an account is for, and the ways into one. */
+export function SignedOut({ children }: { children: React.ReactNode }) {
   const { status } = useStatus();
   const { uuid } = useUserData();
   const { setPage } = useMenu();
@@ -118,14 +119,7 @@ function SignedOut() {
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:gap-16">
       <div className="max-w-xl space-y-4 text-base text-gray-300">
-        <p>
-          With an account you keep several setups next to each other: one per
-          language, one for the living room, or one for someone else.
-        </p>
-        <p>
-          Each has its own addons, home screen and install link. You get to all
-          of them with one username and password.
-        </p>
+        {children}
         {uuid && (
           <p className="text-sm text-[--muted]">
             The setup you have open stays as it is. You can add it to your
@@ -199,7 +193,20 @@ export function Setups() {
     onConfirm: () => next.current?.(),
   });
 
-  if (!user || !status) return <SignedOut />;
+  if (!user || !status) {
+    return (
+      <SignedOut>
+        <p>
+          With an account you keep several setups next to each other: one per
+          language, one for the living room, or one for someone else.
+        </p>
+        <p>
+          Each has its own addons, home screen and install link. You get to all
+          of them with one username and password.
+        </p>
+      </SignedOut>
+    );
+  }
   if (isLoading) return <LoadingSpinner />;
 
   const unsaved = !uuid && hasWork(userData);

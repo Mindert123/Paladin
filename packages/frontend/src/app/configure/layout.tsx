@@ -24,6 +24,7 @@ import {
   BiSave,
   BiSearch,
   BiSlider,
+  BiTransferAlt,
   BiUserCircle,
 } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
@@ -69,6 +70,7 @@ import { PageToc, useToc } from './page-toc';
 const ICONS: Record<PageId, IconType> = {
   home: BiHome,
   setups: BiUserCircle,
+  'addon-manager': BiTransferAlt,
   services: BiCloud,
   addons: BiExtension,
   catalogs: BiCollection,
@@ -254,8 +256,8 @@ export function ConfigureLayout() {
   const toc = useToc(body, `${page}:${pageTab}:${listed}`);
   const contents = toc.length > 1;
   const home = page === 'home';
-  // Among the setups with none open, there is nothing to create or save.
-  const blank = page === 'setups' && !uuid;
+  // These are about an account, so with no setup open there is nothing to save.
+  const blank = (page === 'setups' || page === 'addon-manager') && !uuid;
   const split = wide && !WIDE_PAGES.includes(page);
 
   if (phone && listed) {

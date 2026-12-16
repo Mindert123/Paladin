@@ -7,3 +7,13 @@ export {
   type OwnManifestUrl,
 } from './manifest-urls.js';
 export { LinkedAccountService } from './service.js';
+export {
+  AddonManager,
+  type AddonInfo,
+  type AddonTarget,
+  type ChangeResult,
+  type ManagedAccount,
+  type ManagedAddon,
+  type RequestedChange,
+} from './addon-manager.js';
+export type { NuvioBackup } from '../db/repositories/nuvio-accounts.js';

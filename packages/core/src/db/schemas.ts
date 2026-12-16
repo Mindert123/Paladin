@@ -1004,6 +1004,9 @@ export const UserDataSchema = z.object({
     .optional(),
   enableSeadex: z.boolean().optional(),
   excludeSeasonPacks: z.boolean().optional(),
+  /** On when left out. */
+  excludeTrailers: z.boolean().optional(),
+  excludeCinemaFilms: z.boolean().optional(), // off only when false
   excludeCached: z.boolean().optional(),
   excludeCachedFromAddons: z.array(z.string().min(1)).optional(),
   excludeCachedFromServices: z.array(z.string().min(1)).optional(),

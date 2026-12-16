@@ -24,7 +24,7 @@ export interface OwnManifestUrl {
   identity: string;
 }
 
-function baseUrl(): string {
+export function baseUrl(): string {
   const configured = appConfig.bootstrap.baseUrl;
   if (!configured) {
     throw new APIError(

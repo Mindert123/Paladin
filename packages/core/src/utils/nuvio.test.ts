@@ -180,6 +180,15 @@ describe('nuvioServiceQuery', () => {
     assert.equal(query?.filters.watchRegion, undefined);
     assert.equal(query?.filters.withWatchProviders, undefined);
     const anime = nuvioServiceQuery(nuvioThemeRows(nuvioTheme('anime')!)[0]);
+    // What is only in cinemas can't be watched yet.
+    const [films, series] = nuvioThemeRows(nuvioTheme('action')!).map((row) =>
+      nuvioServiceQuery(row, 'NL')
+    );
+    assert.equal(films?.filters.watchRegion, 'NL');
+    const at = films?.filters.withWatchProviders?.split('|') ?? [];
+    assert.ok(at.includes('2') && at.includes('8') && at.includes('72'));
+    assert.ok(!at.includes('15'), 'Hulu is not in the Netherlands');
+    assert.equal(series?.filters.withWatchProviders, undefined);
     assert.equal(anime?.filters.withOriginalLanguage, 'ja');
   });
 

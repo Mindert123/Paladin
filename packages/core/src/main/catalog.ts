@@ -11,6 +11,7 @@ import { Wrapper } from './wrapper.js';
 import { createPosterService } from '../poster/index.js';
 import { getAddonName } from '../utils/general.js';
 import { shuffled } from '../utils/shuffle.js';
+import { withoutCinemaFilms } from './films-at-home.js';
 import type {
   MetaPreview,
   MergedCatalog,
@@ -303,8 +304,11 @@ export async function applyCatalogModifications(
   parsedExtras?: ExtrasParser,
   shuffleCacheKey?: string
 ): Promise<MetaPreview[]> {
-  let catalog = [...items];
   const isSearch = parsedExtras?.search;
+  let catalog =
+    isSearch || ctx.userData.excludeCinemaFilms === false
+      ? [...items]
+      : [...(await withoutCinemaFilms(items, type))];
 
   const modification = ctx.userData.catalogModifications?.find(
     (mod) =>

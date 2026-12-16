@@ -35,7 +35,7 @@ export interface NuvioHomeItem {
  * One configuration keeps one address apart from the password in it, which is
  * minted anew, and the host, which changes when Paladin moves.
  */
-function addonKey(url: string): string {
+export function addonKey(url: string): string {
   const own = /\/stremio\/([0-9a-f-]{36})\/[^/]+((?:\/v\/[^/?]+)?)/i.exec(url);
   return own ? `${own[1]}${own[2]}`.toLowerCase() : addonUrlKey(url);
 }

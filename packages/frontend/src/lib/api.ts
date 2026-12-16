@@ -199,6 +199,12 @@ import type {
   NuvioProfile,
   NuvioPushSettings,
   PlatformDescriptor,
+  AddonInfo,
+  AddonTarget,
+  ChangeResult,
+  ManagedAccount,
+  NuvioBackup,
+  RequestedChange,
 } from '@aiostreams/core';
 
 /**
@@ -824,6 +830,35 @@ export async function pushAllLinkedAccounts(credentials: Credentials) {
     authed(credentials)
   );
 }
+
+/** The Nuvio accounts of whoever is signed in, with every profile's addons. */
+export const fetchNuvioAccounts = () =>
+  api<ManagedAccount[]>('/nuvio-accounts');
+
+export const signInToNuvio = (email: string, password: string) =>
+  api('POST /nuvio-accounts', { body: { email, password } });
+
+export const signOutOfNuvio = (id: string) =>
+  api(`DELETE /nuvio-accounts/${id}`);
+
+export const fetchAddonInfo = (urls: string[], fresh = false) =>
+  api<Record<string, AddonInfo>>('POST /nuvio-accounts/info', {
+    body: { urls, fresh },
+  });
+
+export const changeNuvioAddons = (
+  targets: AddonTarget[],
+  change: RequestedChange
+) =>
+  api<ChangeResult[]>('POST /nuvio-accounts/change', {
+    body: { targets, change },
+  });
+
+export const restoreNuvioAddons = (backups: string[]) =>
+  api<ChangeResult[]>('POST /nuvio-accounts/restore', { body: { backups } });
+
+export const fetchNuvioBackups = ({ account, profile }: AddonTarget) =>
+  api<NuvioBackup[]>(`/nuvio-accounts/${account}/profiles/${profile}/backups`);
 
 /**
  * Fetch a Stremio manifest from a URL

@@ -1069,9 +1069,9 @@ export function NuvioPreview({
           )}
           style={{
             aspectRatio: `${width} / ${height}`,
-            // The whole device in view. No larger than it looks from the couch,
-            // or than a phone is.
-            width: `min(${tv ? 'calc(100vw - 2rem), 1120px' : '100vw, 390px'}, calc((100dvh - 6rem) * ${width / height}))`,
+            // The whole device in view: a TV as large as fits, a phone no larger
+            // than one is.
+            width: `min(${tv ? '100vw - 2rem' : '100vw, 390px'}, calc((100dvh - ${tv ? 4.5 : 6}rem) * ${width / height}))`,
           }}
         >
           <DeviceContext.Provider key={device} value={context}>

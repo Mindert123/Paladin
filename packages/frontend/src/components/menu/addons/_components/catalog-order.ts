@@ -31,3 +31,11 @@ export function withUpstreamOrder(
     queue.sort((a, b) => rankOf(a) - rankOf(b));
   return mods.map((mod) => queues.get(addonOf(mod.id))?.shift() ?? mod);
 }
+
+/** Whether a new catalog can start with posters from the chosen service. */
+export const hasPosterKey = (userData: UserData) =>
+  !!(
+    userData.rpdbApiKey ||
+    userData.topPosterApiKey ||
+    userData.aioratingsApiKey
+  );

@@ -15,7 +15,6 @@ import type {
   ConnectResult,
   LinkedAccountPlatform,
   NuvioProfile,
-  PushContext,
   PushOutcome,
   PushResult,
   ResolvedLinkedAccount,
@@ -98,9 +97,13 @@ function credentialsOf(session: Session | null): Record<string, string> {
   };
 }
 
-type Save = PushContext['save'];
+/** Whose sign-in a call is for: a link of a setup, or of the addon manager. */
+type SignedIn = Pick<ResolvedLinkedAccount, 'credentials'>;
+type Save = (patch: {
+  credentials: Record<string, string>;
+}) => Promise<unknown>;
 
-async function refresh(account: ResolvedLinkedAccount, save: Save) {
+async function refresh(account: SignedIn, save: Save) {
   const response = await request<Session>(
     '/auth/v1/token?grant_type=refresh_token',
     { refresh_token: account.credentials.refreshToken }
@@ -114,7 +117,7 @@ async function refresh(account: ResolvedLinkedAccount, save: Save) {
 
 /** A call on behalf of the account, with a sign-in that is still valid. */
 async function call<T>(
-  account: ResolvedLinkedAccount,
+  account: SignedIn,
   save: Save,
   path: string,
   body?: Record<string, unknown>
@@ -141,7 +144,7 @@ function rowsOf<T>(value: unknown): T[] {
   return value;
 }
 
-async function remoteProfiles(account: ResolvedLinkedAccount, save: Save) {
+async function remoteProfiles(account: SignedIn, save: Save) {
   const rows = rowsOf<RemoteProfile>(
     await call(account, save, '/rest/v1/rpc/sync_pull_profiles', {})
   );
@@ -155,6 +158,32 @@ async function remoteProfiles(account: ResolvedLinkedAccount, save: Save) {
 const addonsFrom = (profile: RemoteProfile) =>
   profile.uses_primary_addons ? 1 : profile.profile_index;
 
+/** The addons of a profile that has its own, in order. */
+export const readAddons = async (
+  account: SignedIn,
+  save: Save,
+  profile: number
+) =>
+  rowsOf<NuvioAddonRow>(
+    await call(
+      account,
+      save,
+      `/rest/v1/addons?select=*&profile_id=eq.${profile}&order=sort_order`
+    )
+  );
+
+/** Replaces all of a profile's addons. */
+export const writeAddons = (
+  account: SignedIn,
+  save: Save,
+  profile: number,
+  addons: NuvioAddonRow[]
+) =>
+  call(account, save, '/rest/v1/rpc/sync_push_addons', {
+    p_profile_id: profile,
+    p_addons: addons,
+  });
+
 /** The collections a manifest's own configuration makes, as Nuvio takes them. */
 async function layoutOf(
   manifest: ResolvedManifest
@@ -166,6 +195,45 @@ async function layoutOf(
     throw failed('Could not read your home layout.');
   }
   return response.json;
+}
+
+export async function nuvioSignOut(
+  account: SignedIn,
+  save: Save = async () => {}
+): Promise<void> {
+  // Without a scope this signs the user out on their own devices too.
+  await call(account, save, '/auth/v1/logout?scope=local', {});
+}
+
+export async function nuvioProfiles(
+  account: SignedIn,
+  save: Save
+): Promise<NuvioProfile[]> {
+  const profiles = await remoteProfiles(account, save);
+  const catalog = profiles.some((p) => p.avatar_id && !p.avatar_url)
+    ? await call<{ id: string; storage_path: string }[]>(
+        account,
+        save,
+        '/rest/v1/rpc/get_avatar_catalog',
+        {}
+      ).catch(() => null)
+    : null;
+  return profiles.map((profile) => {
+    const path = catalog?.find((a) => a.id === profile.avatar_id)?.storage_path;
+    return {
+      id: profile.profile_index,
+      name: profile.name,
+      color: profile.avatar_color_hex ?? undefined,
+      avatar:
+        profile.avatar_url ||
+        (path &&
+          new URL(path, `${baseUrl()}/storage/v1/object/public/avatars/`)
+            .href) ||
+        undefined,
+      locked: !!profile.pin_enabled,
+      addonsFrom: addonsFrom(profile),
+    };
+  });
 }
 
 export const nuvioPlatform: LinkedAccountPlatform = {
@@ -221,40 +289,9 @@ export const nuvioPlatform: LinkedAccountPlatform = {
     };
   },
 
-  async revoke(account): Promise<void> {
-    // Without a scope this signs the user out on their own devices too.
-    await call(account, async () => {}, '/auth/v1/logout?scope=local', {});
-  },
+  revoke: (account) => nuvioSignOut(account),
 
-  async profiles(account, save): Promise<NuvioProfile[]> {
-    const profiles = await remoteProfiles(account, save);
-    const catalog = profiles.some((p) => p.avatar_id && !p.avatar_url)
-      ? await call<{ id: string; storage_path: string }[]>(
-          account,
-          save,
-          '/rest/v1/rpc/get_avatar_catalog',
-          {}
-        ).catch(() => null)
-      : null;
-    return profiles.map((profile) => {
-      const path = catalog?.find(
-        (a) => a.id === profile.avatar_id
-      )?.storage_path;
-      return {
-        id: profile.profile_index,
-        name: profile.name,
-        color: profile.avatar_color_hex ?? undefined,
-        avatar:
-          profile.avatar_url ||
-          (path &&
-            new URL(path, `${baseUrl()}/storage/v1/object/public/avatars/`)
-              .href) ||
-          undefined,
-        locked: !!profile.pin_enabled,
-        addonsFrom: addonsFrom(profile),
-      };
-    });
-  },
+  profiles: nuvioProfiles,
 
   async push(
     account,
@@ -277,13 +314,7 @@ export const nuvioPlatform: LinkedAccountPlatform = {
 
     let outcomes: PushOutcome[] = [];
     for (const id of new Set(profiles.map(addonsFrom))) {
-      const rows = rowsOf<NuvioAddonRow>(
-        await call(
-          account,
-          save,
-          `/rest/v1/addons?select=*&profile_id=eq.${id}&order=sort_order`
-        )
-      );
+      const rows = await readAddons(account, save, id);
       const merged = mergeAddons(
         rows,
         manifests.map(({ url, manifest }) => ({
@@ -291,10 +322,7 @@ export const nuvioPlatform: LinkedAccountPlatform = {
           name: String(manifest.name),
         }))
       );
-      await rpc('sync_push_addons', {
-        p_profile_id: id,
-        p_addons: merged.addons,
-      });
+      await writeAddons(account, save, id, merged.addons);
       outcomes = merged.outcomes;
     }
 

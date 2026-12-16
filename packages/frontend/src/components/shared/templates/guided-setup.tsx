@@ -29,6 +29,7 @@ import {
   subtitleOption,
   usesAi,
   waysWithoutAccount,
+  withLayout,
   type Answers,
   type Notes,
 } from '@/lib/guided-setup';
@@ -45,7 +46,7 @@ import { useSession } from '@/context/session';
 import { AiFields } from '@/components/shared/ai-fields';
 import { KeyField, verifyWith } from '../key-field';
 import { LayoutPicker } from '../../menu/nuvio/layout-picker';
-import { LAYOUTS, layoutCollections } from '../../menu/nuvio/layouts';
+import { LAYOUTS } from '../../menu/nuvio/layouts';
 import { NuvioPreview } from '../../menu/nuvio/preview';
 import { ServiceLogo } from '../service-logo';
 import TemplateOption from '../template-option';
@@ -386,9 +387,12 @@ export function GuidedSetup({
   const [previewing, setPreviewing] = useState(false);
   const layout = LAYOUTS.find((l) => l.id === saved?.layout);
   const region = saved?.region;
-  const collections = useMemo(
-    () => (layout && region ? layoutCollections(layout, region) : []),
-    [layout, region]
+  const home = useMemo(
+    () =>
+      status && layout && region
+        ? withLayout(userData, layout, region, status.settings)
+        : undefined,
+    [layout, region, status, userData]
   );
   if (!status) return null;
 
@@ -750,10 +754,10 @@ export function GuidedSetup({
               title={hasLayout ? 'Keep what I have' : 'Not now'}
             />
           </LayoutPicker>
-          {previewing && (
+          {previewing && home && (
             <NuvioPreview
-              collections={collections}
-              catalogs={nuvioCatalogs(userData)}
+              collections={home.nuvioCollections ?? []}
+              catalogs={nuvioCatalogs(home)}
               onClose={() => setPreviewing(false)}
             />
           )}

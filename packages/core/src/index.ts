@@ -85,6 +85,7 @@ export {
   testXtreamLogin,
   M3uAddon,
   M3uError,
+  HomeRows,
   refreshLibraryCacheForService,
   testNabEndpoint,
   type NabNamespaceId,

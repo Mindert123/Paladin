@@ -3666,6 +3666,21 @@ export function useFilterSections(): {
         </div>
         <div className="space-y-4">
           <SettingsCard
+            id="excludeTrailers"
+            title="Hide trailers"
+            description="Leaves out trailers and teasers that turn up between the results of a film, by their name or because they last only a few minutes."
+          >
+            <Switch
+              label="Enabled"
+              side="right"
+              value={userData.excludeTrailers ?? true}
+              defaultValue={true}
+              onValueChange={(value) =>
+                setUserData((prev) => ({ ...prev, excludeTrailers: value }))
+              }
+            />
+          </SettingsCard>
+          <SettingsCard
             id="digitalReleaseFilter"
             title="Digital Release Filter"
             description="Filters out movies, series, and anime that haven't released yet, based on release dates (movies) or episode air dates (series/anime). Needs a TMDB Read Access Token or API key on the Services page, unless your instance provides one."

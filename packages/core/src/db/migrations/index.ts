@@ -58,6 +58,7 @@ import { dropCommunity } from './0058_drop_community.js';
 import { mediaInfoProbed } from './0059_media_info_probed.js';
 import { linkedAccountsPlatforms } from './0060_linked_accounts_platforms.js';
 import { accounts } from './0061_accounts.js';
+import { nuvioAccounts } from './0062_nuvio_accounts.js';
 import type { Migration } from './types.js';
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -121,6 +122,7 @@ export const MIGRATIONS: readonly Migration[] = [
   mediaInfoProbed,
   linkedAccountsPlatforms,
   accounts,
+  nuvioAccounts,
 ];
 
 export type { Migration } from './types.js';

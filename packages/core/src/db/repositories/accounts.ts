@@ -177,6 +177,7 @@ export class AccountRepository {
                    (SELECT uuid FROM config_profiles WHERE owner <> ${owner})`
       );
       await tx.exec(sql`DELETE FROM config_profiles WHERE owner = ${owner}`);
+      await tx.exec(sql`DELETE FROM nuvio_accounts WHERE owner = ${owner}`);
       return true;
     });
   }

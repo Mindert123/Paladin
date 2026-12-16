@@ -17,6 +17,7 @@ import {
   templatesApi,
   syncApi,
   linkedAccountsApi,
+  nuvioAccountsApi,
   authApi,
   dashboardApi,
   usenetApi,
@@ -55,6 +56,7 @@ import {
   eztv,
   xtream,
   m3u,
+  homeRows,
   therarbg,
   thePirateBay,
   tsukihime,
@@ -155,6 +157,7 @@ apiRouter.use('/proxy', proxyApi);
 apiRouter.use('/templates', templatesApi);
 apiRouter.use('/sync', syncApiRateLimiter, syncApi);
 apiRouter.use('/linked-accounts', linkedAccountsRateLimiter, linkedAccountsApi);
+apiRouter.use('/nuvio-accounts', nuvioAccountsApi);
 apiRouter.use('/auth', authApi);
 apiRouter.use('/dashboard', dashboardApi);
 apiRouter.use('/usenet', usenetApi);
@@ -246,6 +249,7 @@ builtinsRouter.use('/easynews', easynews);
 builtinsRouter.use('/library', library);
 builtinsRouter.use('/xtream', xtream);
 builtinsRouter.use('/m3u', m3u);
+builtinsRouter.use('/home-rows', homeRows);
 app.use('/builtins', builtinsRouter);
 
 app.use('/blocklist', publicBlocklistRouter);

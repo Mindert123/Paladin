@@ -251,6 +251,11 @@ export class TorrentioPreset extends Preset {
         appConfig.presets.torrentio.defaultTimeout ??
           appConfig.presets.defaultTimeout,
         appConfig.presets.torrentio.url ?? undefined
+      ).map((option) =>
+        // With an account it also lists every file in it, by file name.
+        option.id === 'resources'
+          ? { ...option, default: [constants.STREAM_RESOURCE] }
+          : option
       ),
       {
         id: 'providers',

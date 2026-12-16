@@ -225,8 +225,19 @@ export function nuvioFolderArt(folder: NuvioFolder, baseUrl = '') {
   };
 }
 
+/** Where films are rented and bought: Apple, Google, Amazon, Rakuten, Pathé, YouTube. */
+const SHOPS = [2, 3, 10, 35, 71, 192];
+
+/** Everyone who has films in a country, so one only in cinemas is not listed. */
+const atHome = (region: string) => [
+  ...SHOPS,
+  ...NUVIO_SERVICES.filter(
+    (s) => nuvioServiceRegion(s, region) === region
+  ).flatMap((s) => s.providers),
+];
+
 /** The query for a row, the way Nuvio takes it in a collection. */
-export function nuvioServiceQuery(source: NuvioServiceSource, region?: string) {
+export function nuvioServiceQuery(source: NuvioServiceSource, region = 'US') {
   const service = nuvioService(source.service);
   if (!service) return undefined;
   const { type, sort } = source;
@@ -258,6 +269,13 @@ export function nuvioServiceQuery(source: NuvioServiceSource, region?: string) {
         watchRegion: nuvioServiceRegion(service, region),
         withWatchProviders: service.providers.join('|'),
       }),
+      ...(service === NUVIO_ANY &&
+        type === 'movie' &&
+        sort !== 'top' &&
+        !source.until && {
+          watchRegion: region,
+          withWatchProviders: atHome(region).join('|'),
+        }),
     },
   };
 }

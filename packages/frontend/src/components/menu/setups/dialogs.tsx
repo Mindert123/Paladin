@@ -45,6 +45,7 @@ export interface Naming {
   title: string;
   name: string;
   action: string;
+  help?: string;
   submit: (name: string) => Promise<void>;
 }
 
@@ -86,7 +87,10 @@ export function NameDialog({
           value={name}
           onValueChange={setName}
           onFocus={(e) => e.currentTarget.select()}
-          help="Such as a language, a person or a TV. Only you see it."
+          help={
+            naming.help ??
+            'Such as a language, a person or a TV. Only you see it.'
+          }
         />
         <Actions action={naming.action} busy={busy} onClose={onClose} />
       </form>

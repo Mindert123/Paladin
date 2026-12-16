@@ -34,6 +34,7 @@ import {
   addonOf,
   catalogKey,
   disabledPresets,
+  hasPosterKey,
   presetOf,
   withUpstreamOrder,
 } from './_components/catalog-order';
@@ -131,11 +132,7 @@ export function useAddonsSections({ catalogsShown = false } = {}) {
                 type: catalog.type,
                 enabled: !startOff.has(catalog.id.split('.')[0]),
                 shuffle: false,
-                usePosterService: !!(
-                  currentUserData.rpdbApiKey ||
-                  currentUserData.topPosterApiKey ||
-                  currentUserData.aioratingsApiKey
-                ),
+                usePosterService: hasPosterKey(currentUserData),
                 hideable: catalog.hideable,
                 genreRequired: catalog.genreRequired,
                 searchable: catalog.searchable,

@@ -13,6 +13,7 @@ import {
   nuvioThemeRows,
   type NuvioService,
 } from '../../../../../core/src/utils/nuvio-services';
+import { homeRow } from '../../../../../core/src/utils/home-rows';
 
 /** Not `randomUUID`, which a page served over plain http lacks. */
 export const newId = () =>
@@ -76,10 +77,21 @@ const streaming = (region: string) =>
     (s) => serviceFolder(s, 'landscape')
   );
 
+/** What is popular on the best known services of a country. */
+const onServices = (region: string, count: number) =>
+  NUVIO_SERVICES.filter(
+    (s) => nuvioServiceRegion(s, region) === region && homeRow(`${s.id}-movies`)
+  )
+    .slice(0, count)
+    .flatMap(({ id }) => [`${id}-movies`, `${id}-series`]);
+
 export interface Layout {
   id: string;
   name: string;
   description: string;
+  /** The rows of titles, by the ids of `HOME_ROWS`. They go below the first collection. */
+  titles: (region: string) => string[];
+  /** The collections: the first on top, the others at the bottom. */
   rows: (region: string) => { title: string; folders: NuvioFolder[] }[];
 }
 
@@ -89,10 +101,13 @@ export const LAYOUTS: Layout[] = [
     id: 'everything',
     name: 'A bit of everything',
     description:
-      'Your streaming services, what is popular now, and a folder for every mood.',
+      'Your streaming services on top, then what is popular, new and highly rated, and a folder for every mood at the bottom.',
+    titles: () => [
+      ...['popular-movies', 'popular-series', 'new-movies', 'new-series'],
+      ...['rated-movies', 'rated-series'],
+    ],
     rows: (region) => [
       { title: 'Streaming', folders: streaming(region) },
-      { title: 'Discover', folders: themes('popular', 'new', 'top') },
       {
         title: 'What are you in the mood for?',
         folders: themes(
@@ -106,24 +121,21 @@ export const LAYOUTS: Layout[] = [
     id: 'services',
     name: 'Just the services',
     description:
-      'One row with the streaming services of your country, and nothing else.',
+      'The streaming services of your country, and what is popular on the biggest ones.',
+    titles: (region) => onServices(region, 4),
     rows: (region) => [{ title: 'Streaming', folders: streaming(region) }],
   },
   {
     id: 'films',
     name: 'Film lover',
     description:
-      'Films only: well-known studios, the best of each decade, and genres.',
-    rows: () => [
-      { title: 'Films', folders: only(themes('popular', 'new', 'top'), films) },
-      {
-        title: 'Studios',
-        folders: themes('a24', 'ghibli', 'pixar', 'marvel', 'blumhouse'),
-      },
-      {
-        title: 'By decade',
-        folders: only(themes('2000s', '90s', '80s', '70s', 'classics'), films),
-      },
+      'Films only: new and popular ones, a few genres, and below them the best of each decade and well-known studios.',
+    titles: () => [
+      ...['popular-movies', 'new-movies', 'rated-movies', 'thriller-movies'],
+      ...['scifi-movies', 'comedy-movies', '1990s-movies'],
+    ],
+    rows: (region) => [
+      { title: 'Streaming', folders: only(streaming(region), films) },
       {
         title: 'Genres',
         folders: only(
@@ -134,18 +146,26 @@ export const LAYOUTS: Layout[] = [
           films
         ),
       },
+      {
+        title: 'By decade',
+        folders: only(themes('2000s', '90s', '80s', '70s', 'classics'), films),
+      },
+      {
+        title: 'Studios',
+        folders: themes('a24', 'ghibli', 'pixar', 'marvel', 'blumhouse'),
+      },
     ],
   },
   {
     id: 'series',
     name: 'One more episode',
     description:
-      'Series only: what just started, what everyone watches, and each service’s own.',
+      'Series only: each service’s own, what everyone watches, what just started, and genres.',
+    titles: () => [
+      ...['popular-series', 'new-series', 'rated-series', 'crime-series'],
+      ...['comedy-series', 'drama-series', 'scifi-series'],
+    ],
     rows: (region) => [
-      {
-        title: 'Series',
-        folders: only(themes('popular', 'new', 'top'), series),
-      },
       { title: 'Streaming', folders: only(streaming(region), series) },
       {
         title: 'Genres',
@@ -163,8 +183,13 @@ export const LAYOUTS: Layout[] = [
     id: 'rated',
     name: 'Worth your time',
     description: 'Only titles with high ratings, by genre and by decade.',
-    rows: () => [
-      { title: 'Highest rated', folders: themes('top') },
+    titles: () => [
+      ...['rated-movies', 'rated-series', 'rated-drama-movies'],
+      ...['rated-crime-series', 'rated-comedy-movies', 'rated-scifi-movies'],
+      'rated-documentary-series',
+    ],
+    rows: (region) => [
+      { title: 'Streaming', folders: only(streaming(region), best) },
       {
         title: 'By genre',
         folders: only(
@@ -186,8 +211,12 @@ export const LAYOUTS: Layout[] = [
     name: 'Friday night',
     description:
       'Easy picks for the evening: popular films, action, laughs and scares.',
-    rows: () => [
-      { title: 'Tonight', folders: themes('popular', 'new') },
+    titles: () => [
+      ...['popular-movies', 'comedy-movies', 'action-movies'],
+      ...['thriller-movies', 'horror-movies', 'romance-movies'],
+    ],
+    rows: (region) => [
+      { title: 'Streaming', folders: streaming(region) },
       {
         title: 'Pick a mood',
         folders: themes(
@@ -204,14 +233,18 @@ export const LAYOUTS: Layout[] = [
     id: 'anime',
     name: 'Anime and K-drama',
     description: 'Japanese animation, Korean series and films, and Ghibli.',
+    titles: () => [
+      ...['anime-trending', 'anime-season', 'anime-popular', 'anime-rated'],
+      ...['anime-movies', 'viki-series'],
+    ],
     rows: () => [
-      {
-        title: 'From Japan and Korea',
-        folders: themes('anime', 'kdrama', 'ghibli', 'korean-film'),
-      },
       {
         title: 'Streaming',
         folders: services('crunchyroll', 'viki', 'netflix'),
+      },
+      {
+        title: 'From Japan and Korea',
+        folders: themes('anime', 'kdrama', 'ghibli', 'korean-film'),
       },
     ],
   },
@@ -220,7 +253,15 @@ export const LAYOUTS: Layout[] = [
     name: 'Kids’ corner',
     description:
       'Family films, cartoons and animation studios. Nice for a child’s own profile.',
+    titles: () => [
+      ...['family-movies', 'netflix-kids-series', 'netflix-kids-movies'],
+      'rated-family-movies',
+    ],
     rows: () => [
+      {
+        title: 'Streaming',
+        folders: only(services('disney', 'netflix', 'prime'), forChildren),
+      },
       {
         title: 'For the kids',
         folders: themes('kids', 'family'),
@@ -232,16 +273,14 @@ export const LAYOUTS: Layout[] = [
           'ghibli'
         ),
       },
-      {
-        title: 'Streaming',
-        folders: only(services('disney', 'netflix', 'prime'), forChildren),
-      },
     ],
   },
   {
     id: 'classics',
     name: 'Golden oldies',
     description: 'From before 2000: decade by decade, and the best per genre.',
+    titles: () =>
+      ['1990', '1980', '1970', '1960', '1950'].map((year) => `${year}s-movies`),
     rows: () => [
       {
         title: 'By decade',

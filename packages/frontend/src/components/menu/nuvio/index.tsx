@@ -7,7 +7,9 @@ import { FiChevronDown, FiChevronUp, FiPlus } from 'react-icons/fi';
 import { LuLayoutTemplate, LuPlay } from 'react-icons/lu';
 import { toast } from 'sonner';
 import { useMenu } from '@/context/menu';
+import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
+import { MAX_COLLECTIONS, withLayout } from '@/lib/guided-setup';
 import { useAddonsSections } from '../addons';
 import { SettingsCard } from '../../shared/settings-card';
 import {
@@ -19,11 +21,9 @@ import {
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
 import { CollectionEditor } from './collection-editor';
 import { LayoutPicker } from './layout-picker';
-import { layoutCollections, newId, ownRegion, type Layout } from './layouts';
+import { newId, ownRegion, type Layout } from './layouts';
 import { LayoutImport, LocalAddressAlert } from './nuvio-link';
 import { NuvioPreview } from './preview';
-
-const MAX_COLLECTIONS = 50;
 
 function RowHead({
   name,
@@ -69,6 +69,7 @@ function RowHead({
 
 export function HomeLayout() {
   const { setPage } = useMenu();
+  const { status } = useStatus();
   const { userData, setUserData } = useUserData();
   // Keeps the catalog list current, as the Catalogs page does.
   useAddonsSections({ catalogsShown: true });
@@ -101,15 +102,23 @@ export function HomeLayout() {
   const [region, setRegion] = React.useState(
     () => collections.find((c) => c.region)?.region ?? ownRegion()
   );
-  const apply = (layout: Layout, keep: NuvioCollection[]) => {
-    const before = collections;
-    write(
-      [...keep, ...layoutCollections(layout, region)].slice(0, MAX_COLLECTIONS)
+  const apply = (layout: Layout, keep: boolean) => {
+    if (!status) return;
+    const { nuvioCollections, presets, catalogModifications } = userData;
+    setUserData((prev) =>
+      withLayout(prev, layout, region, status.settings, keep)
     );
     setOpenId(null);
     setPicking(false);
     toast.success(`${layout.name} is on your home screen`, {
-      action: { label: 'Undo', onClick: () => write(before) },
+      action: {
+        label: 'Undo',
+        onClick: () =>
+          setUserData((prev) => ({
+            ...prev,
+            ...{ nuvioCollections, presets, catalogModifications },
+          })),
+      },
     });
   };
 
@@ -200,7 +209,7 @@ export function HomeLayout() {
           open={picking}
           onOpenChange={setPicking}
           title="Ready-made layouts"
-          description="A home screen to start from. You can change everything afterwards."
+          description="Collections, and rows of titles between them. You can change everything afterwards, here and on the Catalogs page."
           contentClass="max-w-2xl"
           footer={
             <>
@@ -209,7 +218,7 @@ export function HomeLayout() {
                 <Button
                   intent="gray-outline"
                   disabled={!picked}
-                  onClick={() => picked && apply(picked, [])}
+                  onClick={() => picked && apply(picked, false)}
                 >
                   Replace mine
                 </Button>
@@ -217,7 +226,7 @@ export function HomeLayout() {
               <Button
                 intent="primary"
                 disabled={!picked}
-                onClick={() => picked && apply(picked, collections)}
+                onClick={() => picked && apply(picked, collections.length > 0)}
               >
                 {collections.length ? 'Add below mine' : 'Use this layout'}
               </Button>

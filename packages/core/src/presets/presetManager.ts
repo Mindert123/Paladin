@@ -21,6 +21,7 @@ import { OrionPreset } from './orion.js';
 import { StreamFusionPreset } from './streamfusion.js';
 import { AnimeKitsuPreset } from './animeKitsu.js';
 import { CinemetaPreset } from './cinemeta.js';
+import { HomeRowsPreset } from './homeRows.js';
 import { NuvioStreamsPreset } from './nuviostreams.js';
 import { RpdbCatalogsPreset } from './rpdbCatalogs.js';
 import { TmdbCollectionsPreset } from './tmdbCollections.js';
@@ -155,6 +156,7 @@ let PRESET_LIST: string[] = [
   'argentina-tv',
   'debridio-tv',
   'debridio-watchtower',
+  'home-rows',
   'cinemeta',
   'tmdb-addon',
   'debridio-tmdb',
@@ -261,6 +263,8 @@ export class PresetManager {
         return PenguPlayPreset;
       case 'anime-kitsu':
         return AnimeKitsuPreset;
+      case 'home-rows':
+        return HomeRowsPreset;
       case 'cinemeta':
         return CinemetaPreset;
       case 'nuvio-streams':

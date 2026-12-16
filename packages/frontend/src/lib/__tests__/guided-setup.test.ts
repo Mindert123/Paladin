@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StatusResponse, UserData } from '@aiostreams/core';
 import { SERVICE_DETAILS } from '../../../../core/src/utils/constants';
+import { homeRow } from '../../../../core/src/utils/home-rows';
 import { NUVIO_REGIONS } from '../../../../core/src/utils/nuvio-services';
 import {
   LAYOUTS,
@@ -12,6 +13,7 @@ import {
   applyAnswers,
   indexerOption,
   waysWithoutAccount,
+  withLayout,
   type Answers,
 } from '../guided-setup';
 import { AI_SERVICES, aiMissing } from '../ai-services';
@@ -33,6 +35,7 @@ const settings = {
   services: SERVICE_DETAILS,
   presets: [
     preset('torrentio', ['realdebrid', 'torbox'], ['p2p', 'debrid']),
+    preset('home-rows', [], []),
     preset('comet', ['realdebrid', 'torbox'], ['p2p', 'debrid'], [p2p]),
     preset('knaben', ['realdebrid', 'qbittorrent'], ['debrid']),
     preset('easynews-search', ['easynews', 'nzbdav'], ['usenet']),
@@ -259,7 +262,7 @@ describe('guided setup', () => {
       false
     );
     expect(changed).toMatchObject({ posterService: 'rpdb', rpdbApiKey: 'abc' });
-    expect(changed.nuvioCollections?.[0].title).toBe('Films');
+    expect(changed.nuvioCollections?.[0].title).toBe('Streaming');
 
     const stremio = applyAnswers(
       own,
@@ -272,6 +275,54 @@ describe('guided setup', () => {
 });
 
 describe('ready-made layouts', () => {
+  it('puts its rows first, and no list of debrid files', () => {
+    const before = {
+      ...empty,
+      presets: [
+        { type: 'torrentio', instanceId: '00a', enabled: true, options: {} },
+        own,
+      ],
+      catalogModifications: [
+        { id: '00axxxx.torrentio-torbox-torrents', type: 'other' },
+        { id: '001xxxx.mine', type: 'movie' },
+      ],
+      nuvioCollections: [{ id: 'mine', title: 'Mine', folders: [] }],
+    } as unknown as UserData;
+    const pick = (id: string) => LAYOUTS.find((l) => l.id === id)!;
+    const films = withLayout(before, pick('films'), 'NL', settings);
+    const ids = (data: UserData) =>
+      data.catalogModifications!.map((m) => m.id.split('.')[1]);
+    expect(ids(films)).toEqual([...pick('films').titles('NL'), 'mine']);
+    expect(films.presets[0].options.resources).toEqual(['stream']);
+    expect(types(films)).toEqual(['torrentio', 'custom', 'home-rows']);
+
+    const next = withLayout(films, pick('series'), 'NL', settings);
+    expect(ids(next)).toEqual([...pick('series').titles('NL'), 'mine']);
+    expect(types(next)).toEqual(types(films));
+
+    const both = withLayout(films, pick('kids'), 'NL', settings, true);
+    expect(ids(both)).toEqual([
+      'mine',
+      ...pick('films').titles('NL'),
+      ...pick('kids').titles('NL'),
+    ]);
+    expect(both.nuvioCollections!.length).toBeGreaterThan(
+      films.nuvioCollections!.length
+    );
+  });
+
+  it('only asks for rows there are', () => {
+    for (const layout of LAYOUTS)
+      for (const region of NUVIO_REGIONS) {
+        const rows = layout.titles(region);
+        expect(rows.length, layout.name).toBeGreaterThan(3);
+        expect(
+          rows.filter((id) => !homeRow(id)),
+          layout.name
+        ).toEqual([]);
+      }
+  });
+
   it('can all be saved, in every country', () => {
     for (const layout of LAYOUTS)
       for (const region of NUVIO_REGIONS)

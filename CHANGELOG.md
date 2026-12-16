@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0 (2026-12-16)
+
+- **Addon manager**: a page with the addons of every profile on your Nuvio accounts. Add, turn off, rename, reorder,
+  replace or remove them, on one profile or on several at once, copy a whole list, or choose which of your setups a
+  profile uses. The list is kept as it was before each change, so you can undo it.
+- **Ready-made home layouts** come with rows of titles that fit them, with your streaming services on top. The rows need
+  no key or other addon. "Discover" is gone.
+- **Films you can't watch yet** are left out of your catalogs. New films are looked up, so one that is in cinemas but also
+  out at home stays. Turn it off on the Catalogs page.
+- **Trailers** are left out of the streams of a film. Turn it off under Filters, Miscellaneous.
+- Torrentio no longer puts a TorBox row on the home screen of new setups.
+- Subtitles: says when no language is chosen, and which setting of Nuvio hides translations.
+- The TV preview of your home screen fills the window.
+
 ## 1.3.1 (2026-12-16)
 
 - **Gemini**: choose from the Flash and Flash-Lite models in a list, with 3.5 Flash-Lite to start with. The larger ones

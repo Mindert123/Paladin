@@ -43,6 +43,7 @@ export * from './user-scope.js';
 export * from './profiles.js';
 export * from './nuvio.js';
 export * from './nuvio-services.js';
+export * from './home-rows.js';
 export * from './nuvio-badges.js';
 export * from './xml.js';
 export { config as appConfig } from '../config/index.js';
