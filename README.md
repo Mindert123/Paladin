@@ -7,7 +7,8 @@
 Paladin brings your Stremio addons, debrid services and Usenet together into one list, filtered, sorted and
 formatted your way. It is made with Nuvio and Stremio in mind:
 
-- **Home Layout** builds the collections and covers of Nuvio's home screen, with a preview.
+- **Home Layout** builds the collections and covers of Nuvio's home screen, with a preview. It has rows with
+  the Top 10 of each streaming service, and covers that Paladin draws itself.
 - **Addon manager** shows the addons of all your Nuvio profiles, and changes them on one or several at once.
 - **Badges** makes badge packs, such as 4K, Remux and Atmos, for the streams in Nuvio.
 - **Nuvio** and **Stremio**, under Install, put it in your app.

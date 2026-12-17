@@ -12,6 +12,7 @@ export interface PreviewMeta {
   id: string;
   name?: string;
   poster?: string;
+  posterShape?: string;
   background?: string;
   logo?: string;
   description?: string;

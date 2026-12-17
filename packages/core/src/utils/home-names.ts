@@ -40,6 +40,8 @@ const NAMES: Record<string, string> = {
   'Popular': 'Populair|Beliebt|Populaires|Populares|Popolari|Populares|Popularne|Populärt|Populært|Populært',
   'New': 'Nieuw|Neu|Nouveautés|Novedades|Novità|Novidades|Nowości|Nytt|Nyt|Nytt',
   'Highly rated': 'Hoog gewaardeerd|Top bewertet|Très bien notés|Muy bien valoradas|Molto apprezzati|Bem avaliados|Wysoko oceniane|Höga betyg|Højt vurderet|Høyt vurdert',
+  'Top 10 today': 'Top 10 van vandaag|Top 10 heute|Top 10 du jour|Top 10 de hoy|Top 10 di oggi|Top 10 de hoje|Top 10 na dziś|Topp 10 i dag|Top 10 i dag|Topp 10 i dag',
+  'Top 10 on {}': 'Top 10 op {}|Top 10 auf {}|Top 10 sur {}|Top 10 en {}|Top 10 su {}|Top 10: {}|Top 10 na {}|Topp 10 på {}|Top 10 på {}|Topp 10 på {}',
   'Popular on {}': 'Populair op {}|Beliebt auf {}|Populaires sur {}|Popular en {}|Popolari su {}|Em alta: {}|Popularne na {}|Populärt på {}|Populært på {}|Populært på {}',
   'For kids on Netflix': 'Voor kinderen op Netflix|Für Kinder auf Netflix|Pour les enfants sur Netflix|Para niños en Netflix|Per bambini su Netflix|Netflix para crianças|Dla dzieci na Netflix|För barn på Netflix|For børn på Netflix|For barn på Netflix',
   'Favourites from the {year}s': 'Favorieten uit de jaren {y}|Lieblingsfilme der {year}er|Les favoris des années {y}|Favoritas de los años {y}|I preferiti degli anni {y}|Favoritos dos anos {y}|Ulubione z lat {y}.|Favoriter från {year}-talet|Favoritter fra {year}’erne|Favoritter fra {year}-tallet',
@@ -193,8 +195,8 @@ export function homeName(english: string, language = 'en'): string {
         .replace('{y}', year > 1900 && year < 2000 ? years.slice(2) : years);
   }
 
-  const on = /^Popular on (.+)$/.exec(english);
-  if (on) return known('Popular on {}')!.replace('{}', on[1]);
+  const on = /^(Popular|Top 10) on (.+)$/.exec(english);
+  if (on) return known(`${on[1]} on {}`)!.replace('{}', on[2]);
 
   for (const [pattern, parts] of PATTERNS) {
     const match = pattern.exec(english);

@@ -18,6 +18,7 @@ export const hasPosterService = (userData: PosterFields): boolean =>
     aioratings: userData.aioratingsApiKey,
     openposterdb: userData.openposterdbApiKey,
     custom: userData.customPosterUrl,
+    paladin: true,
     none: undefined,
   }[userData.posterService ?? 'rpdb'];
 

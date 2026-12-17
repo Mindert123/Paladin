@@ -1539,7 +1539,7 @@ const METADATA_FIELDS: (keyof UserData)[] = [
   'tmdbApiKey', 'tmdbAccessToken', 'tvdbApiKey', 'pmdbApiKey',
   'rpdbApiKey', 'topPosterApiKey', 'aioratingsApiKey', 'aioratingsProfileId',
   'openposterdbApiKey', 'openposterdbUrl', 'openposterdbParameters', 'customPosterUrl', 'posterService',
-  'usePosterRedirectApi', 'usePosterServiceForMeta',
+  'usePosterRedirectApi', 'usePosterServiceForMeta', 'covers',
 ];
 
 // prettier-ignore

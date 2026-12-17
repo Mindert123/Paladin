@@ -77,38 +77,45 @@ export async function listedTitles(
   );
 }
 
+const CONTENT = `content(country: $country, language: "en") {
+  title originalReleaseYear originalReleaseDate shortDescription posterUrl
+  backdrops { backdropUrl } genres { translation(language: "en") }
+  externalIds { imdbId } scoring { imdbScore }
+}`;
+const CHART = `query ($country: Country!, $filter: StreamingChartsFilter) {
+  streamingCharts(country: $country, first: 20, filter: $filter) {
+    edges { node { ${CONTENT} } }
+  }
+}`;
 const PACKAGES = `query ($country: Country!) {
   packages(country: $country, platform: WEB) { packageId shortName }
 }`;
 const TITLES = `query ($country: Country!, $after: String, $filter: TitleFilter, $sort: PopularTitlesSorting!) {
   popularTitles(country: $country, first: 100, after: $after, filter: $filter, sortBy: $sort) {
     pageInfo { endCursor hasNextPage }
-    edges { node { content(country: $country, language: "en") {
-      title originalReleaseYear originalReleaseDate shortDescription posterUrl
-      backdrops { backdropUrl } genres { translation(language: "en") }
-      externalIds { imdbId } scoring { imdbScore }
-    } } }
+    edges { node { ${CONTENT} } }
   }
 }`;
 
+interface Edge {
+  node: {
+    content: {
+      title: string;
+      originalReleaseYear?: number | null;
+      originalReleaseDate?: string | null;
+      shortDescription?: string | null;
+      posterUrl?: string | null;
+      backdrops?: { backdropUrl: string }[] | null;
+      genres?: { translation: string }[] | null;
+      externalIds?: { imdbId?: string | null } | null;
+      scoring?: { imdbScore?: number | null } | null;
+    };
+  };
+}
 interface Found {
   popularTitles: {
     pageInfo: { endCursor: string; hasNextPage: boolean };
-    edges: {
-      node: {
-        content: {
-          title: string;
-          originalReleaseYear?: number | null;
-          originalReleaseDate?: string | null;
-          shortDescription?: string | null;
-          posterUrl?: string | null;
-          backdrops?: { backdropUrl: string }[] | null;
-          genres?: { translation: string }[] | null;
-          externalIds?: { imdbId?: string | null } | null;
-          scoring?: { imdbScore?: number | null } | null;
-        };
-      };
-    }[];
+    edges: Edge[];
   };
 }
 
@@ -134,6 +141,53 @@ const image = (path: string | undefined | null, size: string) =>
   path
     ? `https://images.justwatch.com${path.replace('{profile}', size).replace('{format}', 'jpg')}`
     : undefined;
+
+function titleOf({ node: { content } }: Edge, type: Type): Title[] {
+  const id = content.externalIds?.imdbId;
+  if (!id) return [];
+  const date = content.originalReleaseDate;
+  return [
+    {
+      ...{ id, type, name: content.title },
+      poster: image(content.posterUrl, 's592'),
+      background: image(content.backdrops?.[0]?.backdropUrl, 's1920'),
+      description: content.shortDescription ?? undefined,
+      releaseInfo: content.originalReleaseYear?.toString(),
+      released: date ? `${date}T00:00:00.000Z` : undefined,
+      imdbRating: content.scoring?.imdbScore?.toFixed(1),
+      genres: content.genres?.map((g) => g.translation),
+    },
+  ];
+}
+
+/**
+ * What is watched most today, of one service or of all of them, in order. More
+ * than ten, as someone can have some of them hidden.
+ */
+export async function topTitles(
+  { service: id, region }: { service?: string; region: string },
+  type: Type
+): Promise<Title[]> {
+  const service = nuvioService(id);
+  const { streamingCharts } = await justWatch<{
+    streamingCharts: { edges: Edge[] };
+  }>(CHART, {
+    country: region,
+    filter: {
+      objectType: type === 'movie' ? 'MOVIE' : 'SHOW',
+      category: 'DAILY_POPULARITY_SAME_CONTENT_TYPE',
+      packages: service && (await packagesOf(service.providers, region)),
+    },
+  });
+  const top = streamingCharts.edges.flatMap((edge) => titleOf(edge, type));
+  if (top.length >= 10 || !service) return top;
+  // Few of what is on a small service is in the chart of its country.
+  const popular = await filteredTitles(
+    { sort: 'popular', service: id, region },
+    type
+  );
+  return [...top, ...popular].slice(0, 20);
+}
 
 const SORTS = { popular: 'POPULAR', new: 'RELEASE_YEAR', top: 'IMDB_SCORE' };
 
@@ -176,22 +230,7 @@ export async function filteredTitles(
       ...{ country, after, filter },
       sort: SORTS[sort],
     });
-    for (const { node } of found.edges) {
-      const { content } = node;
-      const id = content.externalIds?.imdbId;
-      if (!id) continue;
-      const date = content.originalReleaseDate;
-      titles.push({
-        ...{ id, type, name: content.title },
-        poster: image(content.posterUrl, 's592'),
-        background: image(content.backdrops?.[0]?.backdropUrl, 's1920'),
-        description: content.shortDescription ?? undefined,
-        releaseInfo: content.originalReleaseYear?.toString(),
-        released: date ? `${date}T00:00:00.000Z` : undefined,
-        imdbRating: content.scoring?.imdbScore?.toFixed(1),
-        genres: content.genres?.map((g) => g.translation),
-      });
-    }
+    titles.push(...found.edges.flatMap((edge) => titleOf(edge, type)));
     if (!found.pageInfo.hasNextPage) break;
     after = found.pageInfo.endCursor;
   }

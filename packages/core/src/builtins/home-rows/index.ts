@@ -7,11 +7,12 @@ import {
   ExtrasParser,
   homeRow,
   isOwnRow,
+  isTop10,
   makeRequest,
   type HomeRow,
 } from '../../utils/index.js';
 import { inEnglish } from './anime.js';
-import { filteredTitles, listedTitles } from './own-titles.js';
+import { filteredTitles, listedTitles, topTitles } from './own-titles.js';
 import { THEMED_TITLES } from './themed-titles.js';
 import { withLoveTitles } from './with-love.js';
 
@@ -146,6 +147,8 @@ async function fetchTitles({ id, type, source }: HomeRow): Promise<Title[]> {
       return listedTitles(source.list, type, (id) => title(type, id));
     case 'withlove':
       return withLoveTitles(type, (id) => title(type, id));
+    case 'top10':
+      return topTitles(source, type);
     case 'filters':
       return filteredTitles(source, type);
     case 'anime': {
@@ -225,7 +228,8 @@ export const HomeRows = {
     resources: ['catalog'],
     catalogs: rowsOf(ids).map(({ id, name, type }) => ({
       ...{ id, name, type },
-      extra: [{ name: 'skip' }],
+      // There is no second page of a Top 10.
+      extra: isTop10(id) ? [] : [{ name: 'skip' }],
     })),
   }),
 

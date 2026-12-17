@@ -1,6 +1,8 @@
 import {
   createLogger,
   getTimeTakenSincePoint,
+  homeRow,
+  isTop10,
   ExtrasParser,
   firstGenre,
   getSimpleTextHash,
@@ -8,6 +10,7 @@ import {
   userScopeKey,
 } from '../utils/index.js';
 import { Wrapper } from './wrapper.js';
+import { withCover } from '../covers/index.js';
 import { createPosterService } from '../poster/index.js';
 import { getAddonName } from '../utils/general.js';
 import { shuffled } from '../utils/shuffle.js';
@@ -261,11 +264,17 @@ export async function applyPosterModifications<T extends MetaPreview>(
   >,
   items: T[],
   type: string,
-  applyPosterService: boolean = true
+  applyPosterService: boolean = true,
+  /** For the page of a title, where a wide poster has no place. */
+  single: boolean = false
 ): Promise<T[]> {
   const posterApi = applyPosterService
     ? createPosterService(ctx.userData)
     : null;
+  if (applyPosterService && ctx.userData.posterService === 'paladin') {
+    const shape = single ? 'tall' : ctx.userData.covers?.rows;
+    items = items.map((item) => withCover(ctx.userData, item, type, { shape }));
+  }
 
   return Promise.all(
     items.map(async (original) => {
@@ -356,6 +365,19 @@ export async function applyCatalogModifications(
   // Before the posters, as a poster service goes over those of a language.
   catalog = await inHomeLanguage(ctx.userData, catalog);
   catalog = await withOriginalTitles(ctx.userData, catalog);
+
+  const topCovers = ctx.userData.covers?.top10 ?? 'wide';
+  if (isTop10(catalogId) && !isSearch) {
+    catalog = catalog.slice(0, 10);
+    const source = homeRow(catalogId.slice(catalogId.indexOf('.') + 1))?.source;
+    const service = source?.from === 'top10' ? source.service : undefined;
+    if (topCovers !== 'off')
+      return catalog.map((item, i) =>
+        withCover(ctx.userData, item, type, {
+          ...{ rank: i + 1, shape: topCovers, service },
+        })
+      );
+  }
 
   const applyPosterService = modification?.usePosterService === true;
   catalog = await applyPosterModifications(

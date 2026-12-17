@@ -233,6 +233,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   openposterdbParameters: { label: 'OpenPosterDB Custom Parameters', group: 'metadata', type: 'scalar', page: 'home-layout', sectionId: 'posterService' },
   customPosterUrl: { label: 'Custom Poster URL', group: 'metadata', type: 'scalar', page: 'home-layout', sectionId: 'posterService' },
   posterService: { label: 'Poster Service', group: 'metadata', type: 'scalar', page: 'home-layout' },
+  covers: { label: 'Covers', group: 'metadata', type: 'scalar', page: 'home-layout', sectionId: 'covers', keywords: ['posters', 'top 10', 'artwork'] },
   usePosterRedirectApi: { label: 'Use Poster Redirect API', group: 'metadata', type: 'scalar', page: 'home-layout', sectionId: 'posterService' },
   usePosterServiceForMeta: { label: 'Use Poster Service for Meta', group: 'metadata', type: 'scalar', page: 'home-layout', sectionId: 'posterService' },
 

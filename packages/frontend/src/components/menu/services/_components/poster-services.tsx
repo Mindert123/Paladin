@@ -37,6 +37,7 @@ export function PosterServices() {
         label="Poster Service"
         options={[
           { label: 'None', value: 'none' },
+          { label: 'Paladin (no key needed)', value: 'paladin' },
           { label: 'RPDB', value: 'rpdb' },
           { label: 'TOP Posters', value: 'top-poster' },
           { label: 'AIOratings', value: 'aioratings' },
@@ -53,11 +54,20 @@ export function PosterServices() {
               | 'aioratings'
               | 'openposterdb'
               | 'custom'
+              | 'paladin'
               | 'none',
           }));
         }}
         defaultValue="rpdb"
       />
+
+      {userData.posterService === 'paladin' && (
+        <p className="text-sm text-[--muted]">
+          Draws the covers itself, in the style you choose at Covers.
+          {!hasTmdb &&
+            ' With a TMDB key on the Services page they are better: from posters without a name on them, and with logos in your language.'}
+        </p>
+      )}
 
       {(!userData.posterService || userData.posterService === 'rpdb') && (
         <KeyField
@@ -307,7 +317,7 @@ export function PosterServices() {
       <Switch
         label="Use Poster Redirect API"
         side="right"
-        disabled={!has}
+        disabled={!has || userData.posterService === 'paladin'}
         help={
           <span>
             If enabled, poster URLs will first contact Paladin and then be

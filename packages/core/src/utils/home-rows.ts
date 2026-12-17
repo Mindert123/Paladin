@@ -1,4 +1,8 @@
-import { nuvioService } from './nuvio-services.js';
+import {
+  NUVIO_SERVICES,
+  nuvioService,
+  nuvioServiceRegion,
+} from './nuvio-services.js';
 
 /** A row of titles Paladin can put on a home screen, without any key. */
 export interface HomeRow {
@@ -15,6 +19,8 @@ export interface HomeRow {
     | { from: 'lately'; about: RegExp }
     /** A streaming service, or anime, by the code its own source uses. */
     | { from: 'service' | 'anime'; code: string }
+    /** The ten most watched today, of a service or of all of them together. */
+    | { from: 'top10'; service?: string; region: string }
     /** What is on WithLove, by its own sitemap. */
     | { from: 'withlove' }
     /** A public list on MDBList, as `user/name`. */
@@ -188,6 +194,49 @@ export const HOME_ROWS: HomeRow[] = [
   },
 ];
 
+/** Only part of another service there, so JustWatch has no chart of it. */
+const NO_CHART = new Set(['mgm']);
+const TOP10 = /^top10-([a-z]{2})-([a-z0-9]+)-(movies|series)$/;
+
+/** A Top 10 by its id. There is one for every country, so they aren't listed. */
+function top10Row(id: string): HomeRow | undefined {
+  const [, region, code, noun] = TOP10.exec(id) ?? [];
+  const service = nuvioService(code);
+  if (!region || service?.listed || !(service || code === 'all'))
+    return undefined;
+  return {
+    id,
+    name: service ? `Top 10 on ${service.name}` : 'Top 10 today',
+    type: noun === 'movies' ? 'movie' : 'series',
+    source: {
+      from: 'top10',
+      service: service?.id,
+      region: region.toUpperCase(),
+    },
+  };
+}
+
+/** Whether a catalog, or a row, is a Top 10. */
+export const isTop10 = (id: string) =>
+  TOP10.test(id.slice(id.indexOf('.') + 1));
+
+/** Every Top 10 of a country: of all services together, and of each one there. */
+export const top10Rows = (region: string): HomeRow[] =>
+  [
+    'all',
+    ...NUVIO_SERVICES.filter(
+      (s) =>
+        !s.listed &&
+        !NO_CHART.has(s.id) &&
+        nuvioServiceRegion(s, region) === region
+    ).map((s) => s.id),
+  ].flatMap((code) =>
+    TYPES.flatMap(
+      (type) =>
+        top10Row(`top10-${region.toLowerCase()}-${code}-${NOUN[type]}`) ?? []
+    )
+  );
+
 /** The genres to choose from for a catalog of one's own, by JustWatch's code. */
 // prettier-ignore
 export const OWN_GENRES: Record<string, string> = {
@@ -266,7 +315,8 @@ export const isOwnRow = (id: string) => /(^|\.)own-/.test(id);
 
 const BY_ID = new Map(HOME_ROWS.map((row) => [row.id, row]));
 /** A row by its id, or one that someone made by its whole entry. */
-export const homeRow = (id: string) => BY_ID.get(id) ?? ownRow(id);
+export const homeRow = (id: string) =>
+  BY_ID.get(id) ?? top10Row(id) ?? ownRow(id);
 
 /** The addon that has these rows. */
 export const HOME_ROWS_PRESET = 'home-rows';

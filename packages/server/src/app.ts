@@ -46,6 +46,7 @@ import sabnzbdRouter from './routes/api/sabnzbd.js';
 import qbittorrentRouter from './routes/api/qbittorrent.js';
 import publicBlocklistRouter from './routes/blocklist.js';
 import webdavRouter from './routes/webdav.js';
+import coversRouter from './routes/covers.js';
 import { createJellyfinRouter } from './routes/jellyfin/index.js';
 import { createNabRouter } from './routes/api/nab.js';
 import {
@@ -282,6 +283,8 @@ app.use(
 // Root-level static files (not content-hashed). Short cache; kept behind the
 // static rate limiter. The logo honours the alternate-design branding flag.
 app.get('/nuvio/badge.svg', staticRateLimiter, nuvioBadge);
+app.use('/covers/example.jpg', staticRateLimiter);
+app.use('/covers', corsMiddleware, coversRouter);
 app.get('/logo.png', staticRateLimiter, (req, res, next) => {
   const filePath = path.resolve(
     frontendRoot,

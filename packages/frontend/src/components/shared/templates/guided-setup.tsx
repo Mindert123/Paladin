@@ -330,6 +330,16 @@ function Posters({
       >
         <Line>Nothing to set up.</Line>
       </Pick>
+      <Pick
+        group="guided-poster"
+        selected={poster.service === 'paladin'}
+        onSelect={() => onChange({ service: 'paladin', key: 'none needed' })}
+        title="Covers by Paladin"
+      >
+        <Line>
+          With the logo, genre, rating and year on them. No key needed.
+        </Line>
+      </Pick>
       {poster.service === 'custom' && (
         <Pick
           group="guided-poster"
@@ -645,7 +655,9 @@ export function GuidedSetup({
       POSTERS.find((p) => p.id === answers.poster.service)?.title ??
         (answers.poster.service === 'custom'
           ? 'Your own address'
-          : 'Normal posters'),
+          : answers.poster.service === 'paladin'
+            ? 'Covers by Paladin'
+            : 'Normal posters'),
     ],
     layout: [layout?.name ?? (hasLayout ? 'As it is now' : 'Not now')],
   };

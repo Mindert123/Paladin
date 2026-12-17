@@ -301,6 +301,14 @@ export interface TMDBEpisode {
   runtime?: number | null;
 }
 
+interface TMDBImage {
+  file_path: string;
+  iso_639_1?: string | null;
+}
+export type TMDBImages = Partial<
+  Record<'posters' | 'backdrops' | 'logos', TMDBImage[]>
+>;
+
 /** Everything for the page of a movie or show, named as TMDB does. */
 export interface TMDBDetails {
   title?: string;
@@ -321,7 +329,7 @@ export interface TMDBDetails {
       profile_path?: string | null;
     }[];
   };
-  images?: { logos?: { file_path: string; iso_639_1?: string | null }[] };
+  images?: TMDBImages;
   videos?: {
     results?: {
       key: string;
@@ -1089,6 +1097,17 @@ export class TMDBMetadata {
       ...found,
       episodes: seasons.flatMap((s) => read[s]?.episodes ?? []),
     };
+  }
+
+  /** Every poster, backdrop and logo in a language, in English and without words. */
+  public async getImages(
+    mediaType: 'movie' | 'tv',
+    tmdbId: number,
+    language: string
+  ): Promise<TMDBImages | undefined> {
+    return (await this.getJson(`/${mediaType}/${tmdbId}/images`, {
+      include_image_language: `${language.slice(0, 2)},en,null`,
+    })) as TMDBImages | undefined;
   }
 
   /** The IMDb id of a movie or show, for meta addons that only take those. */

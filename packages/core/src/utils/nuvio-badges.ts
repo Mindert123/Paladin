@@ -81,7 +81,7 @@ export const NUVIO_BADGE_ICONS: Record<Icon, { name: string; svg: string }> = {
 };
 
 /** A line of letters `caps` high, standing on `y`. */
-function line(
+export function line(
   text: string,
   font: 'slanted' | 'upright',
   caps: number,

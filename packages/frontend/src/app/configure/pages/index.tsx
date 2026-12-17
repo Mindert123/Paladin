@@ -22,6 +22,7 @@ import {
   ServiceWrapCard,
 } from '@/components/menu/services/_components/builtin-settings';
 import { MetadataServices } from '@/components/menu/services/_components/metadata-services';
+import { Covers } from '@/components/menu/nuvio/covers';
 import { PosterServices } from '@/components/menu/services/_components/poster-services';
 import { useAddonsSections } from '@/components/menu/addons';
 import { useFilterSections } from '@/components/menu/filters';
@@ -145,6 +146,7 @@ function HomeLayoutPage() {
       </Group>
       <Group title="Titles and posters">
         <CatalogTitles />
+        <Covers />
         <PosterServices />
       </Group>
       <Group title="Put it in Nuvio">

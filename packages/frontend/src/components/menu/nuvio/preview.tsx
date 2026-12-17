@@ -91,7 +91,7 @@ const HERO_HEIGHT = 0.55;
 
 /** Settings that change which titles or posters the saved configuration gives. */
 const SHOWS =
-  /^(presets|tmdb|catalogMod|mergedCat|excludeCinema|homeLang)|poster|rpdb|aioratings/i;
+  /^(presets|tmdb|catalogMod|mergedCat|excludeCinema|homeLang|covers)|poster|rpdb|aioratings/i;
 
 type HomeConfig = Parameters<typeof nuvioCatalogs>[0] &
   Parameters<typeof homeEntries>[0] &
@@ -304,7 +304,8 @@ function Poster({
   order?: number;
 }) {
   const { device, dp, focus } = React.useContext(DeviceContext);
-  const { poster, radius } = DEVICES[device];
+  const { poster, wide, radius } = DEVICES[device];
+  const landscape = meta?.posterShape === 'landscape';
   // Nuvio's TV home screen shows posters without their titles.
   const labels = fluid || device === 'mobile';
   const tile = React.useRef<HTMLDivElement>(null);
@@ -317,13 +318,19 @@ function Poster({
       data-tile
       tabIndex={-1}
       className="group shrink-0 outline-none"
-      style={{ width: fluid ? '100%' : dp(poster), order }}
+      style={{
+        width: fluid ? '100%' : dp(landscape ? wide : poster),
+        order,
+      }}
       onMouseMove={focusOnMove}
       onFocus={() => meta && focus(focusOf(meta))}
     >
       <div
         className="overflow-hidden bg-[#222222] group-focus:ring-2 group-focus:ring-white"
-        style={{ aspectRatio: 0.675, borderRadius: dp(radius) }}
+        style={{
+          aspectRatio: landscape ? 16 / 9 : 0.675,
+          borderRadius: dp(radius),
+        }}
       >
         {meta?.poster && (
           <img

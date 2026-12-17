@@ -95,6 +95,7 @@ export {
   testNabEndpoint,
   type NabNamespaceId,
 } from './builtins/index.js';
+export { coverType, exampleCover, readCover } from './covers/index.js';
 export { PresetManager } from './presets/index.js';
 export {
   buildPlayChain,

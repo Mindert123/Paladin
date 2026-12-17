@@ -20,6 +20,7 @@ import {
   HOME_ROWS,
   HOME_ROWS_PRESET,
   isOwnRow,
+  top10Rows,
   type HomeRow,
 } from '../../../../../core/src/utils/home-rows';
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
@@ -33,6 +34,7 @@ import {
   showOnHome,
 } from '../addons/_components/sortable-catalog-item';
 import { OwnCatalog } from './own-catalog';
+import { REGION_OPTIONS } from './service-picker';
 
 interface Choice {
   /** A row of `HOME_ROWS`, or else a catalog there is already. */
@@ -45,6 +47,7 @@ interface Choice {
 
 const GROUPS = {
   mine: 'From your addons',
+  top10: 'Top 10 of today',
   start: 'Popular and new',
   theme: 'Themes',
   genre: 'Genres',
@@ -64,7 +67,8 @@ const groupOf = ({ source }: HomeRow): Group => {
         : 'genre';
   if (source.from === 'new') return 'start';
   if (source.from === 'withlove') return 'service';
-  return source.from === 'decade' ||
+  return source.from === 'top10' ||
+    source.from === 'decade' ||
     source.from === 'service' ||
     source.from === 'anime'
     ? source.from
@@ -96,6 +100,8 @@ export function AddCatalogs({
     new Map()
   );
 
+  /** Whose Top 10s to choose from. */
+  const [country, setCountry] = React.useState(region);
   /** A catalog to make, about what was searched for. */
   const [making, setMaking] = React.useState<{ about?: string }>();
 
@@ -135,7 +141,7 @@ export function AddCatalogs({
         .map((c) => c.id.slice(c.id.indexOf('.') + 1))
     );
     if (offered)
-      for (const row of HOME_ROWS)
+      for (const row of [...top10Rows(country), ...HOME_ROWS])
         if (!rowsShown.has(row.id))
           groups.get(groupOf(row))!.push({
             row: row.id,
@@ -154,7 +160,7 @@ export function AddCatalogs({
       .get('service')!
       .sort((a, b) => Number(isHere(b)) - Number(isHere(a)));
     return groups;
-  }, [userData, status, region]);
+  }, [userData, status, region, country]);
 
   const query = search.trim().toLowerCase();
   const visible = [...groups]
@@ -286,6 +292,16 @@ export function AddCatalogs({
             >
               {GROUPS[group]}
             </h3>
+            {group === 'top10' && (
+              <div className="mb-3 max-w-xs">
+                <Select
+                  aria-label="Country of the Top 10"
+                  options={REGION_OPTIONS}
+                  value={country}
+                  onValueChange={(next) => next && setCountry(next)}
+                />
+              </div>
+            )}
             <ul className="flex flex-wrap gap-2">
               {choices.map((choice) => {
                 const on = picked.has(choice.key);

@@ -271,7 +271,7 @@ export const PICTURES: { id: Picture; title: string; description: string }[] = [
 
 /** Where each keeps its key, and where to get one. */
 export const POSTERS: {
-  id: Exclude<Poster, 'none' | 'custom'>;
+  id: Exclude<Poster, 'none' | 'custom' | 'paladin'>;
   field:
     | 'rpdbApiKey'
     | 'topPosterApiKey'
@@ -476,7 +476,9 @@ export function answersFrom(userData: UserData, settings: Settings): Answers {
   const posterKey =
     poster === 'custom'
       ? userData.customPosterUrl
-      : userData[POSTERS.find((p) => p.id === poster)?.field ?? 'rpdbApiKey'];
+      : poster === 'paladin'
+        ? 'none needed'
+        : userData[POSTERS.find((p) => p.id === poster)?.field ?? 'rpdbApiKey'];
   const rows = rowsIn(userData);
   const details = userData.presets.find((p) => p.type === DETAILS_PRESET);
   const animeFrom = details?.options.anime ?? 'off';

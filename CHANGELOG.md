@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.15.0 (2026-12-17)
+
+- **Top 10 rows** of what is watched most today: in your country or another, over everything or on one streaming
+  service, for films and series. They are in Add catalogs on your Home Layout page, and can go in folders too.
+- **Covers that Paladin draws itself**, with the place in the Top 10, the logo, the genre, the IMDb rating and the year
+  of a title. They are wide or tall, in eight styles: Glass, Band, Spine, Frame, Night, Clear, Film and Noir. Glass is
+  see-through and bends the picture behind it, and Frame has the colors of the streaming service.
+- **Paladin as your poster service** puts those covers on your other rows as well, without a key. With a TMDB key they
+  are better: from posters without a name on them, and with logos in your language.
+- The preview shows wide posters.
+
 ## 1.14.2 (2026-12-17)
 
 - **Every title Paladin shows can be opened**, also when detail pages were never turned on, as in a setup in English and

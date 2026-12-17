@@ -24,10 +24,12 @@ export const PARTS: {
   {
     id: 'posters',
     name: 'Posters',
-    description: 'The poster service with its key.',
+    description: 'The poster service with its key, and how covers look.',
     fields: fieldsWhere(
       ({ sectionId }, key) =>
-        key === 'posterService' || sectionId === 'posterService'
+        key === 'posterService' ||
+        sectionId === 'posterService' ||
+        sectionId === 'covers'
     ),
   },
   {

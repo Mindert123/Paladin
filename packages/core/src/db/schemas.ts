@@ -736,6 +736,21 @@ const NuvioBadgePack = z.object({
 });
 
 export type NuvioBadgeLook = z.infer<typeof NuvioBadgeLook>;
+
+/** How the covers look that Paladin draws itself. */
+export const CoverLook = z.object({
+  style: z
+    .enum(['glass', 'band', 'spine', 'frame', 'night', 'clear', 'film', 'noir'])
+    .optional(),
+  /** Covers with a number on them, for the rows with a Top 10. */
+  top10: z.enum(['wide', 'tall', 'off']).optional(),
+  /** The other rows, once Paladin is the poster service. */
+  rows: z.enum(['tall', 'wide']).optional(),
+  genre: z.boolean().optional(),
+  rating: z.boolean().optional(),
+  year: z.boolean().optional(),
+});
+export type CoverLook = z.infer<typeof CoverLook>;
 export type NuvioBadge = z.infer<typeof NuvioBadge>;
 export type NuvioBadgePack = z.infer<typeof NuvioBadgePack>;
 export type NuvioServiceSource = z.infer<typeof NuvioServiceSource>;
@@ -1186,9 +1201,11 @@ export const UserDataSchema = z.object({
       'aioratings',
       'openposterdb',
       'custom',
+      'paladin',
       'none',
     ])
     .optional(),
+  covers: CoverLook.optional(),
   usePosterRedirectApi: z.boolean().optional(),
   usePosterServiceForMeta: z.boolean().optional(),
   formatter: Formatter,

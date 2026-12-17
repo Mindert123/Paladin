@@ -1104,7 +1104,8 @@ export async function getMeta(
         await withOriginalTitles(ctx.userData, [fetched]),
         type,
         // Poster services know titles, not people.
-        !!ctx.userData.usePosterServiceForMeta && type !== 'person'
+        !!ctx.userData.usePosterServiceForMeta && type !== 'person',
+        true
       );
       if (meta.videos) {
         const context = await StreamContext.create(type, id, ctx.userData);
