@@ -37,6 +37,9 @@ services:
       - ./data:/app/data
 ```
 
+The branch `beta` becomes `ghcr.io/mindert123/paladin:beta`, with what is still being tried out. Run it next to the
+normal one, with its own address, port, data folder, `SECRET_KEY`, `ADDON_ID` and `ADDON_NAME`.
+
 Then open `/stremio/configure`. Every other setting is in [.env.sample](.env.sample).
 
 ## Run it from source

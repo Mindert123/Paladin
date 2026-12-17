@@ -2,7 +2,7 @@ name: Image
 
 on:
   push:
-    branches: [main]
+    branches: [main, beta]
     paths-ignore: ['**.md']
   workflow_dispatch:
 
@@ -10,9 +10,9 @@ permissions:
   contents: read
   packages: write
 
-# Only the newest push matters.
+# Only the newest push of a branch matters.
 concurrency:
-  group: image
+  group: image-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
@@ -21,9 +21,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # The version and commit the app shows. Not in the repository, as it changes with each build.
-      - run: node scripts/generateMetadata.cjs
       - id: version
         run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - if: github.ref_name != 'beta'
+        run: node scripts/generateMetadata.cjs
+      - if: github.ref_name == 'beta'
+        run: node scripts/generateMetadata.cjs --channel=dev --ref=v${{ steps.version.outputs.version }}-beta.${{ github.run_number }}
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
@@ -35,8 +38,9 @@ jobs:
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-            type=raw,value=latest
-            type=raw,value=${{ steps.version.outputs.version }}
+            type=raw,value=latest,enable=${{ github.ref_name == 'main' }}
+            type=raw,value=${{ steps.version.outputs.version }},enable=${{ github.ref_name == 'main' }}
+            type=raw,value=beta,enable=${{ github.ref_name == 'beta' }}
             type=sha
       - uses: docker/build-push-action@v7
         with:
