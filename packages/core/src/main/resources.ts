@@ -55,6 +55,7 @@ import {
   withQualifiedCollection,
 } from './catalog.js';
 import { withOriginalTitles } from './original-titles.js';
+import { ownDetailsFor } from './own-details.js';
 import {
   hmac,
   sampleConfigFeatures,
@@ -1063,6 +1064,14 @@ export async function getMeta(
   logger.debug({ type, id }, 'handling meta request');
 
   const candidates = getMetaCandidates(ctx, type, id);
+  if (candidates.length === 0) {
+    const addon = await ownDetailsFor(ctx, type, id);
+    if (addon)
+      candidates.push({
+        ...{ addon, instanceId: addon.instanceId ?? '' },
+        reason: 'matching id prefix',
+      });
+  }
 
   if (candidates.length === 0) {
     logger.warn({ type, id }, 'no supported addon found for meta request');

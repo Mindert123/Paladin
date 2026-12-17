@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.14.2 (2026-12-17)
+
+- **Every title Paladin shows can be opened**, also when detail pages were never turned on, as in a setup in English and
+  without anime. Nuvio said "No addon provides meta for this content" there, mostly for films from the folders of
+  streaming services, such as Christmas films.
+- Detail pages from Paladin are on unless you turn them off under Titles on the Home Layout page. With them off, Paladin
+  still opens titles with an id of TMDB, which Cinemeta does not know.
+
 ## 1.14.1 (2026-12-17)
 
 - Detail pages no longer say **Failed to load** now and then. Nuvio asks for many at once when it opens, and Paladin

@@ -317,19 +317,18 @@ export function CatalogTitles() {
         side="right"
         label="Detail pages from Paladin"
         help="In the language above, with its trailers and cast, and with the episodes of a series. Choose where anime comes from at Detail pages on the Addons page. In your app, Paladin has to be above Cinemeta. After a change here, choose Reinstall for Paladin in the addon manager. Without this, the app needs another addon for them, such as Cinemeta, or no title opens."
-        value={!!details?.enabled}
+        value={details?.enabled ?? true}
         onValueChange={(on) =>
           status &&
-          setUserData((prev) =>
-            on
-              ? withDetails(prev, status.settings)
-              : {
-                  ...prev,
-                  presets: prev.presets.map((p) =>
-                    p.type === DETAILS_PRESET ? { ...p, enabled: false } : p
-                  ),
-                }
-          )
+          setUserData((prev) => {
+            const next = withDetails(prev, status.settings);
+            return {
+              ...next,
+              presets: next.presets.map((p) =>
+                p.type === DETAILS_PRESET ? { ...p, enabled: on } : p
+              ),
+            };
+          })
         }
       />
       <Switch

@@ -13,6 +13,7 @@ import { FeatureControl } from '../utils/feature.js';
 import { createProxy } from '../proxy/index.js';
 import { getAddonName } from '../utils/general.js';
 import { translationServiceOf } from '../subtitles/translate.js';
+import { addOwnDetails } from './own-details.js';
 import type { Addon, Resource, UserData } from '../db/index.js';
 import type { AIOStreamsContext } from './types.js';
 
@@ -532,6 +533,8 @@ export function buildResources(ctx: AIOStreamsContext): void {
       idPrefixes: ['tt'],
     });
   }
+
+  addOwnDetails(ctx);
 
   // if meta resource exists, add aiostreamserror to idPrefixes only if idPrefixes is defined
   const metaResource = ctx.finalResources.find((r) => r.name === 'meta');

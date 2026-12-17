@@ -1014,7 +1014,7 @@ export function applyAnswers(
   };
   if (a.tmdbKey.trim()) next.tmdbApiKey = a.tmdbKey.trim();
   next.excludeAnime = !a.anime.on;
-  // In English and without anime, what the app has itself does fine.
+  // In English and without anime, what Paladin has by itself does fine.
   const detailed =
     a.anime.on ||
     a.language !== 'en' ||
