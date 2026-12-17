@@ -87,6 +87,7 @@ export {
   M3uAddon,
   M3uError,
   HomeRows,
+  Details,
   makeLayout,
   type AiLayout,
   type LayoutWish,

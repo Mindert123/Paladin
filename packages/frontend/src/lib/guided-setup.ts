@@ -4,6 +4,12 @@ import type {
   StatusResponse,
   UserData,
 } from '@aiostreams/core';
+import {
+  ANIME_LISTS,
+  DETAILS_PRESET,
+  type AnimeDetails,
+  type AnimeList,
+} from '../../../core/src/utils/anime-sources';
 import type { ServiceId } from '../../../core/src/utils/constants';
 import {
   HOME_ROWS_HASH,
@@ -70,8 +76,18 @@ export interface Answers {
   /** Or one of their own. */
   mine?: AnyLayout;
   region: string;
-  /** Of the titles and names on the home screen. */
+  /** Of detail pages, and of the titles and names on the home screen. */
   language: string;
+  /** For titles in another language, when there is none yet. */
+  tmdbKey: string;
+  anime: {
+    on: boolean;
+    /** Sites whose lists are on the home screen. */
+    lists: AnimeList[];
+    details: AnimeDetails;
+    /** MyAnimeList only answers with one. */
+    malClientId: string;
+  };
   app: 'nuvio' | 'stremio';
 }
 
@@ -186,6 +202,7 @@ export const ACCOUNT_NOTES: Partial<Record<ServiceId, Notes>> = {
   },
 };
 
+const ANIME_ADDON = 'anime-tosho-new';
 const TORRENT_ADDONS: {
   type: string;
   description: string;
@@ -217,8 +234,8 @@ const TORRENT_ADDONS: {
     recommended: true,
   },
   {
-    type: 'anime-tosho-new',
-    description: 'Only for anime. Turn it on if you watch that.',
+    type: ANIME_ADDON,
+    description: 'Only for anime.',
   },
 ];
 const EASYNEWS_ADDON = 'easynews-search';
@@ -393,7 +410,9 @@ export function addonsFor(a: Answers, settings: Settings) {
   return [...torrents, ...easynews].map((addon) => ({
     ...addon,
     name: presetOf(settings, addon.type)!.NAME,
-    selected: a.addons[addon.type] ?? !!addon.recommended,
+    selected:
+      a.addons[addon.type] ??
+      (addon.type === ANIME_ADDON ? a.anime.on : !!addon.recommended),
   }));
 }
 
@@ -458,6 +477,11 @@ export function answersFrom(userData: UserData, settings: Settings): Answers {
     poster === 'custom'
       ? userData.customPosterUrl
       : userData[POSTERS.find((p) => p.id === poster)?.field ?? 'rpdbApiKey'];
+  const rows = rowsIn(userData);
+  const details = userData.presets.find((p) => p.type === DETAILS_PRESET);
+  const animeFrom = details?.options.anime ?? 'off';
+  const lists = ANIME_LISTS.filter((l) => l.rows.some((r) => rows.includes(r)));
+  const anime = animeFrom !== 'off' || lists.length > 0 || has(ANIME_ADDON);
   return {
     ways: WAYS.map((w) => w.id).filter(
       (way) =>
@@ -491,6 +515,13 @@ export function answersFrom(userData: UserData, settings: Settings): Answers {
     region:
       userData.nuvioCollections?.find((c) => c.region)?.region ?? ownRegion(),
     language: userData.homeLanguage ?? 'en',
+    tmdbKey: userData.tmdbApiKey ?? '',
+    anime: {
+      on: anime,
+      lists: anime ? lists.map((l) => l.id) : ['anilist'],
+      details: animeFrom === 'off' ? 'tmdb' : animeFrom,
+      malClientId: details?.options.malClientId ?? '',
+    },
     app: 'nuvio',
   };
 }
@@ -578,7 +609,9 @@ export function withCatalogs(
   prev: UserData,
   rows: string[],
   keys: string[],
-  settings: Settings
+  settings: Settings,
+  /** Below the other ones instead. */
+  last = false
 ): UserData {
   const home = rows.length
     ? withRows(prev, [...new Set([...rowsIn(prev), ...rows])], settings)
@@ -619,7 +652,7 @@ export function withCatalogs(
   };
   const shown = new Set(nuvioCatalogs(next).filter(onHome).map(catalogKey));
   const first = entries.findIndex((e) => !(isCollection(e) && e.pinToTop));
-  const at = first < 0 ? entries.length : first;
+  const at = last || first < 0 ? entries.length : first;
   return withHomeLanguage(
     {
       ...next,
@@ -742,6 +775,66 @@ export function withLayout(
   return withHomeLanguage(next, language);
 }
 
+/**
+ * The addon with detail pages, above the others since the first one that knows
+ * a title is asked. Nothing changes when this Paladin has no such addon.
+ */
+export function withDetails(
+  prev: UserData,
+  settings: Settings,
+  options: Record<string, any> = {}
+): UserData {
+  const addon = presetOf(settings, DETAILS_PRESET);
+  if (!addon) return prev;
+  const mine = prev.presets.find((p) => p.type === DETAILS_PRESET);
+  const details = {
+    type: DETAILS_PRESET,
+    instanceId: mine?.instanceId ?? freeId(prev.presets),
+    enabled: true,
+    options: { ...defaultOptions(addon), ...mine?.options, ...options },
+  } as Preset;
+  return {
+    ...prev,
+    presets: mine
+      ? prev.presets.map((p) => (p === mine ? details : p))
+      : [details, ...prev.presets],
+  };
+}
+
+/** Without the lists of anime that were not picked. */
+function withoutOtherAnime(prev: UserData, { anime }: Answers): UserData {
+  const gone = new Set<string>(
+    ANIME_LISTS.filter((l) => !anime.on || !anime.lists.includes(l.id)).flatMap(
+      (l) => l.rows
+    )
+  );
+  const addon = prev.presets.find((p) => p.type === HOME_ROWS_PRESET);
+  if (!addon || !rowsIn(prev).some((row) => gone.has(row))) return prev;
+  return {
+    ...prev,
+    presets: withOwnRows(prev, (rows) => rows.filter((r) => !gone.has(r))),
+    catalogModifications: prev.catalogModifications?.filter(
+      (m) => presetOfCatalog(m.id) !== addon.instanceId || !gone.has(rowOf(m))
+    ),
+  };
+}
+
+/** With the picked lists of anime, below what there is. Those there are stay put. */
+export function withAnimeLists(
+  prev: UserData,
+  { anime }: Answers,
+  settings: Settings
+): UserData {
+  const have = rowsIn(prev);
+  const rows = ANIME_LISTS.filter(
+    (l) =>
+      anime.on &&
+      anime.lists.includes(l.id) &&
+      !l.rows.some((row) => have.includes(row))
+  ).flatMap((l) => [...l.rows]);
+  return rows.length ? withCatalogs(prev, rows, [], settings, true) : prev;
+}
+
 /** Pins plain torrents below everything else, and excludes nothing. */
 const P2P_LAST = "pin(type(streams, 'p2p'), 'bottom')";
 
@@ -809,7 +902,7 @@ export function applyAnswers(
     chosen.set(type, {
       ...(asks ? { includeP2P: direct } : {}),
       ...(type === EASYNEWS_ADDON ? { services: ['easynews'] } : {}),
-      ...(type === 'anime-tosho-new' ? { mediaTypes: ['anime'] } : {}),
+      ...(type === ANIME_ADDON ? { mediaTypes: ['anime'] } : {}),
     });
   }
   if (a.subtitles.length > 0 && presetOf(settings, SUBTITLE_ADDON)) {
@@ -917,7 +1010,24 @@ export function applyAnswers(
         }
       : {}),
   };
-  return layout
-    ? withLayout(next, layout, a.region, settings, { language: a.language })
-    : next;
+  if (a.tmdbKey.trim()) next.tmdbApiKey = a.tmdbKey.trim();
+  // In English and without anime, what the app has itself does fine.
+  const detailed =
+    a.anime.on ||
+    a.language !== 'en' ||
+    prev.presets.some((p) => p.type === DETAILS_PRESET)
+      ? withDetails(next, settings, {
+          language: 'home',
+          anime: a.anime.on ? a.anime.details : 'off',
+          malClientId: a.anime.malClientId.trim() || undefined,
+        })
+      : next;
+  const ready = withoutOtherAnime(detailed, a);
+  return withAnimeLists(
+    layout
+      ? withLayout(ready, layout, a.region, settings, { language: a.language })
+      : withHomeLanguage(ready, a.language),
+    a,
+    settings
+  );
 }

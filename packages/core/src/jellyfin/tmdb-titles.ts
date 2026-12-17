@@ -14,7 +14,9 @@ const ID_LOOKUPS = 8;
 /* Extra titles asked for, since some map to nothing this setup can open. */
 const SPARE = 8;
 
-export function tmdbFor(userData: UserData): TMDBMetadata | null {
+export function tmdbFor(
+  userData: Pick<UserData, 'tmdbAccessToken' | 'tmdbApiKey'>
+): TMDBMetadata | null {
   try {
     return new TMDBMetadata({
       accessToken: userData.tmdbAccessToken,

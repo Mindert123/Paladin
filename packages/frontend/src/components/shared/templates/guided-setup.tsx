@@ -29,11 +29,17 @@ import {
   subtitleOption,
   usesAi,
   waysWithoutAccount,
+  withAnimeLists,
   withLayout,
   type Answers,
   type Notes,
 } from '@/lib/guided-setup';
+import {
+  ANIME_DETAILS,
+  ANIME_LISTS,
+} from '../../../../../core/src/utils/anime-sources';
 import type { ServiceId } from '../../../../../core/src/utils/constants';
+import { HOME_LANGUAGES } from '../../../../../core/src/utils/home-names';
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
 import MarkdownLite from '../markdown-lite';
 import { Pick } from '../pick';
@@ -48,6 +54,7 @@ import { KeyField, verifyWith } from '../key-field';
 import { withAnyLayout, type AnyLayout } from '@/lib/saved-layouts';
 import { LayoutPicker } from '../../menu/nuvio/layout-picker';
 import { LAYOUTS } from '../../menu/nuvio/layouts';
+import { useHasTmdb } from '../../menu/nuvio/catalog-metas';
 import { NuvioPreview } from '../../menu/nuvio/preview';
 import { ServiceLogo } from '../service-logo';
 import TemplateOption from '../template-option';
@@ -60,6 +67,7 @@ type StepId =
   | 'ways'
   | 'accounts'
   | 'keys'
+  | 'titles'
   | 'addons'
   | 'subtitles'
   | 'picture'
@@ -362,6 +370,118 @@ function Posters({
   );
 }
 
+/** The language of titles, and anime with the sites it comes from. */
+function Titles({
+  answers,
+  set,
+  hasTmdb,
+}: {
+  answers: Answers;
+  set: (change: Partial<Answers>) => void;
+  hasTmdb: boolean;
+}) {
+  const { anime, language } = answers;
+  const change = (next: Partial<Answers['anime']>) =>
+    set({ anime: { ...anime, ...next } });
+  return (
+    <>
+      <Select
+        label="Language"
+        help="Of titles, descriptions and episodes, where there is a translation. The rest stays in English."
+        options={HOME_LANGUAGES}
+        value={language}
+        onValueChange={(next) => next && set({ language: next })}
+      />
+      {language !== 'en' && !hasTmdb && (
+        <KeyField
+          label="TMDB API key"
+          value={answers.tmdbKey}
+          onValueChange={(tmdbKey) => set({ tmdbKey })}
+          verify={verifyWith('tmdbApiKey')}
+          help={
+            <>
+              The translations come from TMDB, which is free. Without a key,
+              titles stay in English.{' '}
+              <KeyLink
+                href="https://www.themoviedb.org/settings/api"
+                name="TMDB"
+              />
+            </>
+          }
+        />
+      )}
+      <h3 className="pt-3 text-sm font-medium text-white">
+        Do you watch anime?
+      </h3>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {[true, false].map((on) => (
+          <Pick
+            key={String(on)}
+            group="guided-anime"
+            selected={anime.on === on}
+            onSelect={() => change({ on })}
+            title={on ? 'Yes' : 'No'}
+          />
+        ))}
+      </div>
+      {anime.on && (
+        <>
+          <h3 className="pt-3 text-sm font-medium text-white">
+            Whose lists do you want on your home screen?
+          </h3>
+          {ANIME_LISTS.map(({ id, name, description }) => {
+            const selected = anime.lists.includes(id);
+            return (
+              <Pick
+                key={id}
+                selected={selected}
+                onSelect={() =>
+                  change({
+                    lists: selected
+                      ? anime.lists.filter((other) => other !== id)
+                      : [...anime.lists, id],
+                  })
+                }
+                title={name}
+              >
+                <Line>{description}</Line>
+              </Pick>
+            );
+          })}
+          <div className="space-y-4 pt-3">
+            <Select
+              label="Posters and descriptions of anime from"
+              help="These sites write in English. A description in your own language goes first when there is one."
+              options={ANIME_DETAILS.map(({ id, name }) => ({
+                value: id,
+                label: name,
+              }))}
+              value={anime.details}
+              onValueChange={(next) =>
+                change({ details: next as typeof anime.details })
+              }
+            />
+            {anime.details === 'mal' && (
+              <KeyField
+                label="MyAnimeList client ID"
+                value={anime.malClientId}
+                onValueChange={(malClientId) => change({ malClientId })}
+                verify={verifyWith('myanimelist')}
+                help={
+                  <KeyLink
+                    href="https://myanimelist.net/apiconfig"
+                    name="MyAnimeList"
+                  />
+                }
+              />
+            )}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
 const LOGIN_FORM = 'guided-login';
 
 export function GuidedSetup({
@@ -380,6 +500,7 @@ export function GuidedSetup({
   const { userData, setUserData, uuid, password } = useUserData();
   const { user } = useSession();
   const { saveFirst, loading: saving } = useSave();
+  const hasTmdb = useHasTmdb();
   // Stays in the list once the login exists.
   const [isNew] = useState(!uuid);
   const [named] = useState(!!user);
@@ -392,11 +513,16 @@ export function GuidedSetup({
   const language = saved?.language;
   const home = useMemo(
     () =>
-      status && layout && region
-        ? withAnyLayout(userData, layout, region, status.settings, { language })
-            .data
+      status && saved && layout && region
+        ? withAnimeLists(
+            withAnyLayout(userData, layout, region, status.settings, {
+              language,
+            }).data,
+            saved,
+            status.settings
+          )
         : undefined,
-    [language, layout, region, status, userData]
+    [language, layout, region, saved, status, userData]
   );
   if (!status) return null;
 
@@ -434,6 +560,7 @@ export function GuidedSetup({
     { id: 'ways', label: 'How you stream' },
     { id: 'accounts', label: 'Accounts' },
     ...(inputs.length > 0 ? [{ id: 'keys' as const, label: 'Keys' }] : []),
+    { id: 'titles', label: 'Language and anime' },
     { id: 'addons', label: 'Addons' },
     ...(languages ? [{ id: 'subtitles' as const, label: 'Subtitles' }] : []),
     { id: 'picture', label: 'Picture and app' },
@@ -454,9 +581,13 @@ export function GuidedSetup({
     const ready = applyAnswers(userData, answers, settings, first);
     const next =
       answers.mine && answers.app === 'nuvio'
-        ? withAnyLayout(ready, answers.mine, answers.region, settings, {
-            language: answers.language,
-          }).data
+        ? withAnimeLists(
+            withAnyLayout(ready, answers.mine, answers.region, settings, {
+              language: answers.language,
+            }).data,
+            answers,
+            settings
+          )
         : ready;
     if (first) {
       if (!(await saveFirst(next))) return;
@@ -477,6 +608,23 @@ export function GuidedSetup({
         (id) => settings.services[id]!.name
       ),
       ...(direct ? ['Straight in the app'] : []),
+    ],
+    titles: [
+      HOME_LANGUAGES.find((l) => l.value === answers.language)?.label ??
+        answers.language,
+      ...(answers.anime.on
+        ? [
+            'anime',
+            ...ANIME_LISTS.filter((l) =>
+              answers.anime.lists.includes(l.id)
+            ).map((l) => `lists of ${l.name}`),
+            ...(answers.anime.details === 'tmdb'
+              ? []
+              : [
+                  `details from ${ANIME_DETAILS.find((d) => d.id === answers.anime.details)?.name}`,
+                ]),
+          ]
+        : ['no anime']),
     ],
     addons: [
       ...addons.filter((addon) => addon.selected).map((addon) => addon.name),
@@ -619,6 +767,18 @@ export function GuidedSetup({
           status={status}
         />
       ),
+    },
+    titles: {
+      title: 'Which language, and do you watch anime?',
+      description:
+        'For the pages of films and series, and for your home screen.',
+      blocked:
+        answers.anime.on &&
+        answers.anime.details === 'mal' &&
+        !answers.anime.malClientId.trim()
+          ? 'Enter a client ID, or choose another site'
+          : undefined,
+      body: () => <Titles answers={answers} set={set} hasTmdb={hasTmdb} />,
     },
     addons: {
       title: 'Where should Paladin look?',

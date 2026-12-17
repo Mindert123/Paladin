@@ -47,6 +47,7 @@ const NAMES: Record<string, string> = {
   'Anime of this season': 'Anime van dit seizoen|Anime dieser Saison|Anime de la saison|Anime de la temporada|Anime della stagione|Animes da temporada|Anime tego sezonu|Säsongens anime|Sæsonens anime|Sesongens anime',
   'Most watched anime': 'Meest bekeken anime|Meistgesehene Anime|Anime les plus vus|Anime más vistos|Anime più visti|Animes mais vistos|Najczęściej oglądane anime|Mest sedda anime|Mest sete anime|Mest sette anime',
   'Highest rated anime': 'Best beoordeelde anime|Bestbewertete Anime|Anime les mieux notés|Anime mejor valorados|Anime più votati|Animes mais bem avaliados|Najwyżej oceniane anime|Högst betygsatta anime|Bedst bedømte anime|Best vurderte anime',
+  'Anime airing now': 'Anime met nieuwe afleveringen|Aktuell laufende Anime|Anime en cours de diffusion|Anime en emisión|Anime in onda ora|Animes em exibição|Aktualnie emitowane anime|Anime som sänds nu|Anime der sendes nu|Anime som sendes nå',
   'Anime films': 'Animefilms|Anime-Filme|Films anime|Películas de anime|Film anime|Filmes de anime|Filmy anime|Animefilmer|Animefilm|Animefilmer',
 
   // Genres

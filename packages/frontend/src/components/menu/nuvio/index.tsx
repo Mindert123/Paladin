@@ -13,7 +13,7 @@ import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { aiOf } from '@/lib/ai-services';
 import { saveHomeLayout } from '@/lib/api';
-import { MAX_COLLECTIONS } from '@/lib/guided-setup';
+import { MAX_COLLECTIONS, withDetails } from '@/lib/guided-setup';
 import { withHomeLanguage } from '@/lib/home-language';
 import { homeLayoutsQuery } from '@/lib/queries';
 import { layoutOf, withAnyLayout, type AnyLayout } from '@/lib/saved-layouts';
@@ -29,6 +29,7 @@ import { onHome } from '../addons/_components/sortable-catalog-item';
 import { useCatalogList } from '../addons/_components/use-catalog-list';
 import { SettingsCard } from '../../shared/settings-card';
 import { NameDialog } from '../setups/dialogs';
+import { DETAILS_PRESET } from '../../../../../core/src/utils/anime-sources';
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
 import { AddCatalogs } from './add-catalogs';
 import { CollectionEditor } from './collection-editor';
@@ -297,13 +298,35 @@ export function HomeLayout() {
 
 /** What the rows show, and in which language. */
 export function CatalogTitles() {
+  const { status } = useStatus();
   const { userData, setUserData } = useUserData();
+  const details = userData.presets.find((p) => p.type === DETAILS_PRESET);
   return (
     <SettingsCard id="catalogTitles" title="Titles">
       <LanguageSelect
         value={userData.homeLanguage}
         onChange={(language) =>
           setUserData((prev) => withHomeLanguage(prev, language))
+        }
+      />
+      <Switch
+        id="detailPages"
+        side="right"
+        label="Detail pages from Paladin"
+        help="In the language above, with its trailers and cast, and with the episodes of a series. Choose where anime comes from at Detail pages on the Addons page. In your app, Paladin has to be above Cinemeta."
+        value={!!details?.enabled}
+        onValueChange={(on) =>
+          status &&
+          setUserData((prev) =>
+            on
+              ? withDetails(prev, status.settings)
+              : {
+                  ...prev,
+                  presets: prev.presets.map((p) =>
+                    p.type === DETAILS_PRESET ? { ...p, enabled: false } : p
+                  ),
+                }
+          )
         }
       />
       <Switch

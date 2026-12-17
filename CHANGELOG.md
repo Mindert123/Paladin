@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.12.0 (2026-12-17)
+
+- **Detail pages from Paladin**, in your own language: title, description, genres, trailers and the name and story of
+  every episode, where TMDB has them. Turn it on under Titles on the Home Layout page, or add "Detail pages" on the
+  Addons page. Needs a TMDB key for anything but English, and Paladin has to be above Cinemeta in your app.
+- Search in your own language comes with it, and a search for anime.
+- **Anime from a site of your choice**: posters and descriptions from AniList, Kitsu or MyAnimeList (with your own free
+  client ID). Links with an id of one of those, or of AniDB, open too.
+- The guided setup asks for your language, whether you watch anime, and whose lists and details you want.
+- Two new rows for your home screen: "Anime airing now" and "Popular on Kitsu".
+
 ## 1.11.0 (2026-12-17)
 
 - Choose per setup whether to **use translated subtitles that are there already**, or always have your own AI service

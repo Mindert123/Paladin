@@ -15,3 +15,4 @@ export { default as library } from './library.js';
 export { default as xtream } from './xtream.js';
 export { default as m3u } from './m3u.js';
 export { default as homeRows } from './home-rows.js';
+export { default as details } from './details.js';

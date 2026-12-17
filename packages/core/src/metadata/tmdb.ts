@@ -285,6 +285,48 @@ function titlesOf(json: unknown, mediaType: 'movie' | 'tv'): TMDBTitle[] {
   });
 }
 
+export interface TMDBEpisode {
+  season_number: number;
+  episode_number: number;
+  name?: string | null;
+  overview?: string | null;
+  air_date?: string | null;
+  still_path?: string | null;
+  runtime?: number | null;
+}
+
+/** Everything for the page of a movie or show, named as TMDB does. */
+export interface TMDBDetails {
+  title?: string;
+  name?: string;
+  overview?: string | null;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  release_date?: string | null;
+  first_air_date?: string | null;
+  runtime?: number | null;
+  genres?: { name: string }[];
+  seasons?: { season_number: number }[];
+  credits?: {
+    cast?: {
+      id: number;
+      name: string;
+      character?: string;
+      profile_path?: string | null;
+    }[];
+  };
+  images?: { logos?: { file_path: string; iso_639_1?: string | null }[] };
+  videos?: {
+    results?: {
+      key: string;
+      site: string;
+      type: string;
+      iso_639_1?: string | null;
+    }[];
+  };
+  episodes: TMDBEpisode[];
+}
+
 export interface TMDBPersonCredit extends TMDBTitle {
   /** Characters played and jobs held, one entry per credit. */
   roles: string[];
@@ -977,6 +1019,56 @@ export class TMDBMetadata {
       titlesOf({ results: tv_results ?? [] }, 'tv')[0]
     );
   };
+
+  /** What a name in some language matches. */
+  public async search(
+    mediaType: 'movie' | 'tv',
+    query: string,
+    language: string
+  ): Promise<TMDBTitle[]> {
+    return TMDBMetadata.recommendationCache.wrap(
+      async () =>
+        titlesOf(
+          await this.getJson(`/search/${mediaType}`, { query, language }),
+          mediaType
+        ),
+      `search:${mediaType}:${language}:${query.trim().toLowerCase()}`,
+      SEARCH_CACHE_TTL
+    );
+  }
+
+  /** The page of a movie or show in a language, with every episode. */
+  public async getDetails(
+    mediaType: 'movie' | 'tv',
+    tmdbId: number,
+    language: string
+  ): Promise<TMDBDetails | undefined> {
+    const path = `/${mediaType}/${tmdbId}`;
+    const short = language.slice(0, 2);
+    const found = (await this.getJson(path, {
+      language,
+      append_to_response: 'credits,videos,images',
+      include_image_language: short,
+      include_video_language: short,
+    })) as TMDBDetails | undefined;
+    if (!found) return undefined;
+    const seasons =
+      found.seasons?.map((s) => `season/${s.season_number}`) ?? [];
+    const parts: Promise<any>[] = [];
+    // It gives twenty at a time.
+    for (let at = 0; at < seasons.length; at += 20)
+      parts.push(
+        this.getJson(path, {
+          language,
+          append_to_response: seasons.slice(at, at + 20).join(','),
+        })
+      );
+    const read = Object.assign({}, ...(await Promise.all(parts)));
+    return {
+      ...found,
+      episodes: seasons.flatMap((s) => read[s]?.episodes ?? []),
+    };
+  }
 
   /** The IMDb id of a movie or show, for meta addons that only take those. */
   public async getImdbId(

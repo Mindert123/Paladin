@@ -23,6 +23,8 @@ type Check = {
   url: (key: string) => string;
   /** The key is in the address, and not in a header. */
   inUrl?: boolean;
+  /** The header it is in, when that is not the usual one. */
+  header?: string;
   /** For those that answer a wrong key with a 200. */
   ok?: (body: any) => boolean;
 };
@@ -46,6 +48,10 @@ const CHECKS = {
   },
   debridlink: { url: () => 'https://debrid-link.com/api/v2/account/infos' },
   torbox: { url: () => 'https://api.torbox.app/v1/api/user/me' },
+  myanimelist: {
+    url: () => 'https://api.myanimelist.net/v2/anime/1',
+    header: 'X-MAL-CLIENT-ID',
+  },
 } satisfies Record<string, Check>;
 
 export const VerifyKeySchema = z.object({
@@ -75,10 +81,15 @@ async function check(
     return { ok: true };
   }
   if (service in CHECKS) {
-    const { url, inUrl, ok }: Check = CHECKS[service as keyof typeof CHECKS];
+    const { url, inUrl, header, ok }: Check =
+      CHECKS[service as keyof typeof CHECKS];
     const response = await send(url(encodeURIComponent(key)), {
       timeout: 10_000,
-      headers: inUrl ? {} : { Authorization: `Bearer ${key}` },
+      headers: inUrl
+        ? {}
+        : header
+          ? { [header]: key }
+          : { Authorization: `Bearer ${key}` },
     });
     if (response.status >= 500 || response.status === 429) {
       return { ok: false, error: `It answered with HTTP ${response.status}.` };

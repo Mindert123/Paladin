@@ -172,6 +172,8 @@ export const HOME_ROWS: HomeRow[] = [
     ['anime-season', 'Anime of this season', 'anilist_popular-this-season'],
     ['anime-popular', 'Most watched anime', 'myanimelist_popular'],
     ['anime-rated', 'Highest rated anime', 'myanimelist_top-all-time'],
+    ['anime-airing', 'Anime airing now', 'kitsu_top-airing'],
+    ['anime-kitsu', 'Popular on Kitsu', 'kitsu_most-popular'],
   ].map(([id, name, code]): HomeRow => ({
     id,
     name,

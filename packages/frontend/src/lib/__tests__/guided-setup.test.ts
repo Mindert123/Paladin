@@ -38,6 +38,8 @@ const settings = {
   presets: [
     preset('torrentio', ['realdebrid', 'torbox'], ['p2p', 'debrid']),
     preset('home-rows', [], []),
+    preset('details', [], []),
+    preset('anime-tosho-new', ['realdebrid'], ['debrid']),
     preset('comet', ['realdebrid', 'torbox'], ['p2p', 'debrid'], [p2p]),
     preset('knaben', ['realdebrid', 'qbittorrent'], ['debrid']),
     preset('easynews-search', ['easynews', 'nzbdav'], ['usenet']),
@@ -84,6 +86,60 @@ const answers = (change: Partial<Answers>): Answers => ({
 const types = (data: UserData) => data.presets.map((p) => p.type);
 
 describe('guided setup', () => {
+  it('only brings anime in for who watches it', () => {
+    const anime = (change: Partial<Answers['anime']>) =>
+      answers({
+        ...{ ways: ['debrid'], accounts: ['realdebrid'], language: 'nl' },
+        anime: {
+          ...{ on: true, lists: ['kitsu'], details: 'kitsu', malClientId: '' },
+          ...change,
+        },
+      });
+    const details = (data: UserData) =>
+      data.presets.find((p) => p.type === 'details')?.options;
+    const rows = (data: UserData) =>
+      data.presets.find((p) => p.type === 'home-rows')?.options.rows ?? [];
+
+    const yes = applyAnswers(empty, anime({}), settings, true);
+    expect(types(yes)[0]).toBe('details');
+    expect(types(yes)).toContain('anime-tosho-new');
+    expect(details(yes)).toMatchObject({ anime: 'kitsu', language: 'home' });
+    expect(yes.homeLanguage).toBe('nl');
+    expect(rows(yes)).toEqual(['anime-airing', 'anime-kitsu']);
+
+    // It starts from there the next time, and changes nothing by itself.
+    const again = { ...answersFrom(yes, settings), ways: ['debrid' as const] };
+    expect(again.anime).toMatchObject({ on: true, lists: ['kitsu'] });
+    expect(types(applyAnswers(yes, again, settings, false))).toEqual(
+      types(yes)
+    );
+
+    const no = applyAnswers(yes, anime({ on: false }), settings, false);
+    expect(details(no)?.anime).toBe('off');
+    expect(rows(no)).toEqual([]);
+    expect(types(no)).not.toContain('anime-tosho-new');
+    expect(no.catalogModifications).toEqual([]);
+
+    const plain = applyAnswers(empty, answers({}), settings, true);
+    expect(types(plain)).not.toContain('details');
+  });
+
+  it('puts lists of anime below the rows of a layout', () => {
+    const data = applyAnswers(
+      empty,
+      answers({
+        layout: LAYOUTS[0].id,
+        anime: { on: true, lists: ['mal'], details: 'tmdb', malClientId: '' },
+      }),
+      settings,
+      true
+    );
+    const ids = homeEntries(data).map((e) => e.id.split('.').at(-1));
+    expect(ids.slice(-3)).toEqual([
+      ...['anime-popular', 'anime-rated', 'anime-movies'],
+    ]);
+  });
+
   it('never shows plain torrents unless they were picked', () => {
     const debrid = answers({ ways: ['debrid'], accounts: ['realdebrid'] });
     const safe = applyAnswers(empty, debrid, settings, true);

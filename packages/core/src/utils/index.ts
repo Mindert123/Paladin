@@ -45,6 +45,7 @@ export * from './nuvio.js';
 export * from './posters.js';
 export * from './nuvio-services.js';
 export * from './home-rows.js';
+export * from './anime-sources.js';
 export * from './justwatch.js';
 export * from './nuvio-badges.js';
 export * from './xml.js';

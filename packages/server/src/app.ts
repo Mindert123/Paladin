@@ -59,6 +59,7 @@ import {
   xtream,
   m3u,
   homeRows,
+  details,
   therarbg,
   thePirateBay,
   tsukihime,
@@ -254,6 +255,7 @@ builtinsRouter.use('/library', library);
 builtinsRouter.use('/xtream', xtream);
 builtinsRouter.use('/m3u', m3u);
 builtinsRouter.use('/home-rows', homeRows);
+builtinsRouter.use('/details', details);
 app.use('/builtins', builtinsRouter);
 
 app.use('/blocklist', publicBlocklistRouter);
