@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.2 (2026-12-17)
+
+- **Translated subtitles are shared by everyone on your Paladin.** Once a film or episode is translated into a language,
+  every account and setup that translates into it gets the same subtitle at once, whatever AI model or subtitle addon it
+  uses. They are kept for a year instead of 60 days.
+- Nuvio no longer misses out on subtitles for as long as it is open when a subtitle addon was down while it started.
+
 ## 1.10.1 (2026-12-17)
 
 - **More films get a translated subtitle.** When your addons find no subtitle at all, as happens with new films, Paladin

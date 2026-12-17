@@ -37,7 +37,9 @@ const PROMPT_VERSION = 2;
 const ATTEMPTS = 4;
 const MAX_SOURCE_BYTES = 5 * 1024 * 1024;
 const MAX_REPLY_BYTES = 2 * 1024 * 1024;
-const KEEP_SECONDS = 60 * 24 * 60 * 60;
+const KEEP_SECONDS = 365 * 24 * 60 * 60;
+/** How many finished translations of a title are kept per language. */
+const MAX_SHARED = 5;
 /** How often the note about unfinished lines comes back while watching. */
 const NOTE_EVERY = 40;
 
@@ -65,13 +67,21 @@ type Ask = (
 ) => Promise<void>;
 
 /** What a translation's address holds. */
-const Translation = z.object({
+const About = z.object({
   type: z.string(),
   id: z.string(),
   language: z.enum(LANGUAGES),
-  url: z.url({ protocol: /^https?$/ }),
 });
+const Translation = z.union([
+  About.extend({
+    url: z.url({ protocol: /^https?$/ }),
+    from: z.string(),
+  }),
+  // One that is finished, by anyone. Their addon's address may hold a key.
+  About.extend({ shared: z.string() }),
+]);
 export type Translation = z.infer<typeof Translation>;
+type ToMake = Extract<Translation, { url: string }>;
 
 export function readTranslation(file: string): Translation | undefined {
   try {
@@ -114,27 +124,22 @@ export function translationServiceOf(
 }
 
 /**
- * What to translate from, best first: what is translated already, then English,
- * as models know it best and most other subtitles were made from it.
+ * What to translate from, best first: English, as models know it best and most
+ * other subtitles were made from it.
  */
-export async function translationSources(
+export function translationSources(
   subtitles: Subtitle[],
   language: string
-): Promise<{ url: string; language: string }[]> {
+): { url: string; from: string }[] {
   const sources = subtitles
     .filter((s) => /^https?:/i.test(s.url) && !readSubtitleEnrichment(s).forced)
     .flatMap((s) => {
       const from = subtitleLanguage(s.lang).name;
-      return from && from !== language ? [{ url: s.url, language: from }] : [];
+      return from && from !== language ? [{ url: s.url, from }] : [];
     });
-  const ranked = [
-    ...sources.filter((s) => s.language === 'English'),
-    ...sources.filter((s) => s.language !== 'English'),
-  ].slice(0, 20);
-  const ready = await Promise.all(ranked.map((s) => isReady(language, s.url)));
   return [
-    ...ranked.filter((_, i) => ready[i]),
-    ...ranked.filter((_, i) => !ready[i]),
+    ...sources.filter((s) => s.from === 'English'),
+    ...sources.filter((s) => s.from !== 'English'),
   ];
 }
 
@@ -159,15 +164,24 @@ export async function offerTranslations(
       (s) => subtitleLanguage(s.lang).name === language
     );
     if (!lang || (present && !settings?.always)) return [];
-    const sources = await translationSources(subtitles, language);
+    // Finished ones first, as those cost nothing.
+    const shared = await sharedTranslations({ type, id, language });
+    const sources = [
+      ...shared.map(({ key, from }) => ({ from, at: { shared: key } })),
+      ...translationSources(subtitles, language)
+        .filter(
+          ({ url }) => !shared.some((s) => s.key === keyOf(language, url))
+        )
+        .map(({ url, from }) => ({ from, at: { url, from } })),
+    ];
     return sources.slice(0, settings?.choices ?? 1).map((source, i) => {
-      const translation: Translation = { type, id, language, url: source.url };
+      const translation: Translation = { type, id, language, ...source.at };
       const file = Buffer.from(JSON.stringify(translation));
       return {
         id: `AI ${lang} ${i + 1}`,
         url: `${base}/${file.toString('base64url')}.srt`,
         lang,
-        label: `Translated from ${source.language}`,
+        label: `Translated from ${source.from}`,
       };
     });
   });
@@ -520,13 +534,50 @@ const finished = () =>
     appConfig.bootstrap.redisUri ? 'redis' : 'sql'
   ));
 
-const readyKey = (language: string, url: string) =>
-  `ready:${getSimpleTextHash(`${PROMPT_VERSION} ${language} ${url}`)}`;
+const keyOf = (language: string, url: string) =>
+  getSimpleTextHash(`${PROMPT_VERSION} ${language} ${url}`);
 
-const isReady = (language: string, url: string): Promise<boolean> =>
+type About = z.infer<typeof About>;
+const sharedKey = ({ type, id, language }: About) =>
+  `shared:${PROMPT_VERSION}:${language}:${type}:${id}`;
+
+/**
+ * The finished translations of a title, whoever on this server had them made
+ * and with which service.
+ */
+export async function sharedTranslations(
+  about: About
+): Promise<{ key: string; from: string }[]> {
+  const found = await finished()
+    .get(sharedKey(about))
+    .catch(() => undefined);
+  return (found ?? []).map((entry) => {
+    const space = entry.indexOf(' ');
+    return { key: entry.slice(0, space), from: entry.slice(space + 1) };
+  });
+}
+
+const sharedText = (key: string): Promise<string | undefined> =>
   finished()
-    .get(readyKey(language, url))
-    .then(Boolean, () => false);
+    .get(`text:${key}`)
+    .then(
+      (text) => text?.[0],
+      () => undefined
+    );
+
+// ponytail: anyone with a setup here can add to this, fine among people who
+// share a server. A public one would want it per group of accounts.
+async function share(about: About, key: string, from: string, body: string) {
+  await finished().set(`text:${key}`, [body], KEEP_SECONDS);
+  const others = (await sharedTranslations(about)).filter((s) => s.key !== key);
+  await finished().set(
+    sharedKey(about),
+    [...others.slice(0, MAX_SHARED - 1), { key, from }].map(
+      (s) => `${s.key} ${s.from}`
+    ),
+    KEEP_SECONDS
+  );
+}
 
 interface Job {
   cues: ReturnType<typeof parseCues>;
@@ -543,10 +594,10 @@ const jobs = new Map<string, Job>();
 async function run(
   job: Job,
   service: TranslationService,
-  language: string,
-  url: string,
+  { url, from, ...about }: ToMake,
   titleOf: TitleOf
 ): Promise<void> {
+  const { language } = about;
   const knownTitle = Promise.race([
     titleOf().catch(() => undefined),
     sleep(5_000, undefined, { ref: false }),
@@ -602,9 +653,8 @@ async function run(
     )
   );
   if (!job.error) {
-    await finished()
-      .set(readyKey(language, url), [], KEEP_SECONDS)
-      .catch(() => undefined);
+    const body = renderTranslation(job.cues, job.texts, '');
+    await share(about, keyOf(language, url), from, body).catch(() => undefined);
   }
 }
 
@@ -637,17 +687,18 @@ export function renderTranslation(
   );
 }
 
+/** Whoever asks while it is being translated gets the same one. */
 function jobFor(
   service: TranslationService,
-  language: string,
-  url: string,
+  translation: ToMake,
   titleOf: TitleOf
 ) {
-  const key = JSON.stringify([service, language, url]);
+  const { language, url } = translation;
+  const key = keyOf(language, url);
   const running = jobs.get(key);
   if (running) return running;
   const job: Job = { cues: [], texts: [], done: Promise.resolve() };
-  job.done = run(job, service, language, url, titleOf)
+  job.done = run(job, service, translation, titleOf)
     .catch((error) => {
       job.error = messageOf(error);
     })
@@ -664,11 +715,10 @@ function jobFor(
 /** Translates ahead of time. False when it did not work out. */
 export async function prepareTranslation(
   service: TranslationService,
-  language: string,
-  url: string,
+  translation: ToMake,
   titleOf: TitleOf
 ): Promise<boolean> {
-  const job = jobFor(service, language, url, titleOf);
+  const job = jobFor(service, translation, titleOf);
   await job.done;
   return !job.error;
 }
@@ -679,11 +729,19 @@ export async function prepareTranslation(
  */
 export async function translateSubtitle(
   service: TranslationService,
-  language: string,
-  url: string,
+  translation: Translation,
   titleOf: TitleOf
 ): Promise<{ body: string; complete: boolean; done: Promise<void> }> {
-  const job = jobFor(service, language, url, titleOf);
+  const text = await sharedText(
+    'shared' in translation
+      ? translation.shared
+      : keyOf(translation.language, translation.url)
+  );
+  if (text) return { body: text, complete: true, done: Promise.resolve() };
+  if ('shared' in translation) {
+    throw new Error('this translation is no longer kept');
+  }
+  const job = jobFor(service, translation, titleOf);
   const ended = await Promise.race([
     job.done.then(() => true),
     sleep(WAIT_MS, false, { ref: false }),

@@ -180,7 +180,10 @@ export function Subtitles() {
             )}
           </SettingsCard>
 
-          <SettingsCard title="How it translates">
+          <SettingsCard
+            title="How it translates"
+            description="A finished translation is kept for a year for everyone on this Paladin, so the same film is not translated twice into one language."
+          >
             <Switch
               label="Prepare the next episode"
               help="While you watch an episode with a translated subtitle, the next one is translated ahead of time."
@@ -204,7 +207,7 @@ export function Subtitles() {
             />
             <Select
               label="Choices per language"
-              help="Each is translated from a different subtitle, for when one is out of sync."
+              help="Each is translated from a different subtitle. Choose 2 when the one you get is out of sync."
               value={String(settings.choices ?? 1)}
               onValueChange={(value) => set({ choices: Number(value) })}
               options={['1', '2', '3'].map((n) => ({ value: n, label: n }))}

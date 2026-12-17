@@ -12,6 +12,7 @@ import { PresetManager } from '../presets/index.js';
 import { FeatureControl } from '../utils/feature.js';
 import { createProxy } from '../proxy/index.js';
 import { getAddonName } from '../utils/general.js';
+import { translationServiceOf } from '../subtitles/translate.js';
 import type { Addon, Resource, UserData } from '../db/index.js';
 import type { AIOStreamsContext } from './types.js';
 
@@ -517,6 +518,19 @@ export function buildResources(ctx: AIOStreamsContext): void {
     }
 
     ctx.supportedResources[instanceId] = addonResources;
+  }
+
+  // Translations can come without a subtitle addon too, and players only read
+  // this at their start, when such an addon may be down.
+  if (
+    translationServiceOf(ctx.userData) &&
+    !ctx.finalResources.some((r) => r.name === 'subtitles')
+  ) {
+    ctx.finalResources.push({
+      name: 'subtitles',
+      types: ['movie', 'series'],
+      idPrefixes: ['tt'],
+    });
   }
 
   // if meta resource exists, add aiostreamserror to idPrefixes only if idPrefixes is defined

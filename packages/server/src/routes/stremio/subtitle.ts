@@ -92,8 +92,7 @@ router.get('/translated/:file.srt', async (req: Request, res: Response) => {
   try {
     const { body, complete, done } = await translateSubtitle(
       service,
-      translation.language,
-      translation.url,
+      translation,
       () => titleOf(userData, translation.type, translation.id)
     );
     res

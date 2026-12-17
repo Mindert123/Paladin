@@ -192,6 +192,7 @@ describe('offerTranslations', () => {
       id: 'tt1:1:2',
       language: 'Dutch',
       url: 'https://subs.example/eng.srt',
+      from: 'English',
     });
   });
 
@@ -218,7 +219,10 @@ describe('offerTranslations', () => {
   it('refuses an address that is not a web address', () => {
     const file = (url: string) =>
       Buffer.from(
-        JSON.stringify({ type: 'movie', id: 'tt1', language: 'Dutch', url })
+        JSON.stringify({
+          ...{ type: 'movie', id: 'tt1', language: 'Dutch' },
+          ...{ url, from: 'English' },
+        })
       ).toString('base64url');
     assert.ok(readTranslation(file('https://subs.example/a.srt')));
     assert.equal(readTranslation(file('file:///etc/passwd')), undefined);

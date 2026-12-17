@@ -45,6 +45,7 @@ import { playedFileCache, precacheCache } from './caches.js';
 import {
   offerTranslations,
   prepareTranslation,
+  sharedTranslations,
   translationServiceOf,
   translationSources,
   type Translation,
@@ -1276,11 +1277,13 @@ export async function translateNextEpisode(
   ) {
     return;
   }
-  const [source] = await translationSources(wanted, language);
+  const about = { type, id: nextId, language };
+  if ((await sharedTranslations(about)).length) return;
+  const [source] = translationSources(wanted, language);
   if (!source) return;
   logger.debug({ id, nextId, language }, 'translating the next episode');
   const title = () => titleOf(ctx.userData, type, nextId);
-  if (await prepareTranslation(service, language, source.url, title)) {
+  if (await prepareTranslation(service, { ...about, ...source }, title)) {
     await precacheCache.set(doneKey, true, 6 * 60 * 60);
   }
 }
