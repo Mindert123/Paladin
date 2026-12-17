@@ -1317,6 +1317,8 @@ export const UserDataSchema = z.object({
       whole: z.boolean().optional(),
       /** After an episode, translate the next one ahead of time. On unless false. */
       nextEpisode: z.boolean().optional(),
+      /** Use what others on this server had translated. On unless false. */
+      shared: z.boolean().optional(),
     })
     .optional(),
   subtitleTranslationKey: z.string().optional(),

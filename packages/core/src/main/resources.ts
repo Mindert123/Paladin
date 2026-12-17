@@ -1278,7 +1278,7 @@ export async function translateNextEpisode(
     return;
   }
   const about = { type, id: nextId, language };
-  if ((await sharedTranslations(about)).length) return;
+  if (!service.alone && (await sharedTranslations(about)).length) return;
   const [source] = translationSources(wanted, language);
   if (!source) return;
   logger.debug({ id, nextId, language }, 'translating the next episode');

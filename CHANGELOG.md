@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.0 (2026-12-17)
+
+- Choose per setup whether to **use translated subtitles that are there already**, or always have your own AI service
+  translate. On the Subtitles page, on by default.
+
 ## 1.10.2 (2026-12-17)
 
 - **Translated subtitles are shared by everyone on your Paladin.** Once a film or episode is translated into a language,

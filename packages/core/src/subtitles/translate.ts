@@ -50,8 +50,10 @@ export interface TranslationService {
   model: string;
   /** The whole subtitle in one request, instead of parts of 100 lines. */
   whole?: boolean;
+  /** Translate it anew, also when someone else on this server had it made. */
+  alone?: boolean;
   /** Takes over when the first reached its limit, or fails. */
-  backup?: Omit<TranslationService, 'backup' | 'whole'>;
+  backup?: Omit<TranslationService, 'backup' | 'whole' | 'alone'>;
 }
 
 /** What is said around the lines to translate. */
@@ -109,6 +111,7 @@ export function translationServiceOf(
     baseUrl: settings.baseUrl,
     model: settings.model,
     whole: settings.whole,
+    alone: settings.shared === false,
     apiKey: userData.subtitleTranslationKey,
     // The same service without a key is one that is not filled in yet.
     ...(backup?.baseUrl &&
@@ -165,7 +168,10 @@ export async function offerTranslations(
     );
     if (!lang || (present && !settings?.always)) return [];
     // Finished ones first, as those cost nothing.
-    const shared = await sharedTranslations({ type, id, language });
+    const shared =
+      settings?.shared === false
+        ? []
+        : await sharedTranslations({ type, id, language });
     const sources = [
       ...shared.map(({ key, from }) => ({ from, at: { shared: key } })),
       ...translationSources(subtitles, language)
@@ -568,6 +574,8 @@ const sharedText = (key: string): Promise<string | undefined> =>
 // ponytail: anyone with a setup here can add to this, fine among people who
 // share a server. A public one would want it per group of accounts.
 async function share(about: About, key: string, from: string, body: string) {
+  // Made anew by someone who wanted their own. The others keep what they have.
+  if (await sharedText(key)) return;
   await finished().set(`text:${key}`, [body], KEEP_SECONDS);
   const others = (await sharedTranslations(about)).filter((s) => s.key !== key);
   await finished().set(
@@ -687,14 +695,14 @@ export function renderTranslation(
   );
 }
 
-/** Whoever asks while it is being translated gets the same one. */
+/** Whoever asks while it is being translated gets the same one, if they share. */
 function jobFor(
   service: TranslationService,
   translation: ToMake,
   titleOf: TitleOf
 ) {
   const { language, url } = translation;
-  const key = keyOf(language, url);
+  const key = keyOf(language, url) + (service.alone ? service.model : '');
   const running = jobs.get(key);
   if (running) return running;
   const job: Job = { cues: [], texts: [], done: Promise.resolve() };
@@ -732,11 +740,11 @@ export async function translateSubtitle(
   translation: Translation,
   titleOf: TitleOf
 ): Promise<{ body: string; complete: boolean; done: Promise<void> }> {
-  const text = await sharedText(
-    'shared' in translation
-      ? translation.shared
-      : keyOf(translation.language, translation.url)
-  );
+  const shared = 'shared' in translation;
+  const key = shared
+    ? translation.shared
+    : keyOf(translation.language, translation.url);
+  const text = service.alone && !shared ? undefined : await sharedText(key);
   if (text) return { body: text, complete: true, done: Promise.resolve() };
   if ('shared' in translation) {
     throw new Error('this translation is no longer kept');

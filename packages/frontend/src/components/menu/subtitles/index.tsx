@@ -182,8 +182,15 @@ export function Subtitles() {
 
           <SettingsCard
             title="How it translates"
-            description="A finished translation is kept for a year for everyone on this Paladin, so the same film is not translated twice into one language."
+            description="Finished translations are kept for a year in Paladin’s own database."
           >
+            <Switch
+              label="Use translations that are there already"
+              help="Looks in the database of this Paladin first. If anyone here had the film or episode translated into your language, you get that one at once and for free. If not, it is translated and kept for the others. When off, it is always translated with your own AI service."
+              side="right"
+              value={settings.shared !== false}
+              onValueChange={(shared) => set({ shared })}
+            />
             <Switch
               label="Prepare the next episode"
               help="While you watch an episode with a translated subtitle, the next one is translated ahead of time."
