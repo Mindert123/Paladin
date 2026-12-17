@@ -206,6 +206,25 @@ export async function animeEpisodes(
   return videos.map((v) => ({ ...v, id: `${prefix}:${v.id}` }));
 }
 
+/** The official English titles AniList has, by its ids. */
+export async function englishTitles(
+  ids: number[]
+): Promise<Map<number, string>> {
+  const found = new Map<number, string>();
+  for (let at = 0; at < ids.length; at += 50) {
+    const { Page } = await aniList<{
+      Page: { media: Pick<AniListMedia, 'id' | 'title'>[] };
+    }>(
+      `query ($ids: [Int]) { Page(perPage: 50) {
+        media(id_in: $ids, type: ANIME) { id title { english } } } }`,
+      { ids: ids.slice(at, at + 50) }
+    );
+    for (const { id, title } of Page.media)
+      if (title.english) found.set(id, title.english);
+  }
+  return found;
+}
+
 /** The id Nuvio and stream addons know an anime best by. */
 export const bestId = (ids: AnimeEntryMappings, otherwise: string) =>
   ids.imdbId ?? (ids.kitsuId ? `kitsu:${ids.kitsuId}` : otherwise);

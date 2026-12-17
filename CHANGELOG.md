@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.14.0 (2026-12-17)
+
+- Rows of anime have **English titles**: The Frontier Lord Begins with Zero Subjects, and no longer Ryoumin 0-nin Start
+  no Henkyou Ryoushu-sama.
+- **Original titles for anime** on your Home Layout page is for who prefers those, in catalogs, folders and on detail
+  pages.
+
 ## 1.13.0 (2026-12-17)
 
 - **Hide anime** on your Home Layout page leaves anime out of every catalog and folder, while other cartoons stay. It is

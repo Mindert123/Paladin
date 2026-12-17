@@ -15,6 +15,7 @@ import {
 import { hasPosterService } from '../utils/posters.js';
 import { applyPosterModifications } from './catalog.js';
 import { inHomeLanguage } from './localized-titles.js';
+import { withOriginalTitles } from './original-titles.js';
 import { withoutAnime } from './without-anime.js';
 
 /** What TMDB has on a page. */
@@ -184,7 +185,10 @@ export async function getServiceRow(
   return applyPosterModifications(
     { userData, addons: [], manifests: {}, manifestUrl: '' },
     // Not everything that is anime has the keyword.
-    isForAnime(row.source) ? items : await withoutAnime(userData, items),
+    await withOriginalTitles(
+      userData,
+      isForAnime(row.source) ? items : await withoutAnime(userData, items)
+    ),
     type
   );
 }

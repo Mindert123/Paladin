@@ -1027,6 +1027,8 @@ export const UserDataSchema = z.object({
   excludeCinemaFilms: z.boolean().optional(), // off only when false
   /** When left out, as in `hidesAnime`. */
   excludeAnime: z.boolean().optional(),
+  /** Anime has its English title otherwise. */
+  originalAnimeTitles: z.boolean().optional(),
   excludeCached: z.boolean().optional(),
   excludeCachedFromAddons: z.array(z.string().min(1)).optional(),
   excludeCachedFromServices: z.array(z.string().min(1)).optional(),

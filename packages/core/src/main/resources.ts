@@ -54,6 +54,7 @@ import {
   applyPosterModifications,
   withQualifiedCollection,
 } from './catalog.js';
+import { withOriginalTitles } from './original-titles.js';
 import {
   hmac,
   sampleConfigFeatures,
@@ -1091,7 +1092,7 @@ export async function getMeta(
       );
       const [meta] = await applyPosterModifications(
         ctx,
-        [fetched],
+        await withOriginalTitles(ctx.userData, [fetched]),
         type,
         // Poster services know titles, not people.
         !!ctx.userData.usePosterServiceForMeta && type !== 'person'

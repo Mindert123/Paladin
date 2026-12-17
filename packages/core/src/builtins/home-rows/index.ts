@@ -10,6 +10,7 @@ import {
   makeRequest,
   type HomeRow,
 } from '../../utils/index.js';
+import { inEnglish } from './anime.js';
 import { filteredTitles, listedTitles } from './own-titles.js';
 import { THEMED_TITLES } from './themed-titles.js';
 import { withLoveTitles } from './with-love.js';
@@ -151,8 +152,10 @@ async function fetchTitles({ id, type, source }: HomeRow): Promise<Title[]> {
       const config = encodeURIComponent(
         JSON.stringify({ cinemeta: 'on', [source.code]: 'on' })
       );
-      return titles(
-        `${appConfig.presets.animeCatalogs.url[0]}/${config}/catalog/anime/${source.code}.json`
+      return inEnglish(
+        await titles(
+          `${appConfig.presets.animeCatalogs.url[0]}/${config}/catalog/anime/${source.code}.json`
+        )
       );
     }
   }

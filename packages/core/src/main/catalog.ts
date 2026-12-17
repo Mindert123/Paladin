@@ -14,6 +14,7 @@ import { shuffled } from '../utils/shuffle.js';
 import { withoutCinemaFilms } from './films-at-home.js';
 import { withoutAnime } from './without-anime.js';
 import { inHomeLanguage } from './localized-titles.js';
+import { withOriginalTitles } from './original-titles.js';
 import type {
   MetaPreview,
   MergedCatalog,
@@ -354,6 +355,7 @@ export async function applyCatalogModifications(
 
   // Before the posters, as a poster service goes over those of a language.
   catalog = await inHomeLanguage(ctx.userData, catalog);
+  catalog = await withOriginalTitles(ctx.userData, catalog);
 
   const applyPosterService = modification?.usePosterService === true;
   catalog = await applyPosterModifications(

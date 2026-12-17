@@ -9,7 +9,11 @@ const logger = createLogger('without-anime');
 /** Ids only anime has. */
 const ANIME_ID = /^(kitsu|mal|anilist|anidb):/;
 
-function imdbIdOf(item: MetaPreview & { imdb_id?: string | null }) {
+export function imdbIdOf(item: {
+  id: string;
+  type: string;
+  imdb_id?: string | null;
+}) {
   const imdbId = [item.imdb_id, item.id].find((id) => id?.startsWith('tt'));
   if (imdbId) return imdbId;
   const tmdbId = /^tmdb:(\d+)/.exec(item.id)?.[1];

@@ -1508,7 +1508,7 @@ const FILTER_FIELDS: (keyof UserData)[] = [
   'excludedKeywords', 'includedKeywords', 'requiredKeywords', 'preferredKeywords',
   'excludedReleaseGroups', 'includedReleaseGroups', 'requiredReleaseGroups', 'preferredReleaseGroups',
   'enableSeadex', 'excludeSeasonPacks', 'excludeTrailers', 'excludeCinemaFilms',
-  'excludeAnime',
+  'excludeAnime', 'originalAnimeTitles',
   'excludeCached', 'excludeCachedFromAddons', 'excludeCachedFromServices',
   'excludeCachedFromStreamTypes', 'excludeCachedMode',
   'excludeUncached', 'excludeUncachedFromAddons', 'excludeUncachedFromServices',

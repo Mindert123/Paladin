@@ -342,6 +342,18 @@ export function CatalogTitles() {
           setUserData((prev) => ({ ...prev, excludeAnime: value }))
         }
       />
+      {!hidesAnime(userData) && (
+        <Switch
+          id="originalAnimeTitles"
+          side="right"
+          label="Original titles for anime"
+          help="Such as Shingeki no Kyojin for Attack on Titan, in your catalogs and folders and on detail pages. Without this it has its English title, or the one in the language above where TMDB has it."
+          value={!!userData.originalAnimeTitles}
+          onValueChange={(value) =>
+            setUserData((prev) => ({ ...prev, originalAnimeTitles: value }))
+          }
+        />
+      )}
       <Switch
         id="excludeCinemaFilms"
         side="right"

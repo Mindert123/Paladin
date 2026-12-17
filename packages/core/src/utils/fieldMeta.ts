@@ -254,6 +254,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   upstreamCatalogOrder: { label: 'Upstream Catalog Order', group: 'misc', type: 'scalar', page: 'home-layout', sectionId: 'catalogs' },
   excludeCinemaFilms: { label: 'Hide Films Without Sources', group: 'misc', type: 'scalar', page: 'home-layout', sectionId: 'catalogTitles', keywords: ['cinema', 'unreleased', 'available'] },
   excludeAnime: { label: 'Hide Anime', group: 'misc', type: 'scalar', page: 'home-layout', sectionId: 'catalogTitles', keywords: ['anime', 'japanese'] },
+  originalAnimeTitles: { label: 'Original Anime Titles', group: 'misc', type: 'scalar', page: 'home-layout', sectionId: 'catalogTitles', keywords: ['anime', 'romaji', 'english', 'japanese'] },
   mergedCatalogs: { label: 'Merged Catalogs', group: 'misc', type: 'scalar', page: 'home-layout', sectionId: 'catalogs' },
   nuvioCollections: { label: 'Home Layout', group: 'misc', type: 'scalar', page: 'home-layout', keywords: ['nuvio', 'collections', 'folders', 'home', 'covers'] },
   homeLanguage: { label: 'Home Screen Language', group: 'misc', type: 'scalar', page: 'home-layout', sectionId: 'catalogTitles', keywords: ['language', 'translate', 'titles', 'names', 'layout'] },
