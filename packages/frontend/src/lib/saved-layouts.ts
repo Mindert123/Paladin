@@ -53,7 +53,7 @@ export function layoutOf(data: UserData): HomeLayout {
     ...merged.flatMap(sourcesOf).map(catalogKey),
     ...(data.nuvioCollections ?? []).flatMap((c) =>
       c.folders.flatMap((f) =>
-        f.sources.flatMap((s) => ('service' in s ? [] : catalogKey(s)))
+        f.sources.flatMap((s) => ('id' in s ? catalogKey(s) : []))
       )
     ),
   ]);
@@ -146,7 +146,7 @@ export function withSavedLayout(
               ...folder,
               sources: folder.sources.flatMap(
                 (source): typeof folder.sources =>
-                  'service' in source ? [source] : moved(source)
+                  'id' in source ? moved(source) : [source]
               ),
             })),
           },

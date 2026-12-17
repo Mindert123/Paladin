@@ -13,6 +13,8 @@ import {
 } from '../nuvio-merge.js';
 import type {
   ConnectResult,
+  CoverPage,
+  CoverSearch,
   LinkedAccountPlatform,
   NuvioProfile,
   PushOutcome,
@@ -46,6 +48,9 @@ interface Session {
   user?: { email?: string };
 }
 
+/** How many covers Nuvio's own site asks for at a time. */
+const COVERS = 24;
+
 const baseUrl = () => appConfig.linkedAccounts.nuvioUrl.replace(/\/+$/, '');
 
 const failed = (message: string, status = 502) =>
@@ -64,7 +69,7 @@ async function request<T>(
   token?: string
 ) {
   const response = await requestJson<T & { msg?: string; message?: string }>(
-    `${baseUrl()}${path}`,
+    path.startsWith('/') ? `${baseUrl()}${path}` : path,
     {
       method: body ? 'POST' : 'GET',
       body,
@@ -240,6 +245,53 @@ export async function nuvioProfiles(
   });
 }
 
+/** Only what has a picture that others can load. */
+export function coversIn(json: unknown, site: string): CoverPage {
+  const items = (json as { items?: unknown } | null)?.items;
+  if (!Array.isArray(items)) {
+    throw failed('Nuvio sent something unexpected instead of covers.');
+  }
+  const address = (path: unknown) => {
+    if (typeof path !== 'string' || !path) return undefined;
+    const url = URL.canParse(path, site) ? new URL(path, site) : undefined;
+    return url && /^https?:$/.test(url.protocol) ? url.href : undefined;
+  };
+  return {
+    covers: items.flatMap((item) => {
+      const image = address(item?.image_url);
+      return image
+        ? [
+            {
+              id: String(item.id),
+              title: String(item.title || 'Cover'),
+              image,
+              thumbnail: address(item.thumbnail_url) ?? image,
+            },
+          ]
+        : [];
+    }),
+    more: items.length >= COVERS,
+  };
+}
+
+/** Nuvio keeps these on its site, and only shows them to who is signed in. */
+async function nuvioCovers(
+  account: SignedIn,
+  save: Save,
+  { search, orientation, format, sort, page }: CoverSearch
+): Promise<CoverPage> {
+  const site = baseUrl().replace('://api.', '://');
+  const query = new URLSearchParams({
+    ...{ sort, orientation, page: String(page), limit: String(COVERS) },
+    ...(format === 'all' ? {} : { format }),
+    ...(search ? { search } : {}),
+  });
+  return coversIn(
+    await call(account, save, `${site}/api/covers?${query}`),
+    site
+  );
+}
+
 export const nuvioPlatform: LinkedAccountPlatform = {
   id: 'nuvio',
   name: 'Nuvio',
@@ -296,6 +348,7 @@ export const nuvioPlatform: LinkedAccountPlatform = {
   revoke: (account) => nuvioSignOut(account),
 
   profiles: nuvioProfiles,
+  covers: nuvioCovers,
 
   async push(
     account,

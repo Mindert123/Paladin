@@ -34,10 +34,10 @@ import {
   nuvioServiceRows,
   nuvioThemeRows,
 } from '../../../../../core/src/utils/nuvio-services';
-import { useGenres } from './catalog-metas';
+import { keptName, useGenres } from './catalog-metas';
 
 type FolderSource = NuvioFolder['sources'][number];
-type AddonSource = Exclude<FolderSource, NuvioServiceSource>;
+type AddonSource = Extract<FolderSource, { id: string }>;
 
 const MAX_SOURCES = 50;
 const TYPES = [
@@ -381,6 +381,33 @@ export function FolderSources({
                     </Chip>
                   );
                 }
+                if ('kept' in source) {
+                  const { kept } = source;
+                  const from =
+                    kept.provider === 'addon'
+                      ? `the addon ${kept.addonId}`
+                      : { tmdb: 'TMDB', trakt: 'Trakt' }[kept.provider];
+                  return (
+                    <Chip
+                      key={key}
+                      rows={rows}
+                      index={index}
+                      name={keptName(kept)}
+                      type={
+                        /^(tv|series)$/i.test(kept.type ?? kept.mediaType ?? '')
+                          ? 'series'
+                          : 'movie'
+                      }
+                      filters={0}
+                      problem={false}
+                    >
+                      <p className="text-sm text-[--muted]">
+                        Nuvio gets this from {from}, so Paladin leaves it as it
+                        is and can’t show it in the preview.
+                      </p>
+                    </Chip>
+                  );
+                }
                 const catalog = byKey.get(catalogKey(source));
                 return (
                   <Chip
@@ -424,7 +451,7 @@ export function FolderSources({
             const source = addable.get(names.at(-1) ?? '');
             if (!source) return;
             const catalog =
-              'service' in source ? undefined : byKey.get(catalogKey(source));
+              'id' in source ? byKey.get(catalogKey(source)) : undefined;
             onChange([
               ...sources,
               catalog?.genreRequired

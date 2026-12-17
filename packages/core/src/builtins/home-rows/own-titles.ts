@@ -90,10 +90,13 @@ const CHART = `query ($country: Country!, $filter: StreamingChartsFilter) {
 const PACKAGES = `query ($country: Country!) {
   packages(country: $country, platform: WEB) { packageId shortName }
 }`;
-const TITLES = `query ($country: Country!, $after: String, $filter: TitleFilter, $sort: PopularTitlesSorting!) {
+/** `extra` is only asked for when needed, as it makes the answer much larger. */
+const titlesQuery = (
+  extra: string
+) => `query ($country: Country!, $after: String, $filter: TitleFilter, $sort: PopularTitlesSorting!) {
   popularTitles(country: $country, first: 100, after: $after, filter: $filter, sortBy: $sort) {
     pageInfo { endCursor hasNextPage }
-    edges { node { ${CONTENT} } }
+    edges { node { ${CONTENT} ${extra && `more: content(country: $country, language: "en") { ${extra} }`} } }
   }
 }`;
 
@@ -109,6 +112,10 @@ interface Edge {
       genres?: { translation: string }[] | null;
       externalIds?: { imdbId?: string | null } | null;
       scoring?: { imdbScore?: number | null } | null;
+    };
+    more?: {
+      credits?: { name: string; role: string }[] | null;
+      productionCountries?: string[] | null;
     };
   };
 }
@@ -191,12 +198,45 @@ export async function topTitles(
 
 const SORTS = { popular: 'POPULAR', new: 'RELEASE_YEAR', top: 'IMDB_SCORE' };
 
+const plainName = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[^\p{L}]/gu, '')
+    .toLowerCase();
+
+/**
+ * A search also finds what only looks like a name: Saving Private Ryan for Ryan
+ * Gosling. When it is someone's name, what they had no part in goes, and so do
+ * documentaries about them. For a director that is also what they only appear
+ * in.
+ */
+export function ofPerson<T extends Pick<Edge, 'node'>>(
+  edges: T[],
+  { about = '', genre, directed }: Partial<OwnFilters>
+): T[] {
+  const name = plainName(about);
+  const partIn = (role?: string) =>
+    edges.filter(
+      ({ node: { content, more } }) =>
+        more?.credits?.some(
+          (c) => plainName(c.name) === name && (!role || c.role === role)
+        ) &&
+        (genre === 'doc' ||
+          !content.genres?.some((g) => g.translation === 'Documentary'))
+    );
+  const any = partIn();
+  if (!name || any.length < 2) return edges;
+  const made = partIn('DIRECTOR');
+  return directed || made.length > partIn('ACTOR').length ? made : any;
+}
+
 /** Every title that fits what someone chose. */
 export async function filteredTitles(
   source: OwnFilters,
   type: Type
 ): Promise<Title[]> {
   const { sort, about, genre, madeIn, since, until, minRating } = source;
+  const onlyThere = !!(madeIn && source.onlyThere);
   const service = nuvioService(source.service);
   const country = service
     ? nuvioServiceRegion(service, source.region)
@@ -222,20 +262,31 @@ export async function filteredTitles(
     packages: service && (await packagesOf(service.providers, country)),
   };
 
-  const titles: Title[] = [];
+  const query = titlesQuery(
+    [about && 'credits { name role }', onlyThere && 'productionCountries']
+      .filter(Boolean)
+      .join(' ')
+  );
+  let edges: Edge[] = [];
   let after: string | undefined;
   // It only sorts by year, so the newest are picked from a whole lot.
-  for (let page = 0; page < (sort === 'new' ? 5 : MOST / 100); page++) {
-    const { popularTitles: found } = await justWatch<Found>(TITLES, {
+  const pages = sort === 'new' || onlyThere ? 5 : MOST / 100;
+  for (let page = 0; page < pages; page++) {
+    const { popularTitles: found } = await justWatch<Found>(query, {
       ...{ country, after, filter },
       sort: SORTS[sort],
     });
-    titles.push(...found.edges.flatMap((edge) => titleOf(edge, type)));
+    edges.push(
+      ...found.edges.filter(
+        ({ node }) => !onlyThere || node.more?.productionCountries?.length === 1
+      )
+    );
     if (!found.pageInfo.hasNextPage) break;
     after = found.pageInfo.endCursor;
   }
-  if (sort !== 'new') return titles;
-  return titles
-    .sort((a, b) => (b.released ?? '').localeCompare(a.released ?? ''))
-    .slice(0, MOST);
+  if (about) edges = ofPerson(edges, source);
+  const titles = edges.flatMap((edge) => titleOf(edge, type));
+  if (sort === 'new')
+    titles.sort((a, b) => (b.released ?? '').localeCompare(a.released ?? ''));
+  return titles.slice(0, MOST);
 }

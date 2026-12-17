@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.16.0 (2026-12-17)
+
+- **Over a hundred ready-made lists** in Add catalogs: films with well-known actors, films by well-known directors,
+  titles made in one country only, what is new in each genre, and favourites from the 2020s. They stay up to date by
+  themselves. Pick one to see what is in it first, which works for every row of Paladin.
+- **Import collections** from a file, or from text you paste: a layout that someone shares for Nuvio. Choose what to take
+  along. Rows of other addons are kept as they are, and need that addon in Nuvio.
+- **Covers from nuvio.tv** for folders, when you are signed in to Nuvio on the Install page: search them, and choose
+  between still and moving ones.
+- A catalog of your own about a person only has what they made or were in. Ryan Gosling no longer gives Saving Private
+  Ryan.
+
 ## 1.15.0 (2026-12-17)
 
 - **Top 10 rows** of what is watched most today: in your country or another, over everything or on one streaming

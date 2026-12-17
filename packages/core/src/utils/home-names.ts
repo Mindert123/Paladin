@@ -15,6 +15,18 @@ export const HOME_LANGUAGES = [
   { value: 'no', label: 'Norsk' },
 ];
 
+/** The countries with a row of their own. */
+// prettier-ignore
+export const HOME_COUNTRIES = [
+  'AU', 'BE', 'BR', 'CN', 'DE', 'DK', 'ES', 'FI', 'FR', 'GB', 'HK', 'IE', 'IN', 'IT', 'JP', 'KR', 'MX', 'NL', 'NO',
+  'PL', 'SE', 'TR',
+];
+export const countryName = (code: string, language = 'en') =>
+  new Intl.DisplayNames([language], { type: 'region' }).of(code) ?? code;
+const countries = new Map(
+  HOME_COUNTRIES.map((code) => [countryName(code), code])
+);
+
 /** The languages there are names in, in the order of the translations below. */
 export const HOME_NAME_LANGUAGES = [
   'nl',
@@ -155,6 +167,7 @@ const PATTERNS: [
   (...parts: string[]) => [name: string, of?: string],
 ][] = [
   [/^Highly rated (.+)$/, (genre) => ['Highly rated', genre]],
+  [/^New ((?!.* (movies|series)$).+)$/, (genre) => ['New', genre]],
   [
     /^(Popular|New|Latest|Top rated) (.+) (movies|series)$/,
     (sort, word, type) => [`${sort === 'Latest' ? 'New' : sort} ${type}`, word],
@@ -182,6 +195,8 @@ export function homeName(english: string, language = 'en'): string {
 
   const whole = known(english);
   if (whole) return whole;
+  const country = countries.get(english);
+  if (country) return countryName(country, base);
 
   const decade = /^(.*?)(\d{2,4})s$/.exec(english);
   if (decade) {

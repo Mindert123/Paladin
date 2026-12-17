@@ -55,7 +55,9 @@ Reply with nothing but a JSON object:
  "collections": [{"title": short, "folders": [ids]}]}
 
 "rows" has 6 to 12. Each is one of these ids:
-${HOME_ROWS.map(({ id }) => id).join(' ')}
+${HOME_ROWS.filter(({ source }) => source.from !== 'filters')
+  .map(({ id }) => id)
+  .join(' ')}
 Or one of your own, for anything these do not have:
 {"name": short, "type": "movie" or "series", "sort": "popular", "new" or "top", "about": an actor, a director or a subject in one to three English words, "genre": ${Object.entries(
     OWN_GENRES

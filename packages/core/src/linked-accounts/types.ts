@@ -43,6 +43,21 @@ export interface NuvioProfile {
   addonsFrom: number;
 }
 
+/** What to look for among the covers people share on nuvio.tv. */
+export interface CoverSearch {
+  search?: string;
+  orientation: 'all' | 'landscape' | 'portrait';
+  format: 'all' | 'gif' | 'jpg' | 'png';
+  sort: 'popular' | 'recent';
+  page: number;
+}
+
+export interface CoverPage {
+  covers: { id: string; title: string; image: string; thumbnail: string }[];
+  /** Whether there is a next page. */
+  more: boolean;
+}
+
 export interface LinkedAccount {
   id: string;
   uuid: string;
@@ -168,6 +183,12 @@ export interface LinkedAccountPlatform extends PlatformDescriptor {
     account: ResolvedLinkedAccount,
     save: PushContext['save']
   ): Promise<NuvioProfile[]>;
+  /** Pictures to put on folders, shared by the people who use it. */
+  covers?(
+    account: ResolvedLinkedAccount,
+    save: PushContext['save'],
+    search: CoverSearch
+  ): Promise<CoverPage>;
   /** Withdraws the stored credential on unlink, where the platform allows it. */
   revoke?(account: ResolvedLinkedAccount): Promise<void>;
 }

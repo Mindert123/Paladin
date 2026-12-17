@@ -2,11 +2,13 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   fromHomeEntries,
+  fromNuvioJson,
   homeAnchors,
   homeEntries,
   nuvioCatalogs,
   toNuvioJson,
 } from './nuvio.js';
+import { HomeLayoutSchema } from '../db/schemas.js';
 import { withPosters } from './posters.js';
 import {
   NUVIO_SERVICES,
@@ -269,5 +271,99 @@ describe('nuvioServiceQuery', () => {
   it('never names a theme like a service, as they share their artwork', () => {
     const ids = [...NUVIO_SERVICES, ...NUVIO_THEMES].map((s) => s.id);
     assert.equal(new Set(ids).size, ids.length);
+  });
+});
+
+describe('fromNuvioJson', () => {
+  const trakt = {
+    provider: 'trakt',
+    title: 'Mine',
+    traktListId: 12,
+    mediaType: 'MOVIE',
+    sortBy: 'rank',
+    sortHow: 'asc',
+  };
+  const other = {
+    provider: 'addon',
+    addonId: 'com.other',
+    type: 'movie',
+    catalogId: 'top',
+  };
+  const netflix = nuvioServiceRows(nuvioService('netflix')!)[0];
+  const collection = {
+    id: 'c',
+    title: 'C',
+    viewMode: 'ROWS' as const,
+    showAllTab: false,
+    region: 'NL',
+    folders: [
+      {
+        id: 'f',
+        title: 'F',
+        shape: 'landscape' as const,
+        coverImageUrl: 'https://example.com/a.png',
+        sources: [
+          netflix,
+          { id: 'abc1234.typed', type: 'movie', genre: 'Drama' },
+          { kept: other as any },
+          { kept: trakt as any },
+        ],
+      },
+    ],
+  };
+  const plain = (value: unknown) => JSON.parse(JSON.stringify(value));
+  const out = (collections: any) =>
+    plain(
+      toNuvioJson(
+        { ...config, nuvioCollections: collections },
+        'addon.id',
+        'https://paladin.test',
+        true
+      )
+    );
+
+  it('reads back what was exported, and keeps what is of something else', () => {
+    const read = fromNuvioJson(out([collection]), config);
+    assert.deepEqual(plain(read), [plain(collection)]);
+    assert.deepEqual(out(read), out([collection]));
+  });
+
+  it('reads old files, and leaves out what can not be saved', () => {
+    const [read] = fromNuvioJson(
+      [
+        {
+          id: 'old',
+          title: 'x'.repeat(200),
+          folders: [
+            {
+              id: 'f',
+              title: 'F',
+              tileShape: 'wide',
+              coverImageUrl: 'javascript:alert(1)',
+              catalogSources: [
+                { addonId: 'com.other', type: 'movie', catalogId: 'top' },
+                { addonId: 'com.other', type: 'movie' },
+                null,
+              ],
+            },
+          ],
+        },
+      ],
+      config
+    );
+    assert.equal(read.title.length, 100);
+    assert.equal(read.folders[0].shape, 'landscape');
+    assert.equal(read.folders[0].coverImageUrl, undefined);
+    assert.deepEqual(read.folders[0].sources, [{ kept: other }]);
+    assert.ok(
+      HomeLayoutSchema.safeParse({
+        entries: [read],
+        merged: [],
+        rows: [],
+        addons: {},
+      }).success
+    );
+    for (const wrong of [null, {}, [], 'text', [{ id: 'a' }]])
+      assert.throws(() => fromNuvioJson(wrong, config));
   });
 });

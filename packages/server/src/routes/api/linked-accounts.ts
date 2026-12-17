@@ -40,6 +40,14 @@ const PushSchema = z
   .object({ replaceCollections: z.boolean().optional() })
   .default({});
 
+const CoverSchema = z.object({
+  search: z.string().trim().max(100).optional(),
+  orientation: z.enum(['all', 'landscape', 'portrait']).default('all'),
+  format: z.enum(['all', 'gif', 'jpg', 'png']).default('all'),
+  sort: z.enum(['popular', 'recent']).default('popular'),
+  page: z.coerce.number().int().min(1).max(500).default(1),
+});
+
 const ProbeSchema = z.object({
   platform: z.string().min(1),
   instanceUrl: z.string().max(2048).optional(),
@@ -159,6 +167,13 @@ router.delete(
 router.get(
   '/:id/profiles',
   handle(async (req, uuid) => LinkedAccountService.profiles(uuid, id(req)))
+);
+
+router.get(
+  '/:id/covers',
+  handle(async (req, uuid) =>
+    LinkedAccountService.covers(uuid, id(req), parse(CoverSchema, req.query))
+  )
 );
 
 router.post(

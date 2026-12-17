@@ -11,13 +11,17 @@ import {
 } from './manifest-urls.js';
 import { getPlatform } from './registry.js';
 import type {
+  CoverPage,
+  CoverSearch,
   LinkedAccount,
+  LinkedAccountPlatform,
   LinkedAccountPlatformId,
   NuvioProfile,
   NuvioPushSettings,
   ProbeResult,
   PushContext,
   PushResult,
+  ResolvedLinkedAccount,
   ResolvedManifest,
 } from './types.js';
 
@@ -39,6 +43,34 @@ function notFound(): never {
     404,
     'That linked account does not exist.'
   );
+}
+
+/** Asks a platform for something, and remembers a sign-in that has expired. */
+async function read<T>(
+  uuid: string,
+  id: string,
+  ask: (
+    platform: LinkedAccountPlatform,
+    account: ResolvedLinkedAccount,
+    save: PushContext['save']
+  ) => Promise<T>
+): Promise<T> {
+  assertEnabled();
+  const account = await LinkedAccountRepository.resolve(uuid, id);
+  if (!account) notFound();
+  try {
+    return await ask(getPlatform(account.platform), account, (patch) =>
+      LinkedAccountRepository.update(uuid, id, patch)
+    );
+  } catch (error) {
+    if (error instanceof APIError && error.statusCode === 401) {
+      await LinkedAccountRepository.recordPush(uuid, id, {
+        status: 'expired',
+        error: error.message,
+      });
+    }
+    throw error;
+  }
 }
 
 export class LinkedAccountService {
@@ -161,25 +193,29 @@ export class LinkedAccountService {
   }
 
   /** Read from the platform each time, as they change there. */
-  static async profiles(uuid: string, id: string): Promise<NuvioProfile[]> {
-    assertEnabled();
-    const account = await LinkedAccountRepository.resolve(uuid, id);
-    if (!account) notFound();
-    try {
-      return (
-        (await getPlatform(account.platform).profiles?.(account, (patch) =>
-          LinkedAccountRepository.update(uuid, id, patch)
-        )) ?? []
-      );
-    } catch (error) {
-      if (error instanceof APIError && error.statusCode === 401) {
-        await LinkedAccountRepository.recordPush(uuid, id, {
-          status: 'expired',
-          error: error.message,
-        });
-      }
-      throw error;
-    }
+  static profiles(uuid: string, id: string): Promise<NuvioProfile[]> {
+    return read(
+      uuid,
+      id,
+      async (platform, account, save) =>
+        (await platform.profiles?.(account, save)) ?? []
+    );
+  }
+
+  static covers(
+    uuid: string,
+    id: string,
+    search: CoverSearch
+  ): Promise<CoverPage> {
+    return read(
+      uuid,
+      id,
+      async (platform, account, save) =>
+        (await platform.covers?.(account, save, search)) ?? {
+          covers: [],
+          more: false,
+        }
+    );
   }
 
   /**

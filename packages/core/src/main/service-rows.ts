@@ -11,6 +11,7 @@ import {
   nuvioServiceQuery,
   SERVICE_ROW,
   serviceRowId,
+  unpackServiceRow,
 } from '../utils/nuvio-services.js';
 import { hasPosterService } from '../utils/posters.js';
 import { applyPosterModifications } from './catalog.js';
@@ -86,29 +87,9 @@ export function serviceRowCatalogs(userData: UserData): Manifest['catalogs'] {
 
 /** The row an id stands for, which the id itself holds. */
 export function parseServiceRow(id: string) {
-  if (!id.startsWith(SERVICE_ROW)) return undefined;
-  const { region, ...row } = Object.fromEntries(
-    new URLSearchParams(
-      Buffer.from(id.slice(SERVICE_ROW.length), 'base64url').toString()
-    )
-  );
-  const number = (value?: string) => (value ? Number(value) : undefined);
-  const { data } = NuvioServiceSource.safeParse({
-    ...row,
-    genre: number(row.genre),
-    minRating: number(row.minRating),
-    since: number(row.since),
-    until: number(row.until),
-    company: number(row.company),
-    originals: row.originals === 'true' || undefined,
-    christmas: row.christmas === 'true' || undefined,
-  });
-  return (
-    data && {
-      source: data,
-      region: /^[A-Z]{2}$/.test(region ?? '') ? region : undefined,
-    }
-  );
+  const row = unpackServiceRow(id);
+  const { data } = NuvioServiceSource.safeParse(row?.source);
+  return data && { source: data, region: row?.region };
 }
 
 /** The titles of a row, with the posters of the chosen service. */

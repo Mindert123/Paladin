@@ -1,3 +1,4 @@
+import { HOME_COUNTRIES, countryName } from './home-names.js';
 import {
   NUVIO_SERVICES,
   nuvioService,
@@ -34,10 +35,14 @@ export interface OwnFilters {
   sort: 'popular' | 'new' | 'top';
   /** An actor, a director or a subject. */
   about?: string;
+  /** Only what who it is about has directed. */
+  directed?: boolean;
   /** One of `OWN_GENRES`. */
   genre?: string;
   /** Where it was made, as two letters. */
   madeIn?: string;
+  /** Not what it made together with other countries. */
+  onlyThere?: boolean;
   since?: number;
   until?: number;
   minRating?: number;
@@ -131,6 +136,71 @@ const THEMES: [id: string, name: string, types?: readonly HomeRow['type'][]][] =
   ['nordic-crime', 'Nordic crime', ['series']],
 ];
 
+/** By the code JustWatch has for them, with what `GENRES` calls them. */
+// prettier-ignore
+const NEW_GENRES: [id: string, code: string][] = [
+  ['action', 'act'], ['comedy', 'cmy'], ['drama', 'drm'], ['crime', 'crm'], ['thriller', 'trl'], ['scifi', 'scf'],
+  ['fantasy', 'fnt'], ['horror', 'hrr'], ['romance', 'rma'], ['family', 'fml'], ['animation', 'ani'],
+  ['documentary', 'doc'],
+];
+
+// prettier-ignore
+const ACTORS = [
+  'Adam Sandler', 'Al Pacino', 'Anthony Hopkins', 'Arnold Schwarzenegger', 'Brad Pitt', 'Bruce Willis',
+  'Cillian Murphy', 'Clint Eastwood', 'Denzel Washington', 'Dwayne Johnson', 'Emma Stone', 'Harrison Ford',
+  'Jackie Chan', 'Jason Statham', 'Jim Carrey', 'Julia Roberts', 'Keanu Reeves', 'Leonardo DiCaprio', 'Liam Neeson',
+  'Margot Robbie', 'Matt Damon', 'Meryl Streep', 'Morgan Freeman', 'Robert De Niro', 'Robin Williams', 'Ryan Gosling',
+  'Sandra Bullock', 'Scarlett Johansson', 'Sylvester Stallone', 'Tom Cruise', 'Tom Hanks', 'Will Smith',
+];
+// prettier-ignore
+const DIRECTORS = [
+  'Alfred Hitchcock', 'Bong Joon Ho', 'Christopher Nolan', 'David Fincher', 'Denis Villeneuve',
+  'Francis Ford Coppola', 'Guy Ritchie', 'Hayao Miyazaki', 'James Cameron', 'Joel Coen',
+  'Martin Scorsese', 'Paul Verhoeven', 'Peter Jackson', 'Quentin Tarantino', 'Ridley Scott', 'Stanley Kubrick',
+  'Steven Spielberg', 'Tim Burton', 'Wes Anderson',
+];
+const idOf = (name: string) => name.toLowerCase().replace(/ /g, '-');
+
+/** Ready-made lists that JustWatch fills, so they stay up to date. */
+const LISTS: HomeRow[] = [
+  ...NEW_GENRES.flatMap(([id, genre]) =>
+    pair(
+      `new-${id}`,
+      `New ${GENRES.find((g) => g[0] === id)![2].toLowerCase()}`,
+      { from: 'filters', sort: 'new', genre }
+    )
+  ),
+  ...HOME_COUNTRIES.map((madeIn) => ({ madeIn, name: countryName(madeIn) }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .flatMap(({ madeIn, name }) =>
+      pair(`from-${madeIn.toLowerCase()}`, name, {
+        ...{
+          from: 'filters',
+          sort: 'popular',
+          madeIn,
+          onlyThere: true,
+          minRating: 6,
+        },
+      })
+    ),
+  ...ACTORS.flatMap((about) =>
+    pair(
+      `actor-${idOf(about)}`,
+      about,
+      { from: 'filters', sort: 'popular', about },
+      ['movie']
+    )
+  ),
+  ...DIRECTORS.flatMap((about) =>
+    pair(
+      `director-${idOf(about)}`,
+      about,
+      { from: 'filters', sort: 'popular', about, directed: true },
+      ['movie']
+    )
+  ),
+];
+
 /** What is about Christmas, by its name or description. */
 export const CHRISTMAS =
   /\b(christmas|(e?x)-?mas|holidaze|the holidays|holiday season|santas?(?! (ana|barbara|clara|cruz|fe|maria|monica)\b))\b/i;
@@ -157,7 +227,7 @@ export const HOME_ROWS: HomeRow[] = [
       types
     ),
   ]),
-  ...[1950, 1960, 1970, 1980, 1990, 2000, 2010].flatMap((since) =>
+  ...[1950, 1960, 1970, 1980, 1990, 2000, 2010, 2020].flatMap((since) =>
     pair(
       `${since}s`,
       `Favourites from the ${since}s`,
@@ -192,6 +262,7 @@ export const HOME_ROWS: HomeRow[] = [
     type: 'movie',
     source: { from: 'anime', code: 'myanimelist_top-movies' },
   },
+  ...LISTS,
 ];
 
 /** Only part of another service there, so JustWatch has no chart of it. */
@@ -299,8 +370,10 @@ function ownRow(entry: string): HomeRow | undefined {
       from: 'filters',
       sort: (text('sort', /^(new|top)$/) ?? 'popular') as OwnFilters['sort'],
       about: all.get('about')?.trim().slice(0, 100) || undefined,
+      directed: all.get('directed') === 'true' || undefined,
       genre: Object.hasOwn(OWN_GENRES, genre) ? genre : undefined,
       madeIn: text('madeIn', /^[A-Z]{2}$/),
+      onlyThere: all.get('onlyThere') === 'true' || undefined,
       since: number('since'),
       until: number('until'),
       minRating: number('minRating'),

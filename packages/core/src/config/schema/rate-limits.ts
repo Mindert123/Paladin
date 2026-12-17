@@ -140,7 +140,7 @@ export const rateLimitsSchema = {
   }),
   linkedAccountsApi: rateLimit({
     windowDefault: 60,
-    maxDefault: 20,
+    maxDefault: 60,
     envPrefix: 'LINKED_ACCOUNTS_API',
     label: 'linked accounts API',
   }),

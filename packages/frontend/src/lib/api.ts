@@ -199,6 +199,8 @@ import type {
   NuvioProfile,
   NuvioPushSettings,
   PlatformDescriptor,
+  CoverPage,
+  CoverSearch,
   AddonInfo,
   AddonTarget,
   ChangeResult,
@@ -713,6 +715,7 @@ export async function fetchUserAnalytics(
   );
 }
 
+export type { CoverSearch } from '@aiostreams/core';
 export type LinkedAccountPlatformId = 'stremio' | 'aiomanager' | 'nuvio';
 
 export type LinkedAccountPlatformInfo = PlatformDescriptor;
@@ -827,6 +830,22 @@ export async function unlinkAccount(credentials: Credentials, id: string) {
 export async function fetchNuvioProfiles(credentials: Credentials, id: string) {
   return api<NuvioProfile[]>(
     `GET /linked-accounts/${id}/profiles`,
+    authed(credentials)
+  );
+}
+
+/** Covers people share on nuvio.tv, on behalf of a signed-in account. */
+export async function fetchNuvioCovers(
+  credentials: Credentials,
+  id: string,
+  { search, ...rest }: CoverSearch
+) {
+  const query = new URLSearchParams({
+    ...{ ...rest, page: String(rest.page) },
+    ...(search ? { search } : {}),
+  });
+  return api<CoverPage>(
+    `GET /linked-accounts/${id}/covers?${query}`,
     authed(credentials)
   );
 }

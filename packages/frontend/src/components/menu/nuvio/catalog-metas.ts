@@ -1,5 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import type { CatalogModification, NuvioFolder } from '@aiostreams/core';
+import type {
+  CatalogModification,
+  NuvioFolder,
+  NuvioKeptSource,
+} from '@aiostreams/core';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { catalogKey } from '../addons/_components/catalog-order';
@@ -53,7 +57,7 @@ function useSaved<T>(
 /** One row of titles: a catalog of this addon, or a streaming service's. */
 export interface Source {
   title: string;
-  /** Where the saved configuration answers for it. */
+  /** Where the saved configuration answers for it. Empty when only Nuvio can. */
   path: string;
 }
 
@@ -71,6 +75,16 @@ export function catalogSource(
   };
 }
 
+/** What to call a row of which Paladin only has what Nuvio noted. */
+export const keptName = ({
+  title,
+  catalogId,
+  genre,
+}: NuvioKeptSource['kept']) =>
+  [title || catalogId?.split(/[.:/]/).filter(Boolean).at(-1) || 'Row', genre]
+    .filter(Boolean)
+    .join(' · ');
+
 /** What a folder shows, in order and without doubles, as Nuvio gets it. */
 export function sourcesOf(
   folder: NuvioFolder,
@@ -78,6 +92,7 @@ export function sourcesOf(
   catalogs: CatalogModification[]
 ): Source[] {
   const sources = folder.sources.flatMap((source): Source[] => {
+    if ('kept' in source) return [{ title: keptName(source.kept), path: '' }];
     if ('service' in source) {
       if (!nuvioService(source.service)) return [];
       const type = source.type === 'movie' ? 'movie' : 'series';
@@ -88,7 +103,7 @@ export function sourcesOf(
     const catalog = catalogs.find((c) => catalogKey(c) === key);
     return catalog ? [catalogSource(catalog, source.genre)] : [];
   });
-  return [...new Map(sources.map((s) => [s.path, s])).values()];
+  return [...new Map(sources.map((s) => [s.path || s.title, s])).values()];
 }
 
 /** Width to height of a folder's tile. */
@@ -110,7 +125,7 @@ export function useHasTmdb() {
 
 /** Until the first save there is nothing to ask, so the preview shows blanks. */
 export function useMetas(source: Source | undefined) {
-  return useSaved(source?.path ?? '', !!source, (body): PreviewMeta[] =>
+  return useSaved(source?.path ?? '', !!source?.path, (body): PreviewMeta[] =>
     (body.metas ?? [])
       // What the saved configuration says of an addon that is not saved yet.
       .filter((m: PreviewMeta) => m.description !== 'Addon not found')

@@ -1031,7 +1031,11 @@ export function NuvioPreview({
         ? hasPosterService(userData)
           ? 'Add a TMDB key on the Services page to see streaming services here, and to use your poster service for them in Nuvio.'
           : 'Streaming services show posters here once you add a TMDB key on the Services page. Nuvio doesn’t need one.'
-        : 'Drawn smaller than on your TV, so more fits. Continue Watching shows example titles. The arrow keys work like a remote.';
+        : collections.some((c) =>
+              c.folders.some((f) => f.sources.some((s) => 'kept' in s))
+            )
+          ? 'Rows that came along from other addons stay empty here. Nuvio fills them.'
+          : 'Drawn smaller than on your TV, so more fits. Continue Watching shows example titles. The arrow keys work like a remote.';
 
   const shelves = homeEntries(home).map((entry) => {
     if (!isCollection(entry))

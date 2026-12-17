@@ -12,6 +12,7 @@ import {
 } from '../../utils/index.js';
 import { readLayout } from './ai-layout.js';
 import { HomeRows, tidy } from './index.js';
+import { ofPerson } from './own-titles.js';
 import { THEMED_TITLES } from './themed-titles.js';
 
 describe('home rows', () => {
@@ -54,6 +55,37 @@ describe('home rows', () => {
     );
   });
 
+  it('about someone only have what they made, or were in', () => {
+    const film = (title: string, ...credits: [string, string][]) =>
+      ({
+        title,
+        node: {
+          content: {
+            genres: title === 'QT8' ? [{ translation: 'Documentary' }] : [],
+          },
+          more: { credits: credits.map(([name, role]) => ({ name, role })) },
+        },
+      }) as any;
+    const films = [
+      film('Drive', ['Ryan Gosling', 'ACTOR']),
+      film('Saving Private Ryan', ['Tom Hanks', 'ACTOR']),
+      film('Lost River', ['Ryan Gosling', 'DIRECTOR']),
+      film('Jaws', ['Steven Spielberg', 'DIRECTOR']),
+      film('E.T.', ['Steven Spielberg', 'DIRECTOR']),
+      film('Paul', ['Steven Spielberg', 'ACTOR']),
+      film('QT8', ['Steven Spielberg', 'ACTOR']),
+      film('The Host', ['Bong Joon-ho', 'DIRECTOR']),
+      film('Mother', ['Bong Joon-ho', 'DIRECTOR']),
+    ];
+    const about = (about: string, directed?: boolean) =>
+      ofPerson(films, { about, directed }).map((f: any) => f.title);
+    assert.deepEqual(about('ryan gosling'), ['Drive', 'Lost River']);
+    assert.deepEqual(about('Ryan Gosling', true), ['Lost River']);
+    assert.deepEqual(about('Steven Spielberg'), ['Jaws', 'E.T.']);
+    assert.deepEqual(about('Bong Joon Ho'), ['The Host', 'Mother']);
+    assert.equal(about('sharks').length, films.length);
+  });
+
   it('of your own are in the address whole, and nothing else fits there', () => {
     const made = {
       id: 'own-a1',
@@ -68,7 +100,8 @@ describe('home rows', () => {
     } as const;
     const entry = ownRowEntry(made);
     assert.match(entry, /^[\w.-]+$/);
-    assert.deepEqual(homeRow(entry), made);
+    // Without what is left out, which is there as undefined.
+    assert.deepEqual(JSON.parse(JSON.stringify(homeRow(entry))), made);
     assert.deepEqual(
       HomeRows.manifest(`new-series,${entry}`).catalogs.map((c) => c.id),
       ['new-series', 'own-a1']

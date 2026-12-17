@@ -5,7 +5,12 @@ import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { Switch } from '@aiostreams/ui/switch';
 import { FiPlus } from 'react-icons/fi';
-import { LuBookmarkPlus, LuLayoutTemplate, LuPlay } from 'react-icons/lu';
+import {
+  LuBookmarkPlus,
+  LuFileUp,
+  LuLayoutTemplate,
+  LuPlay,
+} from 'react-icons/lu';
 import { toast } from 'sonner';
 import { useMenu } from '@/context/menu';
 import { useSession } from '@/context/session';
@@ -37,6 +42,7 @@ import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
 import { AddCatalogs } from './add-catalogs';
 import { CollectionEditor } from './collection-editor';
 import { CollectionRow } from './collection-row';
+import { ImportCollections } from './import-collections';
 import { LanguageSelect, LayoutPicker } from './layout-picker';
 import { newId, ownRegion } from './layouts';
 import { LayoutImport, LocalAddressAlert } from './nuvio-link';
@@ -60,6 +66,7 @@ export function HomeLayout() {
   const [previewing, setPreviewing] = React.useState(false);
   const [picking, setPicking] = React.useState(false);
   const [adding, setAdding] = React.useState(false);
+  const [importing, setImporting] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const { user } = useSession();
   const queryClient = useQueryClient();
@@ -189,6 +196,14 @@ export function HomeLayout() {
             >
               Add collection
             </Button>
+            <Button
+              size="sm"
+              intent="gray-outline"
+              leftIcon={<LuFileUp />}
+              onClick={() => setImporting(true)}
+            >
+              Import
+            </Button>
             {user && (
               <Button
                 size="sm"
@@ -223,6 +238,7 @@ export function HomeLayout() {
           );
         }}
       />
+      {importing && <ImportCollections onClose={() => setImporting(false)} />}
       {saving && (
         <NameDialog
           naming={{

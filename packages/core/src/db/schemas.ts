@@ -626,6 +626,31 @@ export const NuvioServiceSource = z.object({
   christmas: z.boolean().optional(), // only for a service Paladin lists itself
 });
 
+const kept = z.string().max(2000).optional();
+/**
+ * What only Nuvio itself can show, such as a catalog of another addon or a list
+ * on Trakt. It came with an imported collection and goes back as it was.
+ */
+export const NuvioKeptSource = z.object({
+  kept: z.object({
+    provider: z.enum(['addon', 'tmdb', 'trakt']),
+    title: kept,
+    addonId: kept,
+    type: kept,
+    catalogId: kept,
+    genre: kept,
+    tmdbSourceType: kept,
+    tmdbId: z.number().optional(),
+    traktListId: z.number().optional(),
+    mediaType: kept,
+    sortBy: kept,
+    sortHow: kept,
+    filters: z
+      .record(z.string(), z.union([z.string().max(2000), z.number()]))
+      .optional(),
+  }),
+});
+
 const NuvioFolder = z.object({
   id: z.string().min(1).max(64),
   title: z.string().min(1).max(100),
@@ -649,6 +674,7 @@ const NuvioFolder = z.object({
           type: z.string().min(1),
           genre: z.string().min(1).max(100).optional(),
         }),
+        NuvioKeptSource,
       ])
     )
     .max(50),
@@ -754,6 +780,7 @@ export type CoverLook = z.infer<typeof CoverLook>;
 export type NuvioBadge = z.infer<typeof NuvioBadge>;
 export type NuvioBadgePack = z.infer<typeof NuvioBadgePack>;
 export type NuvioServiceSource = z.infer<typeof NuvioServiceSource>;
+export type NuvioKeptSource = z.infer<typeof NuvioKeptSource>;
 export type NuvioFolder = z.infer<typeof NuvioFolder>;
 export type NuvioCollection = z.infer<typeof NuvioCollection>;
 

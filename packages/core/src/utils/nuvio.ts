@@ -2,6 +2,8 @@ import type {
   CatalogModification,
   NuvioCollection,
   NuvioFolder,
+  NuvioKeptSource,
+  NuvioServiceSource,
   UserData,
 } from '../db/schemas.js';
 import { hidesAnime } from './anime-sources.js';
@@ -10,6 +12,7 @@ import {
   nuvioService,
   nuvioServiceQuery,
   serviceRowId,
+  unpackServiceRow,
 } from './nuvio-services.js';
 
 type CatalogFields = Pick<
@@ -154,6 +157,7 @@ export function toNuvioJson(
     source: NuvioFolder['sources'][number],
     region: string | undefined
   ) => {
+    if ('kept' in source) return source.kept;
     if ('service' in source) {
       const query = nuvioServiceQuery(source, region, hidesAnime(userData));
       if (query && (serveRows || nuvioService(source.service)?.listed)) {
@@ -222,4 +226,117 @@ export function toNuvioJson(
         .filter((folder) => folder.sources.length),
     }))
     .filter((collection) => collection.folders.length);
+}
+
+const SHAPES: Record<string, NuvioFolder['shape']> = {
+  POSTER: 'poster',
+  LANDSCAPE: 'landscape',
+  WIDE: 'landscape',
+};
+const VIEW_MODES = ['TABBED_GRID', 'ROWS', 'FOLLOW_LAYOUT'] as const;
+/** What Nuvio has on a source, whatever it is of. */
+const KEPT = [
+  ...['title', 'addonId', 'type', 'catalogId', 'genre', 'tmdbSourceType'],
+  ...['tmdbId', 'traktListId', 'mediaType', 'sortBy', 'sortHow'],
+];
+
+/**
+ * Collections that Nuvio or another addon exported, to change here. What this
+ * setup can show itself becomes one of its own catalogs; anything else is kept
+ * as it was. Throws when the JSON isn't of collections.
+ */
+export function fromNuvioJson(
+  json: unknown,
+  userData: CatalogFields
+): NuvioCollection[] {
+  const catalogs = new Map(
+    nuvioCatalogs(userData).map((c) => [
+      keyOf({ id: c.id, type: c.overrideType ?? c.type }),
+      c,
+    ])
+  );
+  const isObject = (value: unknown): value is Record<string, unknown> =>
+    !!value && typeof value === 'object' && !Array.isArray(value);
+  const listOf = (value: unknown, most: number) =>
+    (Array.isArray(value) ? value : []).filter(isObject).slice(0, most);
+  const text = (value: unknown, most: number) =>
+    typeof value === 'string'
+      ? value.trim().slice(0, most) || undefined
+      : undefined;
+  const image = (value: unknown) => {
+    const url = typeof value === 'string' ? value.trim() : '';
+    return url.length <= 2048 && /^https?:\/\/[^\s/]+/i.test(url)
+      ? url
+      : undefined;
+  };
+
+  const collectionOf = (c: Record<string, unknown>): NuvioCollection => {
+    let region: string | undefined;
+    const sourceOf = (
+      s: Record<string, unknown>
+    ): NuvioFolder['sources'][number][] => {
+      const provider = String(s.provider ?? 'addon').toLowerCase();
+      if (provider !== 'addon' && provider !== 'tmdb' && provider !== 'trakt')
+        return [];
+      if (provider === 'addon') {
+        const id = String(s.catalogId ?? '');
+        const row = unpackServiceRow(id);
+        const { service, title, type, sort } = row?.source ?? {};
+        if (row && nuvioService(service) && title && type && sort) {
+          region ??= row.region;
+          return [row.source as NuvioServiceSource];
+        }
+        const own = catalogs.get(keyOf({ id, type: String(s.type) }));
+        if (own)
+          return [{ id: own.id, type: own.type, genre: text(s.genre, 100) }];
+        if (!id || !s.addonId || !s.type || id.length > 2000) return [];
+      }
+      const isValue = (value: unknown) =>
+        typeof value === 'number' ||
+        (typeof value === 'string' && !!value && value.length <= 2000);
+      const kept: Record<string, unknown> = { provider };
+      for (const key of KEPT) if (isValue(s[key])) kept[key] = s[key];
+      if (isObject(s.filters))
+        kept.filters = Object.fromEntries(
+          Object.entries(s.filters).filter(([, value]) => isValue(value))
+        );
+      return [{ kept: kept as NuvioKeptSource['kept'] }];
+    };
+    const folders = listOf(c.folders, 100).map((f): NuvioFolder => {
+      const title = text(f.title, 100) ?? 'Folder';
+      return {
+        id: text(f.id, 64) ?? title.slice(0, 64),
+        title,
+        shape: SHAPES[String(f.tileShape).toUpperCase()] ?? 'square',
+        coverImageUrl: image(f.coverImageUrl),
+        coverEmoji: text(f.coverEmoji, 16),
+        focusGifUrl: image(f.focusGifUrl),
+        focusGifEnabled: f.focusGifEnabled === false ? false : undefined,
+        heroBackdropUrl: image(f.heroBackdropUrl),
+        heroVideoUrl: image(f.heroVideoUrl),
+        titleLogoUrl: image(f.titleLogoUrl),
+        hideTitle: f.hideTitle === true || undefined,
+        // Before it had other sources, Nuvio called them catalogs.
+        sources: listOf(f.sources ?? f.catalogSources, 50).flatMap(sourceOf),
+      };
+    });
+    const title = text(c.title, 100) ?? 'Collection';
+    return {
+      id: text(c.id, 64) ?? title.slice(0, 64),
+      title,
+      backdropImageUrl: image(c.backdropImageUrl),
+      pinToTop: c.pinToTop === true || undefined,
+      focusGlow: c.focusGlowEnabled === false ? false : undefined,
+      viewMode: VIEW_MODES.find((m) => m === c.viewMode) ?? 'TABBED_GRID',
+      showAllTab: c.showAllTab === false ? false : undefined,
+      region,
+      folders,
+    };
+  };
+  const all = isObject(json) ? (json.collections ?? [json]) : json;
+  const found = listOf(all, 50).filter((c) => Array.isArray(c.folders));
+  if (!found.length) throw new Error('There are no collections in this.');
+  return [
+    ...new Map(found.map(collectionOf).map((c) => [c.id, c] as const)).values(),
+  ];
 }

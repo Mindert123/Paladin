@@ -1,6 +1,8 @@
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Button } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
+import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { Modal } from '@aiostreams/ui/modal';
 import { Select } from '@aiostreams/ui/select';
 import { TextInput } from '@aiostreams/ui/text-input';
@@ -15,6 +17,7 @@ import { toast } from 'sonner';
 import { useMenu } from '@/context/menu';
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
+import { previewOwnCatalog } from '@/lib/api';
 import { withCatalogs } from '@/lib/guided-setup';
 import {
   HOME_ROWS,
@@ -33,7 +36,7 @@ import {
   onHome,
   showOnHome,
 } from '../addons/_components/sortable-catalog-item';
-import { OwnCatalog } from './own-catalog';
+import { OwnCatalog, Posters } from './own-catalog';
 import { REGION_OPTIONS } from './service-picker';
 
 interface Choice {
@@ -51,14 +54,26 @@ const GROUPS = {
   start: 'Popular and new',
   theme: 'Themes',
   genre: 'Genres',
+  fresh: 'New, by genre',
   rated: 'Highly rated, by genre',
+  actor: 'Actors',
+  director: 'Directors',
+  country: 'Made in',
   service: 'Streaming services',
   decade: 'Decades',
   anime: 'Anime',
 };
 type Group = keyof typeof GROUPS;
 
-const groupOf = ({ source }: HomeRow): Group => {
+const groupOf = ({ id, source }: HomeRow): Group => {
+  if (source.from === 'filters')
+    return source.madeIn
+      ? 'country'
+      : !source.about
+        ? 'fresh'
+        : id.startsWith('actor-')
+          ? 'actor'
+          : 'director';
   if (source.from === 'popular' || source.from === 'rated')
     return !source.genre
       ? 'start'
@@ -74,6 +89,9 @@ const groupOf = ({ source }: HomeRow): Group => {
     ? source.from
     : 'theme';
 };
+
+/** How many a group shows until someone asks for the rest. */
+const FIRST = 12;
 
 const TYPE_OPTIONS = [
   { value: 'all', label: 'Movies and series' },
@@ -99,6 +117,18 @@ export function AddCatalogs({
   const [picked, setPicked] = React.useState<ReadonlyMap<string, Choice>>(
     new Map()
   );
+
+  /** The groups that show all they have. */
+  const [open, setOpen] = React.useState<ReadonlySet<Group>>(new Set());
+  /** The one that was picked last, to show what is in it. */
+  const [last, setLast] = React.useState<Choice>();
+  const titles = useQuery({
+    queryKey: ['own-catalog', last?.row],
+    queryFn: () => previewOwnCatalog(last!.row!),
+    enabled: !!last?.row,
+    staleTime: 10 * 60 * 1000,
+    retry: 1,
+  });
 
   /** Whose Top 10s to choose from. */
   const [country, setCountry] = React.useState(region);
@@ -176,12 +206,12 @@ export function AddCatalogs({
     }))
     .filter(({ choices }) => choices.length);
 
-  const toggle = (choice: Choice) =>
-    setPicked((before) => {
-      const next = new Map(before);
-      if (!next.delete(choice.key)) next.set(choice.key, choice);
-      return next;
-    });
+  const toggle = (choice: Choice) => {
+    const next = new Map(picked);
+    if (!next.delete(choice.key)) next.set(choice.key, choice);
+    setPicked(next);
+    setLast([...next.values()].at(-1));
+  };
 
   const add = () => {
     if (!status) return;
@@ -283,7 +313,7 @@ export function AddCatalogs({
           <LuChevronRight aria-hidden className="h-4 w-4 text-[--muted]" />
         </button>
       )}
-      <div className="-mx-1 h-[45dvh] space-y-6 overflow-y-auto p-1">
+      <div className="-mx-1 h-[38dvh] space-y-6 overflow-y-auto p-1">
         {visible.map(({ group, choices }) => (
           <section key={group} aria-labelledby={`add-${group}`}>
             <h3
@@ -303,7 +333,10 @@ export function AddCatalogs({
               </div>
             )}
             <ul className="flex flex-wrap gap-2">
-              {choices.map((choice) => {
+              {(query || open.has(group)
+                ? choices
+                : choices.slice(0, FIRST)
+              ).map((choice) => {
                 const on = picked.has(choice.key);
                 const Icon = on ? LuCheck : LuPlus;
                 return (
@@ -337,6 +370,16 @@ export function AddCatalogs({
                 );
               })}
             </ul>
+            {!query && !open.has(group) && choices.length > FIRST && (
+              <Button
+                intent="gray-link"
+                size="sm"
+                className="mt-1 px-1"
+                onClick={() => setOpen(new Set(open).add(group))}
+              >
+                Show all {choices.length}
+              </Button>
+            )}
           </section>
         ))}
         {!visible.length && (
@@ -347,6 +390,32 @@ export function AddCatalogs({
           </p>
         )}
       </div>
+      {/* Always as high, or the list would move away from under the mouse. */}
+      <section aria-live="polite" className="h-[10.5rem]">
+        {last?.row ? (
+          <>
+            <h3 className="mb-2 text-sm font-medium text-white">
+              {last.name}{' '}
+              <span className="font-normal text-[--muted]">
+                {typeName(last.type)}
+                {titles.data && ` · ${titles.data.total} titles`}
+              </span>
+            </h3>
+            {titles.isPending && <LoadingSpinner />}
+            {titles.data && <Posters titles={titles.data.titles} />}
+            {titles.isError && (
+              <p className="text-sm text-[--muted]">
+                The titles could not be looked up just now. You can still add
+                it.
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-[--muted]">
+            Pick a catalog to see what is in it.
+          </p>
+        )}
+      </section>
     </Modal>
   );
 }

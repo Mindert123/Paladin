@@ -1,7 +1,6 @@
 import React from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { Button } from '@aiostreams/ui/button';
-import { cn } from '@aiostreams/ui/core/styling';
 import { useDebounce } from '@aiostreams/ui/hooks/debounce';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { Modal } from '@aiostreams/ui/modal';
@@ -13,6 +12,7 @@ import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { previewOwnCatalog } from '@/lib/api';
 import { ownCatalog, withCatalogs, withOwnCatalog } from '@/lib/guided-setup';
+import { countryName } from '../../../../../core/src/utils/home-names';
 import {
   listFromLink,
   OWN_GENRES,
@@ -44,8 +44,6 @@ const COUNTRIES = [
   'AR', 'AU', 'AT', 'BE', 'BR', 'CA', 'CN', 'CZ', 'DE', 'DK', 'ES', 'FI', 'FR', 'GB', 'GR', 'HK', 'IE', 'IL', 'IN',
   'IR', 'IS', 'IT', 'JP', 'KR', 'MX', 'NL', 'NO', 'NZ', 'PL', 'PT', 'RO', 'SE', 'TH', 'TR', 'TW', 'UA', 'US', 'ZA',
 ];
-const countryName = (code: string) =>
-  new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code;
 const MADE_IN = COUNTRIES.map((value) => ({
   value,
   label: countryName(value),
@@ -95,6 +93,27 @@ const nameOfList = (list: string) =>
           .replace(/[-_]+/g, ' ')
           .trim()
       );
+
+/** The first titles of a catalog, next to each other. */
+export const Posters = ({
+  titles,
+}: {
+  titles: Awaited<ReturnType<typeof previewOwnCatalog>>['titles'];
+}) => (
+  <ul className="flex gap-2 overflow-x-auto pb-1">
+    {titles.map((title) => (
+      <li key={title.id} className="w-20 shrink-0">
+        <img
+          src={title.poster}
+          alt={title.name ?? ''}
+          title={title.name}
+          loading="lazy"
+          className="aspect-[2/3] w-full rounded-md bg-gray-800 object-cover text-[0.625rem] text-[--muted]"
+        />
+      </li>
+    ))}
+  </ul>
+);
 
 /** Makes a catalog, from choices or a list, or changes one. */
 export function OwnCatalog({
@@ -368,22 +387,7 @@ export function OwnCatalog({
                 {total} {total === 1 ? 'title' : 'titles'}
               </span>
             </h3>
-            <ul className="flex gap-2 overflow-x-auto pb-1">
-              {titles.map((title) => (
-                <li key={title.id} className="w-20 shrink-0">
-                  <img
-                    src={title.poster}
-                    alt={title.name ?? ''}
-                    title={title.name}
-                    loading="lazy"
-                    className={cn(
-                      'aspect-[2/3] w-full rounded-md bg-gray-800 object-cover',
-                      'text-[0.625rem] text-[--muted]'
-                    )}
-                  />
-                </li>
-              ))}
-            </ul>
+            <Posters titles={titles} />
           </section>
         ))}
       </div>

@@ -20,6 +20,7 @@ import {
   type PreviewMeta,
   type Source,
 } from './catalog-metas';
+import { NuvioCovers } from './cover-gallery';
 import { FolderSources } from './folder-sources';
 
 const isImageUrl = (value: string) => /^https?:\/\/[^\s/]+/i.test(value);
@@ -328,16 +329,24 @@ export function FolderEditor({
                 help="The folder’s tile."
                 placeholder={standard}
                 action={
-                  <ArtworkPicker
-                    label="Choose cover"
-                    sources={sources}
-                    image={(meta) =>
-                      folder.shape === 'landscape'
-                        ? meta.background
-                        : meta.poster
-                    }
-                    onPick={(coverImageUrl) => onChange({ coverImageUrl })}
-                  />
+                  <div className="flex gap-1.5">
+                    <NuvioCovers
+                      orientation={
+                        folder.shape === 'poster' ? 'portrait' : 'landscape'
+                      }
+                      onPick={(coverImageUrl) => onChange({ coverImageUrl })}
+                    />
+                    <ArtworkPicker
+                      label="From titles"
+                      sources={sources}
+                      image={(meta) =>
+                        folder.shape === 'landscape'
+                          ? meta.background
+                          : meta.poster
+                      }
+                      onPick={(coverImageUrl) => onChange({ coverImageUrl })}
+                    />
+                  </div>
                 }
                 value={folder.coverImageUrl}
                 onChange={(coverImageUrl) => onChange({ coverImageUrl })}
@@ -348,12 +357,18 @@ export function FolderEditor({
               help="The large image on TV while the tile has focus."
               placeholder={standard}
               action={
-                <ArtworkPicker
-                  label="Choose backdrop"
-                  sources={sources}
-                  image={(meta) => meta.background}
-                  onPick={(heroBackdropUrl) => onChange({ heroBackdropUrl })}
-                />
+                <div className="flex gap-1.5">
+                  <NuvioCovers
+                    orientation="landscape"
+                    onPick={(heroBackdropUrl) => onChange({ heroBackdropUrl })}
+                  />
+                  <ArtworkPicker
+                    label="From titles"
+                    sources={sources}
+                    image={(meta) => meta.background}
+                    onPick={(heroBackdropUrl) => onChange({ heroBackdropUrl })}
+                  />
+                </div>
               }
               value={folder.heroBackdropUrl}
               onChange={(heroBackdropUrl) => onChange({ heroBackdropUrl })}
@@ -366,13 +381,24 @@ export function FolderEditor({
               }
               disabled={!animated}
               action={
-                <Switch
-                  aria-label="Use a focus GIF"
-                  value={animated}
-                  onValueChange={(on) =>
-                    onChange({ focusGifEnabled: on ? undefined : false })
-                  }
-                />
+                <div className="flex items-center gap-1.5">
+                  {animated && (
+                    <NuvioCovers
+                      moving
+                      orientation={
+                        folder.shape === 'poster' ? 'portrait' : 'landscape'
+                      }
+                      onPick={(focusGifUrl) => onChange({ focusGifUrl })}
+                    />
+                  )}
+                  <Switch
+                    aria-label="Use a focus GIF"
+                    value={animated}
+                    onValueChange={(on) =>
+                      onChange({ focusGifEnabled: on ? undefined : false })
+                    }
+                  />
+                </div>
               }
               value={folder.focusGifUrl}
               onChange={(focusGifUrl) => onChange({ focusGifUrl })}

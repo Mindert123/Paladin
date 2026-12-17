@@ -328,3 +328,32 @@ export function serviceRowId(source: NuvioServiceSource, region?: string) {
   const id = btoa(row.toString()).replace(/\+/g, '-').replace(/\//g, '_');
   return SERVICE_ROW + id.replace(/=+$/, '');
 }
+
+/** What `serviceRowId` put in an id. Nothing has checked it yet. */
+export function unpackServiceRow(id: string) {
+  if (!id.startsWith(SERVICE_ROW)) return undefined;
+  let all: Record<string, string>;
+  try {
+    const packed = id.slice(SERVICE_ROW.length);
+    all = Object.fromEntries(
+      new URLSearchParams(atob(packed.replace(/-/g, '+').replace(/_/g, '/')))
+    );
+  } catch {
+    return undefined;
+  }
+  const { region, ...row } = all;
+  const number = (value?: string) => (value ? Number(value) : undefined);
+  return {
+    source: {
+      ...row,
+      genre: number(row.genre),
+      minRating: number(row.minRating),
+      since: number(row.since),
+      until: number(row.until),
+      company: number(row.company),
+      originals: row.originals === 'true' || undefined,
+      christmas: row.christmas === 'true' || undefined,
+    } as Partial<NuvioServiceSource>,
+    region: /^[A-Z]{2}$/.test(region ?? '') ? region : undefined,
+  };
+}

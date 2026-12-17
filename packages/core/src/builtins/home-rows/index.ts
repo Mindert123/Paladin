@@ -233,9 +233,9 @@ export const HomeRows = {
     })),
   }),
 
-  /** The first titles of a catalog that is being made, and how many there are. */
+  /** The first titles of a row, also one being made, and how many there are. */
   async preview(entry: string) {
-    const row = isOwnRow(entry) ? homeRow(entry) : undefined;
+    const row = homeRow(entry);
     const metas = row ? await contents(row) : [];
     return {
       total: metas.length,
