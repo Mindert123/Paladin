@@ -112,15 +112,17 @@ export const rateLimitsSchema = {
     envPrefix: 'STREMIO_STREAM',
     label: 'Stremio stream',
   }),
+  // Nuvio asks for every row, and for the details of all that is being watched,
+  // when it opens. A whole household can have one address.
   stremioCatalog: rateLimit({
     windowDefault: 5,
-    maxDefault: 30,
+    maxDefault: 200,
     envPrefix: 'STREMIO_CATALOG',
     label: 'Stremio catalog',
   }),
   stremioManifest: rateLimit({
     windowDefault: 5,
-    maxDefault: 5,
+    maxDefault: 30,
     envPrefix: 'STREMIO_MANIFEST',
     label: 'Stremio manifest',
   }),
@@ -132,7 +134,7 @@ export const rateLimitsSchema = {
   }),
   stremioMeta: rateLimit({
     windowDefault: 5,
-    maxDefault: 15,
+    maxDefault: 300,
     envPrefix: 'STREMIO_META',
     label: 'Stremio meta',
   }),

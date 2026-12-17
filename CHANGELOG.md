@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.1 (2026-12-17)
+
+- Detail pages no longer say **Failed to load** now and then. Nuvio asks for many at once when it opens, and Paladin
+  turned down everything after the first 15 in five seconds, for all devices in a house together. The limits on details,
+  catalogs and manifests are now well above what a household needs.
+
 ## 1.14.0 (2026-12-17)
 
 - Rows of anime have **English titles**: The Frontier Lord Begins with Zero Subjects, and no longer Ryoumin 0-nin Start
