@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.1 (2026-12-17)
+
+- **More films get a translated subtitle.** When your addons find no subtitle at all, as happens with new films, Paladin
+  now looks at OpenSubtitles itself for one to translate from.
+- The Subtitles page says that subtitles inside the video itself ("Built-in" in Nuvio) are not translated.
+
 ## 1.10.0 (2026-12-16)
 
 - **WithLove** is among the streaming services, for the Netherlands and Belgium, with a row of Christmas films. Paladin

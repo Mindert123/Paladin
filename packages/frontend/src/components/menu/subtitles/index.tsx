@@ -46,7 +46,7 @@ export function Subtitles() {
       <SettingsCard
         id="subtitleTranslation"
         title="AI translation"
-        description="When there is no subtitle in your language, you get one translated from another language."
+        description="When there is no subtitle in your language, you get one translated from another language. It is made from subtitles found online, so not from the ones Nuvio calls “Built-in”, which are inside the video."
       >
         <Switch
           label="Translate subtitles"

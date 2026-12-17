@@ -1135,6 +1135,33 @@ export async function getMeta(
   return { success: false, data: null, errors };
 }
 
+/**
+ * From OpenSubtitles itself, when the addons know of none and there would be
+ * nothing to translate from. It lists new films sooner than addons built on it.
+ * Quick, as Nuvio waits 10 seconds for all of this.
+ */
+async function moreSubtitles(
+  userData: UserData,
+  type: string,
+  id: string,
+  extras: ExtrasParser
+): Promise<Subtitle[]> {
+  const preset = 'opensubtitles';
+  if (!id.startsWith('tt') || FeatureControl.disabledAddons.has(preset)) {
+    return [];
+  }
+  try {
+    const [addon] = await PresetManager.fromId(preset).generateAddons(
+      userData,
+      { timeout: 2500 }
+    );
+    return await new Wrapper(addon).getSubtitles(type, id, extras.toString());
+  } catch (error) {
+    logger.debug({ type, id, error }, 'no more subtitles found');
+    return [];
+  }
+}
+
 export async function getSubtitles(
   ctx: AIOStreamsContext,
   type: string,
@@ -1170,10 +1197,15 @@ export async function getSubtitles(
     })
   );
   // In the order of the addons, so a translation keeps the same source.
-  const subtitles = found.flat();
-  if (parsedExtras.filename && translationServiceOf(ctx.userData)) {
-    const key = `${ctx.userData.uuid}:${id}`;
-    await playedFileCache.set(key, parsedExtras.filename, 6 * 60 * 60);
+  let subtitles = found.flat();
+  if (translationServiceOf(ctx.userData)) {
+    if (!subtitles.length) {
+      subtitles = await moreSubtitles(ctx.userData, type, id, parsedExtras);
+    }
+    if (parsedExtras.filename) {
+      const key = `${ctx.userData.uuid}:${id}`;
+      await playedFileCache.set(key, parsedExtras.filename, 6 * 60 * 60);
+    }
   }
 
   return {
