@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.1 (2026-12-17)
+
+- The folder of **WithLove** follows the language of your Home Layout page too, like the folders of the other streaming
+  services.
+
 ## 1.12.0 (2026-12-17)
 
 - **Detail pages from Paladin**, in your own language: title, description, genres, trailers and the name and story of

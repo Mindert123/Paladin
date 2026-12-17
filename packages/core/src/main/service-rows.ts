@@ -12,6 +12,7 @@ import {
 } from '../utils/nuvio-services.js';
 import { hasPosterService } from '../utils/posters.js';
 import { applyPosterModifications } from './catalog.js';
+import { inHomeLanguage } from './localized-titles.js';
 
 /** What TMDB has on a page. */
 const PAGE = 20;
@@ -120,7 +121,10 @@ export async function getServiceRow(
     );
     return applyPosterModifications(
       { userData, addons: [], manifests: {}, manifestUrl: '' },
-      pickListed(all, row.source).slice(skip, skip + PAGE),
+      await inHomeLanguage(
+        userData,
+        pickListed(all, row.source).slice(skip, skip + PAGE)
+      ),
       type === 'movie' ? 'movie' : 'series'
     );
   }
