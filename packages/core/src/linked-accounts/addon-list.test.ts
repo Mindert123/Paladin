@@ -60,6 +60,19 @@ describe('changing the addons of a profile', () => {
     assert.deepEqual(urls(absent), [A, B, C]);
   });
 
+  it('reinstalls at an address that is new, of the same addon', () => {
+    const key = addonKey(C);
+    const once = changeAddons(rows, { op: 'reinstall', key });
+    assert.deepEqual(urls(once).slice(0, 2), [A, B]);
+    assert.match(once[2].url, /^https:\/\/c\.example\?reload=\w+$/);
+    assert.equal(addonKey(once[2].url), key);
+    const all = changeAddons(once, { op: 'reinstall' });
+    assert.ok(all.every((row) => row.url.split('reload=').length === 2));
+    const asked = changeAddons([{ url: `${B}?x=1` }], { op: 'reinstall' });
+    assert.match(asked[0].url, /\?x=1&reload=\w+$/);
+    assert.equal(all[0].name, 'Mine');
+  });
+
   it('keeps an addon it was not told about when ordering', () => {
     const keys = [addonKey(C), addonKey(A)];
     const ordered = changeAddons(rows, { op: 'order', keys });

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.13.0 (2026-12-17)
+
+- **Hide anime** on your Home Layout page leaves anime out of every catalog and folder, while other cartoons stay. It is
+  on by itself when you said you don't watch anime, also in the guided setup. Searching still finds it.
+- **Reinstall** in the addon manager, for one addon, a profile or all of them at once. Nuvio then reads the addon again,
+  which it otherwise does not always do after a change, and nothing has to be removed for it.
+- Titles TMDB has no translation of are in English, and no longer in Japanese or another script.
+
 ## 1.12.1 (2026-12-17)
 
 - The folder of **WithLove** follows the language of your Home Layout page too, like the folders of the other streaming

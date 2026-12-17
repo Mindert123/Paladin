@@ -1,7 +1,7 @@
 import pLimit from 'p-limit';
 import type { MetaPreview, UserData } from '../db/schemas.js';
 import { TMDB_IMAGES, tmdbFor } from '../jellyfin/tmdb-titles.js';
-import type { TMDBTitle } from '../metadata/tmdb.js';
+import { NOT_LATIN, type TMDBTitle } from '../metadata/tmdb.js';
 import { Cache, createLogger } from '../utils/index.js';
 
 const logger = createLogger('localized-titles');
@@ -84,7 +84,8 @@ export async function inHomeLanguage<T extends MetaPreview>(
     );
 
   return items.map((item) => {
-    const { title, overview, posterPath } = found.get(item) ?? {};
+    const { title: own, overview, posterPath } = found.get(item) ?? {};
+    const title = own && !NOT_LATIN.test(own) ? own : undefined;
     return {
       ...item,
       ...(title && { name: title }),

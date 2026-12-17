@@ -44,6 +44,7 @@ const Change = z.object({
       name: z.string().trim().max(100),
     }),
     z.object({ op: z.literal('replace'), key: Key, url: Address }),
+    z.object({ op: z.literal('reinstall'), key: Key.optional() }),
     z.object({ op: z.literal('order'), keys: z.array(Key).min(1).max(500) }),
     z.object({ op: z.literal('copy'), from: Target }),
   ]),

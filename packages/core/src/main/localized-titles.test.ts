@@ -12,6 +12,7 @@ const titles = [
   { id: 'tmdb:2', type: 'movie', name: 'Two', imdb_id: 'tt2' },
   { id: 'kitsu:3', type: 'movie', name: 'Three' },
   { id: 'tt4', type: 'movie', name: 'Four' },
+  { id: 'tt5', type: 'series', name: 'Five' },
 ];
 const dutch = { homeLanguage: 'nl' } as UserData;
 
@@ -33,9 +34,12 @@ describe('titles in the language of the home screen', () => {
       if (id === 'tt4') throw new Error('down');
       return id === 'tt1'
         ? { title: 'Maman, j’ai raté l’avion', posterPath: '/p.jpg' }
-        : { title: 'Twee', overview: 'Over twee' };
+        : {
+            title: id === 'tt5' ? 'ブラッククローバー' : 'Twee',
+            overview: 'Over twee',
+          };
     };
-    const [one, two, three, four] = await inHomeLanguage(dutch, titles, {
+    const [one, two, three, four, five] = await inHomeLanguage(dutch, titles, {
       find,
     });
     assert.deepEqual(one, {
@@ -50,10 +54,12 @@ describe('titles in the language of the home screen', () => {
     assert.equal(two.description, 'Over twee');
     assert.equal(three.name, 'Three');
     assert.equal(four.name, 'Four');
+    // Without a translation TMDB has the original.
+    assert.equal(five.name, 'Five');
     assert.equal(titles[0].name, 'Home Alone');
 
     await inHomeLanguage(dutch, titles.slice(0, 2), { find });
-    assert.deepEqual(asked, ['nl tt1', 'nl tt2', 'nl tt4']);
+    assert.deepEqual(asked, ['nl tt1', 'nl tt2', 'nl tt4', 'nl tt5']);
   });
 
   it('don’t keep a list waiting', async () => {

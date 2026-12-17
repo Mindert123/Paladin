@@ -240,6 +240,21 @@ export function AddonManager() {
             >
               Read from Nuvio again
             </button>
+            <button
+              type="button"
+              className={link}
+              disabled={manager.busy}
+              title="So Nuvio picks up what you changed in them"
+              onClick={() =>
+                void manager.change(
+                  lists.filter((list) => list.addons.length),
+                  { op: 'reinstall' },
+                  'Reinstalled on every profile'
+                )
+              }
+            >
+              Reinstall everywhere
+            </button>
           </div>
           {accounts.map((account) => (
             <section key={account.id} className="space-y-4">

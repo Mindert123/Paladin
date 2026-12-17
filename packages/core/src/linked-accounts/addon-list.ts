@@ -1,4 +1,5 @@
 import { APIError, ErrorCode } from '../utils/constants.js';
+import { reloaded } from './matching.js';
 import { addonKey, mergeAddons, type NuvioAddonRow } from './nuvio-merge.js';
 
 /** What can be done to a profile's addons. `key` is `addonKey` of one of them. */
@@ -9,6 +10,8 @@ export type AddonChange =
   | { op: 'enable'; key: string; enabled: boolean }
   | { op: 'rename'; key: string; name: string }
   | { op: 'replace'; key: string; url: string }
+  /** Without a key, all of them. */
+  | { op: 'reinstall'; key?: string }
   | { op: 'order'; keys: string[] }
   | { op: 'list'; addons: NuvioAddonRow[] };
 
@@ -74,6 +77,12 @@ export function changeAddons(
         return edit(change.key, { name: change.name.trim() || undefined });
       case 'replace':
         return swap(change.key, change.url, {});
+      case 'reinstall':
+        return rows.map((row) =>
+          !change.key || at(change.key)(row)
+            ? { ...row, url: reloaded(row.url) }
+            : row
+        );
       case 'order': {
         // One added in Nuvio in the meantime stays, at the end.
         const place = (row: NuvioAddonRow) => {

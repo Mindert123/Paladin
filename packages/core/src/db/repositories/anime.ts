@@ -219,6 +219,22 @@ export class AnimeRepository {
     return rows.map((row) => rowToRecord(row, synonyms.get(num(row.rid))));
   }
 
+  /**
+   * Which of these are anime. Other cartoons are stored too, but the sites for
+   * anime do not list those.
+   */
+  static async animeAmong(imdbIds: string[]): Promise<Set<string>> {
+    if (!imdbIds.length) return new Set();
+    const rows = await getDb().query<{ id_value: string }>(
+      sql`SELECT DISTINCT i.id_value FROM anime_ids i
+          JOIN anime_ids site ON site.rid = i.rid
+          WHERE i.id_type = ${'imdbId'}
+            AND i.id_value IN (${join(imdbIds.map((id) => sql`${id}`))})
+            AND site.id_type IN (${'malId'}, ${'anilistId'})`
+    );
+    return new Set(rows.map((row) => row.id_value));
+  }
+
   /** What the stored store was built from, or null if it never has been. */
   static async readBuild(): Promise<AnimeBuildInfo | null> {
     return readBuildWith(getDb());

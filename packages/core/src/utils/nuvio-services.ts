@@ -259,8 +259,19 @@ const atHome = (region: string) => [
   ).flatMap((s) => s.providers),
 ];
 
+/** TMDB's keyword for anime. */
+const TMDB_ANIME = '210024';
+
+/** Rows that are there for anime keep it, whatever else leaves it out. */
+export const isForAnime = ({ service, language }: NuvioServiceSource) =>
+  service === 'crunchyroll' || language === 'ja';
+
 /** The query for a row, the way Nuvio takes it in a collection. */
-export function nuvioServiceQuery(source: NuvioServiceSource, region = 'US') {
+export function nuvioServiceQuery(
+  source: NuvioServiceSource,
+  region = 'US',
+  hideAnime = false
+) {
   const service = nuvioService(source.service);
   if (!service) return undefined;
   const { type, sort } = source;
@@ -288,6 +299,8 @@ export function nuvioServiceQuery(source: NuvioServiceSource, region = 'US') {
           : undefined,
       withOriginalLanguage: source.language,
       withCompanies: source.company?.toString(),
+      withoutKeywords:
+        hideAnime && !isForAnime(source) ? TMDB_ANIME : undefined,
       ...(service !== NUVIO_ANY && {
         watchRegion: nuvioServiceRegion(service, region),
         withWatchProviders: service.providers.join('|'),

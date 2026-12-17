@@ -262,6 +262,12 @@ export interface TMDBTitle {
   rating?: number;
 }
 
+/**
+ * Without a translation TMDB has the original title, which can be in a script
+ * few can read. None of the languages there are to pick uses one.
+ */
+export const NOT_LATIN = /[^\u0000-\u024f\u1e00-\u1eff\u2000-\u206f]/;
+
 function titlesOf(json: unknown, mediaType: 'movie' | 'tv'): TMDBTitle[] {
   const results = json ? TitleListSchema.parse(json).results : [];
   return results.flatMap((r): TMDBTitle[] => {
@@ -873,6 +879,28 @@ export class TMDBMetadata {
     return response.json();
   }
 
+  /** A list of titles, in English where they can't be read otherwise. */
+  private async getTitles(
+    path: string,
+    mediaType: 'movie' | 'tv',
+    params: Record<string, string>
+  ): Promise<TMDBTitle[]> {
+    const titles = titlesOf(await this.getJson(path, params), mediaType);
+    if (!titles.some(({ title }) => NOT_LATIN.test(title))) return titles;
+    const english = new Map(
+      titlesOf(
+        await this.getJson(path, { ...params, language: 'en-US' }),
+        mediaType
+      ).map((t) => [t.tmdbId, t.title])
+    );
+    return titles.map((t) => ({
+      ...t,
+      title: NOT_LATIN.test(t.title)
+        ? (english.get(t.tmdbId) ?? t.title)
+        : t.title,
+    }));
+  }
+
   /** People a name or part of one matches, most popular first. */
   public async searchPeople(name: string): Promise<TMDBPersonResult[]> {
     const key = name.trim().toLowerCase();
@@ -991,11 +1019,7 @@ export class TMDBMetadata {
     params: Record<string, string>
   ): Promise<TMDBTitle[]> {
     return TMDBMetadata.recommendationCache.wrap(
-      async () =>
-        titlesOf(
-          await this.getJson(`/discover/${mediaType}`, params),
-          mediaType
-        ),
+      async () => this.getTitles(`/discover/${mediaType}`, mediaType, params),
       `discover:${mediaType}:${new URLSearchParams(params)}`,
       RECOMMENDATION_CACHE_TTL
     );
@@ -1028,10 +1052,7 @@ export class TMDBMetadata {
   ): Promise<TMDBTitle[]> {
     return TMDBMetadata.recommendationCache.wrap(
       async () =>
-        titlesOf(
-          await this.getJson(`/search/${mediaType}`, { query, language }),
-          mediaType
-        ),
+        this.getTitles(`/search/${mediaType}`, mediaType, { query, language }),
       `search:${mediaType}:${language}:${query.trim().toLowerCase()}`,
       SEARCH_CACHE_TTL
     );

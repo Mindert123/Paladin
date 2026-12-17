@@ -4,6 +4,7 @@ import type {
   NuvioFolder,
   UserData,
 } from '../db/schemas.js';
+import { hidesAnime } from './anime-sources.js';
 import {
   nuvioFolderArt,
   nuvioService,
@@ -140,7 +141,8 @@ export function homeAnchors(
  * `serveRows` makes the addon answer for streaming services, instead of TMDB.
  */
 export function toNuvioJson(
-  userData: CatalogFields & Pick<UserData, 'homeLanguage' | 'nuvioCollections'>,
+  userData: CatalogFields &
+    Pick<UserData, 'excludeAnime' | 'homeLanguage' | 'nuvioCollections'>,
   addonId: string,
   baseUrl: string,
   serveRows = false
@@ -153,7 +155,7 @@ export function toNuvioJson(
     region: string | undefined
   ) => {
     if ('service' in source) {
-      const query = nuvioServiceQuery(source, region);
+      const query = nuvioServiceQuery(source, region, hidesAnime(userData));
       if (query && (serveRows || nuvioService(source.service)?.listed)) {
         return {
           provider: 'addon',

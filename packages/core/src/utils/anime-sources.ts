@@ -1,6 +1,16 @@
 /** Also used by the frontend, so without anything else from core. */
 export const DETAILS_PRESET = 'details';
 
+/** Whether lists leave out anime: as chosen, else as was said of detail pages. */
+export const hidesAnime = (userData: {
+  excludeAnime?: boolean;
+  presets?: { type: string; options?: Record<string, any> }[];
+}): boolean =>
+  userData.excludeAnime ??
+  !!userData.presets?.some(
+    (p) => p.type === DETAILS_PRESET && p.options?.anime === 'off'
+  );
+
 /** Where details of an anime can come from. */
 export const ANIME_DETAILS = [
   { id: 'tmdb', name: 'Same as other titles' },

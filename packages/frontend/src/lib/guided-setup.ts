@@ -481,7 +481,9 @@ export function answersFrom(userData: UserData, settings: Settings): Answers {
   const details = userData.presets.find((p) => p.type === DETAILS_PRESET);
   const animeFrom = details?.options.anime ?? 'off';
   const lists = ANIME_LISTS.filter((l) => l.rows.some((r) => rows.includes(r)));
-  const anime = animeFrom !== 'off' || lists.length > 0 || has(ANIME_ADDON);
+  const anime =
+    !userData.excludeAnime &&
+    (animeFrom !== 'off' || lists.length > 0 || has(ANIME_ADDON));
   return {
     ways: WAYS.map((w) => w.id).filter(
       (way) =>
@@ -1011,6 +1013,7 @@ export function applyAnswers(
       : {}),
   };
   if (a.tmdbKey.trim()) next.tmdbApiKey = a.tmdbKey.trim();
+  next.excludeAnime = !a.anime.on;
   // In English and without anime, what the app has itself does fine.
   const detailed =
     a.anime.on ||

@@ -29,7 +29,10 @@ import { onHome } from '../addons/_components/sortable-catalog-item';
 import { useCatalogList } from '../addons/_components/use-catalog-list';
 import { SettingsCard } from '../../shared/settings-card';
 import { NameDialog } from '../setups/dialogs';
-import { DETAILS_PRESET } from '../../../../../core/src/utils/anime-sources';
+import {
+  DETAILS_PRESET,
+  hidesAnime,
+} from '../../../../../core/src/utils/anime-sources';
 import { nuvioCatalogs } from '../../../../../core/src/utils/nuvio';
 import { AddCatalogs } from './add-catalogs';
 import { CollectionEditor } from './collection-editor';
@@ -313,7 +316,7 @@ export function CatalogTitles() {
         id="detailPages"
         side="right"
         label="Detail pages from Paladin"
-        help="In the language above, with its trailers and cast, and with the episodes of a series. Choose where anime comes from at Detail pages on the Addons page. In your app, Paladin has to be above Cinemeta."
+        help="In the language above, with its trailers and cast, and with the episodes of a series. Choose where anime comes from at Detail pages on the Addons page. In your app, Paladin has to be above Cinemeta. After a change here, choose Reinstall for Paladin in the addon manager. Without this, the app needs another addon for them, such as Cinemeta, or no title opens."
         value={!!details?.enabled}
         onValueChange={(on) =>
           status &&
@@ -327,6 +330,16 @@ export function CatalogTitles() {
                   ),
                 }
           )
+        }
+      />
+      <Switch
+        id="excludeAnime"
+        side="right"
+        label="Hide anime"
+        help="Left out of every catalog and folder, while other cartoons stay. Searching still finds it. Folders that are only for anime, such as Crunchyroll, stay until you remove them."
+        value={hidesAnime(userData)}
+        onValueChange={(value) =>
+          setUserData((prev) => ({ ...prev, excludeAnime: value }))
         }
       />
       <Switch

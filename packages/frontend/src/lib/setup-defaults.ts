@@ -40,7 +40,7 @@ export const PARTS: {
     id: 'language',
     name: 'Home screen language',
     description: 'What the names and titles are in.',
-    fields: ['homeLanguage', 'excludeCinemaFilms'],
+    fields: ['homeLanguage', 'excludeCinemaFilms', 'excludeAnime'],
   },
   {
     id: 'filters',

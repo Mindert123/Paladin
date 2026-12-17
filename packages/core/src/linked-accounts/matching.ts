@@ -30,9 +30,22 @@ function str(value: unknown): string {
  * Comparison key only, never something to fetch. The query string stays in:
  * platforms that keep it treat it as part of the addon's address.
  */
+/** Added to an address to have an app read the addon again. */
+const RELOAD = /[?&]reload=\w+$/;
+
+/**
+ * The same addon at an address that is new to the app. Nuvio keeps what it
+ * knows of an addon for hours, even when it is taken out and put back.
+ */
+export const reloaded = (url: string): string => {
+  const plain = url.trim().replace(RELOAD, '');
+  return `${plain}${plain.includes('?') ? '&' : '?'}reload=${Date.now().toString(36)}`;
+};
+
 export function addonUrlKey(url: string): string {
   return url
     .trim()
+    .replace(RELOAD, '')
     .replace(/^stremio:\/\//i, 'https://')
     .replace(/\/manifest\.json$/i, '')
     .replace(/\/+$/, '')

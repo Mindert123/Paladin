@@ -12,6 +12,7 @@ import { createPosterService } from '../poster/index.js';
 import { getAddonName } from '../utils/general.js';
 import { shuffled } from '../utils/shuffle.js';
 import { withoutCinemaFilms } from './films-at-home.js';
+import { withoutAnime } from './without-anime.js';
 import { inHomeLanguage } from './localized-titles.js';
 import type {
   MetaPreview,
@@ -313,6 +314,7 @@ export async function applyCatalogModifications(
     isSearch || ctx.userData.excludeCinemaFilms === false
       ? [...items]
       : [...(await withoutCinemaFilms(items, type))];
+  if (!isSearch) catalog = await withoutAnime(ctx.userData, catalog);
 
   const modification = ctx.userData.catalogModifications?.find(
     (mod) =>

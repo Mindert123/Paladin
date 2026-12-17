@@ -3,10 +3,11 @@ import { config as appConfig } from '../../config/index.js';
 import type { Manifest, Meta, MetaPreview } from '../../db/schemas.js';
 import { TMDB_IMAGES, tmdbFor } from '../../jellyfin/tmdb-titles.js';
 import { IdMappingDataset } from '../../metadata/id-mappings.js';
-import type {
-  TMDBDetails,
-  TMDBEpisode,
-  TMDBMetadata,
+import {
+  type TMDBDetails,
+  type TMDBEpisode,
+  type TMDBMetadata,
+  NOT_LATIN,
 } from '../../metadata/tmdb.js';
 import {
   Cache,
@@ -107,7 +108,6 @@ function fromTmdb(id: string, type: string, found: TMDBDetails): Meta {
   };
 }
 
-const NOT_LATIN = /[^\u0000-\u024f\u1e00-\u1eff\u2000-\u206f]/;
 const languageOf = (language: string) => language.slice(0, 2);
 
 /** What TMDB has on a title in a language, over what there was. */

@@ -213,6 +213,15 @@ export function ProfileAddons({
                 Copy this list to other profiles
               </DropdownMenuItem>
             )}
+            {addons.length > 0 && (
+              <DropdownMenuItem
+                onSelect={() =>
+                  void change([list], { op: 'reinstall' }, 'Reinstalled')
+                }
+              >
+                Reinstall all addons
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onSelect={() => void check(addons)}>
               Check all addons
             </DropdownMenuItem>
@@ -353,6 +362,17 @@ export function ProfileAddons({
                       Put on other profiles
                     </DropdownMenuItem>
                   )}
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      void change(
+                        [list],
+                        { op: 'reinstall', key: addon.key },
+                        `${name} is reinstalled`
+                      )
+                    }
+                  >
+                    Reinstall
+                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => void check([addon])}>
                     Check it
                   </DropdownMenuItem>

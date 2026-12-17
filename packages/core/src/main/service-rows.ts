@@ -2,8 +2,10 @@ import { HomeRows } from '../builtins/home-rows/index.js';
 import { NuvioServiceSource } from '../db/schemas.js';
 import type { Manifest, MetaPreview, UserData } from '../db/schemas.js';
 import { TMDB_IMAGES, tmdbFor } from '../jellyfin/tmdb-titles.js';
+import { hidesAnime } from '../utils/anime-sources.js';
 import { CHRISTMAS } from '../utils/home-rows.js';
 import {
+  isForAnime,
   NUVIO_GENRES,
   nuvioService,
   nuvioServiceQuery,
@@ -13,6 +15,7 @@ import {
 import { hasPosterService } from '../utils/posters.js';
 import { applyPosterModifications } from './catalog.js';
 import { inHomeLanguage } from './localized-titles.js';
+import { withoutAnime } from './without-anime.js';
 
 /** What TMDB has on a page. */
 const PAGE = 20;
@@ -128,7 +131,8 @@ export async function getServiceRow(
       type === 'movie' ? 'movie' : 'series'
     );
   }
-  const query = row && nuvioServiceQuery(row.source, row.region);
+  const query =
+    row && nuvioServiceQuery(row.source, row.region, hidesAnime(userData));
   const tmdb = tmdbFor(userData);
   if (!query || !tmdb) return [];
   const { filters, mediaType, sortBy } = query;
@@ -142,6 +146,7 @@ export async function getServiceRow(
     [`${date}.lte`]: filters.releaseDateLte,
     with_original_language: filters.withOriginalLanguage,
     with_companies: filters.withCompanies,
+    without_keywords: filters.withoutKeywords,
     'vote_average.gte': filters.voteAverageGte,
     'vote_count.gte': filters.voteCountGte,
     with_networks: filters.withNetworks,
@@ -163,21 +168,23 @@ export async function getServiceRow(
   const type = mediaType === 'movie' ? 'movie' : 'series';
   const image = (size: string, path?: string) =>
     path ? `${TMDB_IMAGES}${size}${path}` : undefined;
+  const items = titles.map((title) => ({
+    // The id Nuvio gives them too.
+    id: `tmdb:${title.tmdbId}`,
+    type,
+    name: title.title,
+    poster:
+      image('w500', title.posterPath) ?? image('w780', title.backdropPath),
+    background: image('w1280', title.backdropPath),
+    description: title.overview,
+    releaseInfo: title.date?.slice(0, 4),
+    released: title.date && `${title.date}T00:00:00.000Z`,
+    imdbRating: title.rating?.toFixed(1),
+  }));
   return applyPosterModifications(
     { userData, addons: [], manifests: {}, manifestUrl: '' },
-    titles.map((title) => ({
-      // The id Nuvio gives them too.
-      id: `tmdb:${title.tmdbId}`,
-      type,
-      name: title.title,
-      poster:
-        image('w500', title.posterPath) ?? image('w780', title.backdropPath),
-      background: image('w1280', title.backdropPath),
-      description: title.overview,
-      releaseInfo: title.date?.slice(0, 4),
-      released: title.date && `${title.date}T00:00:00.000Z`,
-      imdbRating: title.rating?.toFixed(1),
-    })),
+    // Not everything that is anime has the keyword.
+    isForAnime(row.source) ? items : await withoutAnime(userData, items),
     type
   );
 }

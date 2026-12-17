@@ -1025,6 +1025,8 @@ export const UserDataSchema = z.object({
   /** On when left out. */
   excludeTrailers: z.boolean().optional(),
   excludeCinemaFilms: z.boolean().optional(), // off only when false
+  /** When left out, as in `hidesAnime`. */
+  excludeAnime: z.boolean().optional(),
   excludeCached: z.boolean().optional(),
   excludeCachedFromAddons: z.array(z.string().min(1)).optional(),
   excludeCachedFromServices: z.array(z.string().min(1)).optional(),
